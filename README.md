@@ -4,6 +4,7 @@
 > 내 AI 에이전트들이 메뉴 막대 속 작은 우주 정거장 사무실에서 일하는 모습을 보여 주는 맥 앱.
 
 **🌐 Landing page:** https://sunnyim228.github.io/space-office/
+**🎬 35-second intro video:** [docs/intro.mp4](docs/intro.mp4) (also on the landing page)
 
 - 🪙 **Zero tokens** — the app never calls an AI API. It only listens to hook signals. / 앱은 AI를 부르지 않아요 (토큰 0)
 - 📡 **Real signals only** — no fake progress; unknown stays "unknown". / 실제 신호에만 움직이고, 모르면 '모름'
@@ -42,7 +43,7 @@ Gemini CLI (`AfterAgent` hook) · Codex CLI (`notify`) · more seats · large vi
 
 ## Repo
 - `app/` — menu-bar app (Swift + WKWebView), hooks, status line, `build.sh`
-- `docs/` — landing page (GitHub Pages) + PRD
+- `docs/` — landing page (GitHub Pages), intro video (`intro/intro.html` + frame-exact recorder `intro/record.swift`), PRD
 - `prototype/` — the original animated design prototype
 
 ## License
