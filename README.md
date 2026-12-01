@@ -121,4 +121,4 @@ cd space-office/app && ./build.sh --run
 - [`prototype/`](prototype/) — 초기 디자인 프로토타입
 
 ## License
-Not decided yet — all rights reserved for now.
+아직 정하지 않았어요 — 지금은 모든 권리 보유. · Not decided yet — all rights reserved for now.

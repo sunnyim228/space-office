@@ -1,13 +1,18 @@
 // Frame-exact recorder: loads a page in WKWebView with a virtual clock, steps it frame by frame, writes H.264 mp4.
-// usage: ./record <page.html> <out.mp4> <seconds> [fps]
+// usage: ./record <page.html|page.html?query> <out.mp4|out.gif> <seconds> [fps] [width height]
 import Cocoa
 import WebKit
 import AVFoundation
+import ImageIO
+import UniformTypeIdentifiers
 
 let args = CommandLine.arguments
-let page = URL(fileURLWithPath: args[1]), out = URL(fileURLWithPath: args[2])
+let pparts = args[1].split(separator: "?", maxSplits: 1).map(String.init)
+let pageFile = URL(fileURLWithPath: pparts[0])
+let page = pparts.count > 1 ? URL(string: pageFile.absoluteString + "?" + pparts[1])! : pageFile
+let out = URL(fileURLWithPath: args[2])
 let secs = Double(args[3]) ?? 35, fps = Int(args.count > 4 ? args[4] : "30") ?? 30
-let W = 1920, H = 1080
+let W = args.count > 6 ? Int(args[5])! : 1920, H = args.count > 6 ? Int(args[6])! : 1080
 
 // Virtual time for every frame (incl. iframes): performance.now / Date.now / rAF / setTimeout / setInterval
 let clock = """
@@ -32,10 +37,11 @@ final class Rec: NSObject, WKNavigationDelegate {
         win = NSWindow(contentRect: NSRect(x: -4000, y: 0, width: W, height: H), styleMask: .borderless, backing: .buffered, defer: false)
         win.contentView = web; win.orderBack(nil)
         super.init(); web.navigationDelegate = self
-        web.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent().deletingLastPathComponent())
+        web.loadFileURL(page, allowingReadAccessTo: pageFile.deletingLastPathComponent().deletingLastPathComponent())
     }
     func webView(_ w: WKWebView, didFinish n: WKNavigation!) { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { Task { await self.run() } } }
     @MainActor func run() async {
+        if out.pathExtension.lowercased() == "gif" { await gif(); return }
         try? FileManager.default.removeItem(at: out)
         let wr = try! AVAssetWriter(outputURL: out, fileType: .mp4)
         let inp = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: W, AVVideoHeightKey: H,
@@ -56,6 +62,23 @@ final class Rec: NSObject, WKNavigationDelegate {
             if i % 150 == 0 { print("frame \(i)/\(total)") }
         }
         inp.markAsFinished(); await wr.finishWriting(); print("✅ \(out.path)"); exit(0)
+    }
+}
+extension Rec {
+    @MainActor func gif() async {
+        let total = Int(secs * Double(fps)); let cfg = WKSnapshotConfiguration(); cfg.snapshotWidth = NSNumber(value: W)
+        try? FileManager.default.removeItem(at: out)
+        let dst = CGImageDestinationCreateWithURL(out as CFURL, UTType.gif.identifier as CFString, total, nil)!
+        CGImageDestinationSetProperties(dst, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        let fp = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 1.0 / Double(fps), kCGImagePropertyGIFUnclampedDelayTime: 1.0 / Double(fps)]] as CFDictionary
+        for _ in 0..<total {
+            _ = try? await web.evaluateJavaScript("window.__step(\(1000.0 / Double(fps)));1")
+            guard let img = try? await web.takeSnapshot(configuration: cfg), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { continue }
+            let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: W, height: H))
+            CGImageDestinationAddImage(dst, ctx.makeImage()!, fp)
+        }
+        CGImageDestinationFinalize(dst); print("✅ \(out.path)"); exit(0)
     }
 }
 let app = NSApplication.shared; app.setActivationPolicy(.accessory)
