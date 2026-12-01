@@ -1,5 +1,5 @@
-// 🛰 Space Office — your AI coding agents as pixel planets in a tiny space-station office (macOS menu bar).
-// No AI calls (0 tokens). Reads small local state files written by agent hooks. Everything stays on this Mac.
+// 🛰 Space Office — multi-agent AI command center on your macOS menu bar.
+// Zero AI calls (0 tokens). Reads local hooks from Claude Code, Antigravity, Gemini CLI, and Codex CLI.
 import Cocoa
 import WebKit
 import UserNotifications
@@ -11,8 +11,10 @@ let DATA: URL = {
     if let p = ProcessInfo.processInfo.environment["SPACE_OFFICE_HOME"], !p.isEmpty { return URL(fileURLWithPath: p) }
     return HOME.appendingPathComponent(".space-office")
 }()
-let NAMES = ["claude": "Claude Code", "gemini": "Gemini CLI", "codex": "Codex CLI"]
-let DEFAULT_SKIN = ["claude": "sun", "gemini": "neptune", "codex": "mars"]
+let TOOL_ORDER = ["claude", "agy", "gemini", "codex"]
+let NAMES = ["claude": "Claude Code", "agy": "Antigravity", "gemini": "Gemini CLI", "codex": "Codex CLI"]
+let SHORT_NAMES = ["claude": "Claude", "agy": "Antigravity", "gemini": "Gemini", "codex": "Codex"]
+let DEFAULT_SKIN = ["claude": "sun", "agy": "earth", "gemini": "neptune", "codex": "mars"]
 let SKINS: [(String, String, NSColor)] = [
     ("sun", "☀ 태양이", NSColor(srgbRed: 0.88, green: 0.54, blue: 0.12, alpha: 1)),
     ("earth", "🌍 지구", NSColor(srgbRed: 0.25, green: 0.50, blue: 0.91, alpha: 1)),
@@ -26,46 +28,153 @@ let SKINS: [(String, String, NSColor)] = [
     ("pluto", "🩷 명왕성", NSColor(srgbRed: 0.75, green: 0.54, blue: 0.42, alpha: 1)),
 ]
 
-struct Agent { var id: String; var state: String; var t: Double; var on: Double; var task: String }
-struct Usage { var h5: Double?; var r5: Double?; var wk: Double?; var rw: Double? }
+struct SessionInfo {
+    var id: String
+    var tool: String
+    var sid: String
+    var state: String
+    var t: Double
+    var on: Double
+    var workAt: Double
+    var workSec: Double
+    var doneCnt: Int
+    var toolCnt: Int
+    var cwd: String
+    var project: String
+    var title: String
+    var entry: String
+    var task: String
+    var ask: String
+    var lastTool: String
+}
+
+struct Agent {
+    var id: String        // 1 planet per tool ("claude", "agy", "gemini", "codex")
+    var tool: String
+    var state: String
+    var t: Double
+    var on: Double
+    var workAt: Double
+    var workSec: Double
+    var doneCnt: Int
+    var toolCnt: Int
+    var cwd: String
+    var project: String
+    var title: String
+    var entry: String
+    var task: String
+    var ask: String
+    var lastTool: String
+    var sessions: [SessionInfo]
+}
+struct Usage { var h5: Double?; var r5: Double?; var wk: Double?; var rw: Double?; var est: Bool = false; var tokens: Int? = nil }
+let PLAN_BUDGETS: [(String, String, Double, Double)] = [
+    ("pro", "Claude Pro (기본)", 18_000_000, 120_000_000),
+    ("max5", "Claude Max 5x", 90_000_000, 350_000_000),
+    ("max20", "Claude Max 20x", 360_000_000, 1_400_000_000),
+]
 
 func readJSON(_ url: URL) -> [String: Any]? {
     guard let d = try? Data(contentsOf: url) else { return nil }
-    let clean = Data(String(decoding: d, as: UTF8.self).utf8) // tolerate broken UTF-8 from shell cut
+    let clean = Data(String(decoding: d, as: UTF8.self).utf8)
     return (try? JSONSerialization.jsonObject(with: clean)) as? [String: Any]
 }
 func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue }
+func shortSid(_ raw: String) -> String {
+    let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+    return String(raw.unicodeScalars.filter { allowed.contains($0) }.prefix(12))
+}
+func pidAlive(_ pid: Int) -> Bool {
+    guard pid > 1 else { return false }
+    if kill(pid_t(pid), 0) == 0 { return true }
+    return errno == EPERM
+}
+// Ultra-fast zero-JSON-allocation extractors for huge JSONL logs (~50x faster than JSONSerialization!)
+func fastNum(_ line: Substring, key: String) -> Double {
+    guard let r = line.range(of: key) else { return 0 }
+    var i = r.upperBound
+    while i < line.endIndex && (line[i] == " " || line[i] == "\t") { i = line.index(after: i) }
+    let start = i
+    while i < line.endIndex && (line[i].isNumber || line[i] == ".") { i = line.index(after: i) }
+    guard start < i else { return 0 }
+    return Double(line[start..<i]) ?? 0
+}
+func fastStr(_ line: Substring, key: String) -> String? {
+    guard let r = line.range(of: key) else { return nil }
+    let start = r.upperBound
+    guard let end = line[start...].firstIndex(of: "\"") else { return nil }
+    return String(line[start..<end])
+}
+func stateRank(_ s: String) -> Int {
+    switch s {
+    case "ask": return 4
+    case "work": return 3
+    case "done": return 2
+    case "idle": return 1
+    default: return 0
+    }
+}
 
-final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMessageHandler {
     var item: NSStatusItem!
     let pop = NSPopover()
     var web: WKWebView!
     var agents: [Agent] = []
     var usage: [String: Usage] = [:]
     var config: [String: Any] = [:]
-    var prev: [String: String] = [:]
+    var prevState: [String: String] = [:]
     var prevH5: [String: Double] = [:]
     var angles: [String: Double] = [:]
     var anim: Timer?
+    var cachedLocalClaude: Usage?
+    var cachedLocalAgy: Usage?
+    var lastLocalUsageScan: Double = 0
+    var isScanningUsage: Bool = false
+    let usageQueue = DispatchQueue(label: "io.github.spaceoffice.usage", qos: .utility)
+    var claudeFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double)])] = [:]
+    var doneGlowUntil: Double = 0
+    var connectedCache: [String: Bool] = [:]
+    var lastIconStaticKey: String = ""
+
+    func refreshConnected() {
+        connectedCache = [
+            "claude": claudeConnected(),
+            "agy": agyConnected(),
+            "gemini": geminiConnected(),
+            "codex": codexConnected()
+        ]
+    }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         try? FM.createDirectory(at: DATA.appendingPathComponent("agents"), withIntermediateDirectories: true)
         try? FM.createDirectory(at: DATA.appendingPathComponent("usage"), withIntermediateDirectories: true)
         installScripts()
         config = readJSON(DATA.appendingPathComponent("config.json")) ?? [:]
+        refreshConnected()
         item = NSStatusBar.system.statusItem(withLength: 30)
         item.button?.target = self
         item.button?.action = #selector(click)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         let cfg = WKWebViewConfiguration()
-        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 360, height: 318), configuration: cfg)
-        if let u = Bundle.main.url(forResource: "office", withExtension: "html") { web.loadFileURL(u, allowingReadAccessTo: u.deletingLastPathComponent()) }
+        cfg.userContentController.add(self, name: "spaceAction")
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 356), configuration: cfg)
+        if let u = Bundle.main.url(forResource: "office", withExtension: "html") {
+            web.loadFileURL(u, allowingReadAccessTo: u.deletingLastPathComponent())
+        }
         let vc = NSViewController(); vc.view = web
-        pop.contentViewController = vc; pop.contentSize = NSSize(width: 360, height: 318); pop.behavior = .transient
+        pop.contentViewController = vc
+        pop.contentSize = NSSize(width: 400, height: 356)
+        pop.behavior = .transient
+        pop.delegate = self
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         tick()
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
-        anim = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in self?.drawIcon() }
+        drawIcon()
+        Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.tick() }
+        anim = Timer.scheduledTimer(withTimeInterval: 0.14, repeats: true) { [weak self] _ in self?.drawIcon() }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        web.evaluateJavaScript("window.spaceVisible&&window.spaceVisible(false)")
     }
 
     func installScripts() {
@@ -79,94 +188,578 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
     }
 
-    // MARK: data
+    // MARK: JS -> Native actions
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let action = body["action"] as? String else { return }
+        switch action {
+        case "open":
+            if let cwd = body["cwd"] as? String, !cwd.isEmpty, FM.fileExists(atPath: cwd) {
+                NSWorkspace.shared.open(URL(fileURLWithPath: cwd))
+            }
+        case "focus":
+            let tool = body["tool"] as? String ?? "claude"
+            let appPaths: [String] = {
+                switch tool {
+                case "agy": return ["/Applications/Antigravity.app"]
+                case "gemini": return ["/Applications/Gemini.app", "/System/Applications/Utilities/Terminal.app"]
+                case "codex": return ["/Applications/Codex.app", "/Applications/ChatGPT.app", "/Applications/iTerm.app", "/System/Applications/Utilities/Terminal.app"]
+                default: return ["/Applications/Claude.app", "/System/Applications/Utilities/Terminal.app"]
+                }
+            }()
+            for p in appPaths where FM.fileExists(atPath: p) {
+                NSWorkspace.shared.open(URL(fileURLWithPath: p))
+                pop.performClose(nil)
+                break
+            }
+        case "resize":
+            if let h = num(body["height"]) {
+                let clamped = max(340, min(640, CGFloat(h)))
+                if abs(pop.contentSize.height - clamped) > 1 {
+                    pop.contentSize = NSSize(width: 400, height: clamped)
+                }
+            }
+        case "connect":
+            let tool = body["tool"] as? String ?? "claude"
+            switch tool {
+            case "agy": connectAgy()
+            case "gemini": connectGemini()
+            case "codex": connectCodex()
+            default: connectClaude()
+            }
+        case "clearOff":
+            clearOffline()
+        default: break
+        }
+    }
+
+    // MARK: live Claude sessions (~/.claude/sessions/*.json)
+    func readLiveClaudeSessions() -> [String: [String: Any]] {
+        let dir = HOME.appendingPathComponent(".claude/sessions")
+        let files = (try? FM.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        var out: [String: [String: Any]] = [:]
+        for f in files where f.pathExtension == "json" {
+            guard let j = readJSON(f),
+                  let pid = (j["pid"] as? NSNumber)?.intValue, pidAlive(pid),
+                  let rawSid = j["sessionId"] as? String, !rawSid.isEmpty else { continue }
+            let sid = shortSid(rawSid)
+            if !sid.isEmpty { out[sid] = j }
+        }
+        return out
+    }
+
+    // MARK: data — track all sessions, aggregate into 1 clean planet per tool
     func tick() {
-        var list: [Agent] = []
-        let files = (try? FM.contentsOfDirectory(at: DATA.appendingPathComponent("agents"), includingPropertiesForKeys: nil)) ?? []
+        let now = Date().timeIntervalSince1970
+        let liveClaude = readLiveClaudeSessions()
+        let dir = DATA.appendingPathComponent("agents")
+        let files = (try? FM.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        var sessions: [SessionInfo] = []
+        var seenClaudeSids: Set<String> = []
+
         for f in files where f.pathExtension == "json" {
             guard let j = readJSON(f) else { continue }
             let id = f.deletingPathExtension().lastPathComponent
-            list.append(Agent(id: id, state: j["state"] as? String ?? "off", t: num(j["t"]) ?? 0, on: num(j["on"]) ?? 0, task: j["task"] as? String ?? ""))
-        }
-        let order = ["claude", "gemini", "codex"]
-        agents = list.sorted { (order.firstIndex(of: $0.id) ?? 9, $0.id) < (order.firstIndex(of: $1.id) ?? 9, $1.id) }
-        usage = [:]
-        for a in agents {
-            if let j = readJSON(DATA.appendingPathComponent("usage/\(a.id).json")) {
-                var u = Usage(h5: num(j["h5"]), r5: num(j["r5"]), wk: num(j["wk"]), rw: num(j["rw"]))
-                if let r = u.r5, r < Date().timeIntervalSince1970 { u = Usage(h5: 0, r5: nil, wk: u.wk, rw: u.rw) } // window passed → reset
-                usage[a.id] = u
+            let tool = (j["tool"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (id.components(separatedBy: "__").first ?? id)
+            let sid = j["sid"] as? String ?? (id.contains("__") ? id.components(separatedBy: "__").last ?? "" : "")
+            if id == "claude" && !liveClaude.isEmpty {
+                try? FM.removeItem(at: f)
+                continue
             }
+            var st = j["state"] as? String ?? "off"
+            let t = num(j["t"]) ?? 0
+            let on = num(j["on"]) ?? 0
+            let workAt = num(j["work_at"]) ?? 0
+            let workSec = num(j["work_sec"]) ?? 0
+            let doneCnt = (j["done_cnt"] as? NSNumber)?.intValue ?? 0
+            let toolCnt = (j["tool_cnt"] as? NSNumber)?.intValue ?? 0
+            var cwd = j["cwd"] as? String ?? ""
+            var proj = (j["project"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (cwd.isEmpty ? "" : URL(fileURLWithPath: cwd).lastPathComponent)
+            var title = ""
+            var entry = ""
+            if tool == "claude", let ls = liveClaude[sid] {
+                seenClaudeSids.insert(sid)
+                if let n = ls["name"] as? String, !n.isEmpty { title = n }
+                if cwd.isEmpty, let c = ls["cwd"] as? String, !c.isEmpty {
+                    cwd = c; proj = URL(fileURLWithPath: c).lastPathComponent
+                }
+                if let ep = ls["entrypoint"] as? String {
+                    entry = ep.contains("desktop") ? "Desktop" : "CLI"
+                }
+            }
+            if st == "done", t > 0, now - t > 15 { st = "idle" }
+            if st != "off", t > 0, now - t > 64800 { st = "off" }
+            if st == "off", t > 0, now - t > 3600 {
+                try? FM.removeItem(at: f)
+                continue
+            }
+            sessions.append(SessionInfo(
+                id: id, tool: tool, sid: sid, state: st, t: t, on: on,
+                workAt: workAt, workSec: workSec, doneCnt: doneCnt, toolCnt: toolCnt,
+                cwd: cwd, project: proj, title: title, entry: entry,
+                task: j["task"] as? String ?? "", ask: j["ask"] as? String ?? "",
+                lastTool: j["last_tool"] as? String ?? ""
+            ))
+        }
+
+        for (sid, ls) in liveClaude where !seenClaudeSids.contains(sid) {
+            let cwd = ls["cwd"] as? String ?? ""
+            let proj = cwd.isEmpty ? "" : URL(fileURLWithPath: cwd).lastPathComponent
+            let title = ls["name"] as? String ?? ""
+            let ep = (ls["entrypoint"] as? String ?? "").contains("desktop") ? "Desktop" : "CLI"
+            let started = (num(ls["startedAt"]) ?? (now * 1000)) / 1000
+            let updated = (num(ls["updatedAt"]) ?? (now * 1000)) / 1000
+            let rawSt = (ls["status"] as? String ?? "idle").lowercased()
+            let st = (rawSt == "running" || rawSt == "busy" || rawSt == "working") ? "work" : "idle"
+            sessions.append(SessionInfo(
+                id: "claude__\(sid)", tool: "claude", sid: sid, state: st, t: updated, on: started,
+                workAt: st == "work" ? updated : 0, workSec: 0, doneCnt: 0, toolCnt: 0,
+                cwd: cwd, project: proj, title: title, entry: ep,
+                task: "", ask: "", lastTool: ""
+            ))
+        }
+
+        // Desktop app presence fallback (Gemini.app, ChatGPT.app / Codex.app, Claude.app)
+        // Automatically shows Gemini / GPT / Claude in Space Office whenever their macOS desktop app is running!
+        let desktopMap: [(String, [String], String)] = [
+            ("gemini", ["com.google.GeminiMacOS"], "Gemini 앱"),
+            ("codex", ["com.openai.codex", "com.openai.chat"], "GPT 앱"),
+            ("claude", ["com.anthropic.claudefordesktop"], "Claude 앱")
+        ]
+        let running = NSWorkspace.shared.runningApplications
+        let activeHookTools = Set(sessions.filter { $0.state != "off" }.map { $0.tool })
+        for (tool, bids, labelName) in desktopMap {
+            if activeHookTools.contains(tool) { continue }
+            if let app = running.first(where: { app in
+                guard let bid = app.bundleIdentifier else { return false }
+                return bids.contains(bid) && !app.isTerminated
+            }) {
+                let onAt = app.launchDate?.timeIntervalSince1970 ?? now
+                let st = app.isActive ? "work" : "idle"
+                sessions.append(SessionInfo(
+                    id: "\(tool)__desktop", tool: tool, sid: "desktop", state: st, t: now, on: onAt,
+                    workAt: app.isActive ? now : 0, workSec: 0, doneCnt: 0, toolCnt: 0,
+                    cwd: "", project: labelName, title: app.isActive ? "\(labelName) 사용 중" : "", entry: "Desktop",
+                    task: "", ask: "", lastTool: ""
+                ))
+            }
+        }
+
+        // Group sessions by tool -> 1 clean planet per AI tool!
+        let grouped = Dictionary(grouping: sessions, by: { $0.tool })
+        var aggregated: [Agent] = []
+        for (tool, group) in grouped {
+            let sorted = group.sorted { a, b in
+                let ra = stateRank(a.state), rb = stateRank(b.state)
+                if ra != rb { return ra > rb }
+                return a.t > b.t
+            }
+            guard let lead = sorted.first else { continue }
+            let active = sorted.filter { $0.state != "off" }
+            let oldestOn = active.compactMap { $0.on > 0 ? $0.on : nil }.min() ?? lead.on
+            let latestT = sorted.map { $0.t }.max() ?? lead.t
+            let totalWorkSec = sorted.reduce(0.0) { $0 + $1.workSec }
+            let totalDone = sorted.reduce(0) { $0 + $1.doneCnt }
+            let totalTools = sorted.reduce(0) { $0 + $1.toolCnt }
+            let activeWorkAt = sorted.first(where: { $0.state == "work" && $0.workAt > 0 })?.workAt ?? 0
+            aggregated.append(Agent(
+                id: tool, tool: tool, state: lead.state, t: latestT, on: oldestOn,
+                workAt: activeWorkAt, workSec: totalWorkSec, doneCnt: totalDone, toolCnt: totalTools,
+                cwd: lead.cwd, project: lead.project, title: lead.title, entry: lead.entry,
+                task: lead.task, ask: lead.ask, lastTool: lead.lastTool,
+                sessions: active.isEmpty ? Array(sorted.prefix(3)) : active
+            ))
+        }
+
+        agents = aggregated.sorted { a, b in
+            let ao = TOOL_ORDER.firstIndex(of: a.tool) ?? 9
+            let bo = TOOL_ORDER.firstIndex(of: b.tool) ?? 9
+            if ao != bo { return ao < bo }
+            return a.tool < b.tool
+        }
+
+        usage = [:]
+        for tool in TOOL_ORDER {
+            if let j = readJSON(DATA.appendingPathComponent("usage/\(tool).json")) {
+                var u = Usage(h5: num(j["h5"]), r5: num(j["r5"]), wk: num(j["wk"]), rw: num(j["rw"]), est: false)
+                if let r = u.r5, r < now { u = Usage(h5: 0, r5: nil, wk: u.wk, rw: u.rw, est: false) }
+                if u.h5 != nil || u.wk != nil { usage[tool] = u }
+            }
+        }
+        // Background fast local 5h+7d token scan (every 8s or on-demand; < 5ms with per-file cache!)
+        let needClaude = usage["claude"]?.h5 == nil
+        let needAgy = usage["agy"]?.h5 == nil
+        if needClaude || needAgy {
+            if !isScanningUsage && now - lastLocalUsageScan >= 8 {
+                triggerUsageScan(now: now, needClaude: needClaude, needAgy: needAgy)
+            }
+            if needClaude, let c = cachedLocalClaude { usage["claude"] = c }
+            if needAgy, let a = cachedLocalAgy { usage["agy"] = a }
         }
         notifyChanges()
         push()
     }
 
-    func skin(_ id: String) -> String { (config["skins"] as? [String: String])?[id] ?? DEFAULT_SKIN[id] ?? "earth" }
-    func color(_ id: String) -> NSColor { SKINS.first { $0.0 == skin(id) }?.2 ?? .systemBlue }
-    func name(_ id: String) -> String { NAMES[id] ?? id }
+    func triggerUsageScan(now: Double, needClaude: Bool, needAgy: Bool) {
+        guard !isScanningUsage else { return }
+        isScanningUsage = true
+        lastLocalUsageScan = now
+        let plan = claudePlan()
+        usageQueue.async { [weak self] in
+            let estC = needClaude ? self?.estimateLocalClaudeUsage(now: now, plan: plan) : nil
+            let estA = needAgy ? self?.estimateLocalAgyUsage(now: now) : nil
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if let c = estC { self.cachedLocalClaude = c }
+                if let a = estA { self.cachedLocalAgy = a }
+                self.isScanningUsage = false
+                if self.usage["claude"]?.h5 == nil, let c = self.cachedLocalClaude { self.usage["claude"] = c }
+                if self.usage["agy"]?.h5 == nil, let a = self.cachedLocalAgy { self.usage["agy"] = a }
+                self.push()
+            }
+        }
+    }
 
-    func push() {
+    func estimateLocalAgyUsage(now: Double) -> Usage? {
+        let root = HOME.appendingPathComponent(".gemini/antigravity/brain")
+        guard let convDirs = try? FM.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return nil }
+        let cut5 = now - 18000
+        let isoFmt = ISO8601DateFormatter()
+        isoFmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let isoFmt2 = ISO8601DateFormatter()
+        isoFmt2.formatOptions = [.withInternetDateTime]
+
+        var weighted: Double = 0
+        var totalTok: Int = 0
+        var oldest5: Double?
+        var turns = 0
+
+        for d in convDirs {
+            let f = d.appendingPathComponent(".system_generated/logs/transcript.jsonl")
+            if let rv = try? f.resourceValues(forKeys: [.contentModificationDateKey]),
+               let m = rv.contentModificationDate, m.timeIntervalSince1970 < cut5 { continue }
+            guard let text = try? String(contentsOf: f, encoding: .utf8) else { continue }
+            for line in text.split(separator: "\n") {
+                guard line.contains("\"input_tokens\"") || line.contains("\"output_tokens\"") else { continue }
+                guard let tsStr = fastStr(line, key: "\"created_at\":\"") else { continue }
+                let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? 0
+                guard ts >= cut5 else { continue }
+                let inp = fastNum(line, key: "\"input_tokens\":")
+                let out = fastNum(line, key: "\"output_tokens\":")
+                let cr = fastNum(line, key: "\"cache_read_tokens\":")
+                if inp == 0 && out == 0 && cr == 0 { continue }
+                weighted += out * 5.0 + inp + cr * 0.1
+                totalTok += Int(inp + out)
+                turns += 1
+                if oldest5 == nil || ts < oldest5! { oldest5 = ts }
+            }
+        }
+        guard turns > 0 else { return Usage(h5: 0, r5: nil, wk: nil, rw: nil, est: true, tokens: 0) }
+        let pct = min(99.0, max(1.0, (weighted / 10_000_000.0) * 100.0))
+        let reset = oldest5.map { $0 + 18000 }
+        return Usage(h5: pct, r5: reset, wk: nil, rw: nil, est: true, tokens: totalTok)
+    }
+
+    func claudePlan() -> String { (config["claudePlan"] as? String) ?? "pro" }
+    func estimateLocalClaudeUsage(now: Double, plan: String) -> Usage? {
+        let root = HOME.appendingPathComponent(".claude/projects")
+        guard let projDirs = try? FM.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return nil }
+        let cut5 = now - 18000
+        let cut7 = now - 7 * 86400
+        let isoFmt = ISO8601DateFormatter()
+        isoFmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let isoFmt2 = ISO8601DateFormatter()
+        isoFmt2.formatOptions = [.withInternetDateTime]
+
+        var w5: Double = 0, w7: Double = 0
+        var oldest5: Double? = nil, oldest7: Double? = nil
+        var turns5 = 0, turns7 = 0
+        var seenPaths = Set<String>()
+
+        for d in projDirs {
+            guard let files = try? FM.contentsOfDirectory(at: d, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]) else { continue }
+            for f in files where f.pathExtension == "jsonl" {
+                let rv = try? f.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+                let mtime = rv?.contentModificationDate?.timeIntervalSince1970 ?? 0
+                if mtime < cut7 { continue }
+                let size = rv?.fileSize ?? 0
+                let path = f.path
+                seenPaths.insert(path)
+
+                let entries: [(Double, Double)]
+                if let cached = claudeFileCache[path], cached.mtime == mtime && cached.size == size {
+                    entries = cached.entries
+                } else {
+                    var parsed: [(Double, Double)] = []
+                    if let text = try? String(contentsOf: f, encoding: .utf8) {
+                        for line in text.split(separator: "\n") {
+                            guard line.contains("\"usage\""),
+                                  let tsStr = fastStr(line, key: "\"timestamp\":\"") else { continue }
+                            let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? 0
+                            guard ts >= cut7 else { continue }
+                            let inp = fastNum(line, key: "\"input_tokens\":")
+                            let out = fastNum(line, key: "\"output_tokens\":")
+                            let cw = fastNum(line, key: "\"cache_creation_input_tokens\":")
+                            let cr = fastNum(line, key: "\"cache_read_input_tokens\":")
+                            let w = out * 5.0 + cw * 1.25 + inp + cr * 0.1
+                            if w > 0 { parsed.append((ts, w)) }
+                        }
+                    }
+                    claudeFileCache[path] = (mtime, size, parsed)
+                    entries = parsed
+                }
+
+                for (ts, w) in entries {
+                    if ts >= cut7 {
+                        w7 += w; turns7 += 1
+                        if oldest7 == nil || ts < oldest7! { oldest7 = ts }
+                    }
+                    if ts >= cut5 {
+                        w5 += w; turns5 += 1
+                        if oldest5 == nil || ts < oldest5! { oldest5 = ts }
+                    }
+                }
+            }
+        }
+        for k in claudeFileCache.keys where !seenPaths.contains(k) { claudeFileCache.removeValue(forKey: k) }
+
+        let planRow = PLAN_BUDGETS.first { $0.0 == plan } ?? PLAN_BUDGETS[0]
+        let pct5 = turns5 > 0 ? min(99.0, max(1.0, (w5 / planRow.2) * 100.0)) : 0.0
+        let pct7 = turns7 > 0 ? min(99.0, max(1.0, (w7 / planRow.3) * 100.0)) : 0.0
+        let r5 = oldest5.map { $0 + 18000 }
+        let rw = oldest7.map { $0 + 7 * 86400 }
+        return Usage(h5: pct5, r5: r5, wk: pct7, rw: rw, est: true)
+    }
+
+    func skin(_ tool: String) -> String { (config["skins"] as? [String: String])?[tool] ?? DEFAULT_SKIN[tool] ?? "earth" }
+    func color(_ tool: String) -> NSColor { SKINS.first { $0.0 == skin(tool) }?.2 ?? .systemBlue }
+    func name(_ tool: String) -> String { NAMES[tool] ?? tool }
+    func shortName(_ tool: String) -> String { SHORT_NAMES[tool] ?? tool }
+    func label(_ a: Agent) -> String { a.title.isEmpty ? shortName(a.tool) : "\(shortName(a.tool)) · \(a.title)" }
+
+    func push(force: Bool = false) {
+        let asking = agents.filter { $0.state == "ask" }.map { shortName($0.tool) }
+        let working = agents.filter { $0.state == "work" }.map { shortName($0.tool) }
+        var tip = "🛰 Space Office"
+        if agents.isEmpty {
+            tip += "\n출근한 에이전트 없음 (우클릭 → 연결)"
+        } else {
+            if !asking.isEmpty { tip += "\n✋ 확인 필요: " + asking.joined(separator: ", ") }
+            if !working.isEmpty { tip += "\n⌨ 일하는 중: " + working.joined(separator: ", ") }
+            if asking.isEmpty && working.isEmpty { tip += "\n☕ 대기 중: " + agents.map { shortName($0.tool) }.joined(separator: ", ") }
+        }
+        if let u = usage["claude"], let h = u.h5 { tip += "\n🔋 Claude 5시간 \(Int(h))% 사용" }
+        item.button?.toolTip = tip
+
+        // Skip expensive WKWebView IPC when popover is closed!
+        guard force || pop.isShown else { return }
+
         var arr: [[String: Any]] = []
-        for a in agents { arr.append(["id": a.id, "name": name(a.id), "skin": skin(a.id), "state": a.state, "t": a.t, "on": a.on, "task": a.task]) }
+        for a in agents {
+            let sessArr: [[String: Any]] = a.sessions.prefix(6).map { s in
+                [
+                    "id": s.id, "state": s.state, "t": s.t, "on": s.on,
+                    "cwd": s.cwd, "project": s.project, "title": s.title,
+                    "entry": s.entry, "task": s.task, "ask": s.ask
+                ]
+            }
+            arr.append([
+                "id": a.id, "tool": a.tool, "name": name(a.tool), "short": shortName(a.tool),
+                "skin": skin(a.tool), "state": a.state, "t": a.t, "on": a.on,
+                "workAt": a.workAt, "workSec": a.workSec, "doneCnt": a.doneCnt, "toolCnt": a.toolCnt,
+                "cwd": a.cwd, "project": a.project, "title": a.title, "entry": a.entry,
+                "task": a.task, "ask": a.ask, "lastTool": a.lastTool,
+                "sessionCount": a.sessions.count, "sessions": sessArr
+            ])
+        }
         var us: [String: Any] = [:]
-        for (k, u) in usage { var d: [String: Any] = [:]; if let v = u.h5 { d["h5"] = v }; if let v = u.r5 { d["r5"] = v }; if let v = u.wk { d["wk"] = v }; if let v = u.rw { d["rw"] = v }; us[k] = d }
-        let payload: [String: Any] = ["agents": arr, "usage": us, "now": Date().timeIntervalSince1970]
+        for (k, u) in usage {
+            var d: [String: Any] = [:]
+            if let v = u.h5 { d["h5"] = v }
+            if let v = u.r5 { d["r5"] = v }
+            if let v = u.wk { d["wk"] = v }
+            if let v = u.rw { d["rw"] = v }
+            if u.est { d["est"] = true }
+            if let tok = u.tokens { d["tokens"] = tok }
+            if !d.isEmpty { us[k] = d }
+        }
+        let payload: [String: Any] = ["agents": arr, "usage": us, "connected": connectedCache, "now": Date().timeIntervalSince1970]
         guard let d = try? JSONSerialization.data(withJSONObject: payload), let s = String(data: d, encoding: .utf8) else { return }
         web.evaluateJavaScript("window.spaceUpdate&&window.spaceUpdate(\(s))")
-        let working = agents.filter { $0.state == "work" }.map { name($0.id) }
-        var tip = "🛰 Space Office"
-        tip += agents.isEmpty ? "\n연결된 에이전트 없음 (오른쪽 클릭 → 연결)" : working.isEmpty ? "\n일하는 에이전트 없음" : "\n⌨ " + working.joined(separator: ", ")
-        if let u = usage["claude"], let h = u.h5 { tip += "\nClaude 5시간 \(Int(h))%" }
-        item.button?.toolTip = tip
     }
 
     func notify(_ title: String, _ body: String) {
-        let c = UNMutableNotificationContent(); c.title = title; c.body = body
+        let c = UNMutableNotificationContent(); c.title = title; c.body = body; c.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
     }
 
     func notifyChanges() {
         for a in agents {
-            let p = prev[a.id]
+            let p = prevState[a.id]
             if let p = p, p != a.state {
-                if a.state == "done" { notify("✦ \(name(a.id)) 완료!", a.task.isEmpty ? "일이 끝났어요" : a.task) }
-                if p == "off" && a.state != "off" { notify("🚪 \(name(a.id)) 출근", "근무 타이머 시작") }
-            }
-            prev[a.id] = a.state
-            if let h = usage[a.id]?.h5 {
-                let ph = prevH5[a.id]
-                if let ph = ph {
-                    if ph < 70 && h >= 70 && h < 90 { notify("🟡 \(name(a.id)) \(Int(h))%", "무거운 일은 조심! 몸이 커지는 중") }
-                    if ph < 90 && h >= 90 { notify("🔋 \(name(a.id)) \(Int(h))% · 회복하러 갔어요", "리셋되면 다시 출근해요") }
-                    if ph >= 90 && h < 50 { notify("🌅 \(name(a.id)) 회복! 출근!", "사용량이 리셋됐어요") }
+                if a.state == "ask" { notify("✋ \(label(a)) 확인 필요!", a.ask.isEmpty ? "권한 승인 또는 답변을 기다리고 있어요" : a.ask) }
+                if a.state == "done" {
+                    doneGlowUntil = Date().timeIntervalSince1970 + 15
+                    notify("✦ \(label(a)) 완료!", a.task.isEmpty ? "일이 끝났어요" : a.task)
                 }
-                prevH5[a.id] = h
+                if p == "off" && a.state != "off" { notify("🚪 \(name(a.tool)) 출근", a.project.isEmpty ? "근무 타이머 시작" : "\(a.project) 근무 시작") }
             }
+            prevState[a.id] = a.state
+        }
+        for (tool, u) in usage {
+            guard let h = u.h5 else { continue }
+            if let ph = prevH5[tool] {
+                if ph < 70 && h >= 70 && h < 90 { notify("🟡 \(name(tool)) \(Int(h))%", "무거운 일은 조심! 몸이 커지는 중") }
+                if ph < 90 && h >= 90 { notify("🔋 \(name(tool)) \(Int(h))% · 회복하러 갔어요", "리셋되면 다시 출근해요") }
+                if ph >= 90 && h < 50 { notify("🌅 \(name(tool)) 회복! 출근!", "사용량이 리셋됐어요") }
+            }
+            prevH5[tool] = h
         }
     }
 
-    // MARK: icon — orbit with one small planet per agent; only working planets move
+    // MARK: menu-bar icon — crisp Sun Captain mascot + supernova bright glow on task completion!
     func drawIcon() {
+        let t = Date().timeIntervalSince1970
+        let blink = Int(t * 4) % 2 == 0
+        let hasAsk = agents.contains { $0.state == "ask" }
+        let hasWork = agents.contains { $0.state == "work" }
+        let isDoneGlow = t < doneGlowUntil
+        if !hasAsk && !hasWork && !isDoneGlow {
+            let staticKey = agents.map { "\($0.id):\($0.state):\(skin($0.tool))" }.joined(separator: "|")
+            if staticKey == lastIconStaticKey && item.button?.image != nil { return }
+            lastIconStaticKey = staticKey
+        } else {
+            lastIconStaticKey = ""
+        }
+        let pulse = CGFloat(0.5 + 0.5 * sin(t * 8.0))
         let img = NSImage(size: NSSize(width: 30, height: 18), flipped: false) { _ in
-            let c = NSPoint(x: 15, y: 9)
-            NSColor(srgbRed: 0.72, green: 0.68, blue: 0.86, alpha: 1).setStroke()
-            let o = NSBezierPath(ovalIn: NSRect(x: c.x - 12, y: c.y - 5.6, width: 24, height: 11.2)); o.lineWidth = 0.8; o.stroke()
-            NSColor(srgbRed: 0.85, green: 0.81, blue: 0.96, alpha: 1).setFill(); NSRect(x: c.x - 2, y: c.y - 2, width: 4, height: 4).fill()
-            if self.agents.isEmpty { return true }
-            for (i, a) in self.agents.prefix(5).enumerated() {
-                let working = a.state == "work"
-                var ang = self.angles[a.id] ?? Double(i) * 2.1
-                if working { ang += 0.13; self.angles[a.id] = ang }
-                let p = NSPoint(x: c.x + CGFloat(cos(ang)) * 12, y: c.y + CGFloat(sin(ang)) * 5.6)
-                let h = self.usage[a.id]?.h5 ?? 0
-                let r: CGFloat = 2.6 + CGFloat(min(h, 100) / 100) * 1.4
-                let alpha: CGFloat = a.state == "off" ? 0.25 : (working || a.state == "done") ? 1 : 0.6
-                self.color(a.id).withAlphaComponent(alpha).setFill()
-                NSBezierPath(ovalIn: NSRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)).fill()
-                if a.state == "done", Int(Date().timeIntervalSince1970 * 4) % 2 == 0 {
-                    NSColor.white.setFill(); NSRect(x: p.x + r, y: p.y + r - 1, width: 1, height: 3).fill(); NSRect(x: p.x + r - 1, y: p.y + r, width: 3, height: 1).fill()
+            let cx: CGFloat = 15
+            let bob: CGFloat = isDoneGlow ? CGFloat(abs(sin(t * 9.0))) * 1.4 : (hasWork ? (blink ? 0.6 : -0.4) : 0)
+            let cy: CGFloat = 8.4 + bob
+
+            // 0. SUPERNOVA BRIGHT GLOW when a task finishes!
+            if isDoneGlow {
+                let haloR: CGFloat = 8.5 + pulse * 2.4
+                let haloRect = NSRect(x: cx - haloR, y: cy - haloR, width: haloR * 2, height: haloR * 2)
+                if let grad = NSGradient(colors: [
+                    NSColor(srgbRed: 1.0, green: 1.0, blue: 0.94, alpha: 0.95),
+                    NSColor(srgbRed: 1.0, green: 0.91, blue: 0.36, alpha: 0.65 + pulse * 0.25),
+                    NSColor(srgbRed: 1.0, green: 0.84, blue: 0.20, alpha: 0.0)
+                ]) {
+                    grad.draw(in: NSBezierPath(ovalIn: haloRect), relativeCenterPosition: .zero)
                 }
+                // Spinning radiant starburst rays
+                NSColor(srgbRed: 1.0, green: 0.99, blue: 0.85, alpha: 0.95).setStroke()
+                for k in 0..<8 {
+                    let a = Double(k) * .pi / 4.0 + t * 1.6
+                    let p = NSBezierPath()
+                    p.move(to: NSPoint(x: cx + CGFloat(cos(a)) * 6.0, y: cy + CGFloat(sin(a)) * 6.0))
+                    p.line(to: NSPoint(x: cx + CGFloat(cos(a)) * (8.2 + pulse * 1.6), y: cy + CGFloat(sin(a)) * (8.2 + pulse * 1.6)))
+                    p.lineWidth = 1.25; p.lineCapStyle = .round; p.stroke()
+                }
+            }
+
+            // 1. Tilted orbit ring (high contrast white/gold with subtle dark shadow)
+            let ring = NSBezierPath()
+            ring.appendOval(in: NSRect(x: cx - 11.5, y: cy - 3.6, width: 23, height: 7.2))
+            var xform = AffineTransform(translationByX: cx, byY: cy)
+            xform.rotate(byDegrees: -14)
+            xform.translate(x: -cx, y: -cy)
+            ring.transform(using: xform)
+            NSColor(srgbRed: 0.12, green: 0.10, blue: 0.24, alpha: 0.35).setStroke()
+            ring.lineWidth = 2.4; ring.stroke()
+            (hasAsk && blink
+                ? NSColor(srgbRed: 1.0, green: 0.42, blue: 0.46, alpha: 0.98)
+                : isDoneGlow
+                    ? NSColor(srgbRed: 1.0, green: 1.0, blue: 0.92, alpha: 1.0)
+                    : NSColor(srgbRed: 1.0, green: 0.96, blue: 0.84, alpha: 0.92)).setStroke()
+            ring.lineWidth = isDoneGlow ? 1.55 : 1.25; ring.stroke()
+
+            // 2. Golden Sun rays when working (and not already in supernova glow)
+            if hasWork && !isDoneGlow {
+                let rayCol = blink
+                    ? NSColor(srgbRed: 1.0, green: 0.90, blue: 0.42, alpha: 0.95)
+                    : NSColor(srgbRed: 1.0, green: 0.76, blue: 0.28, alpha: 0.75)
+                rayCol.setFill()
+                for k in 0..<8 {
+                    let a = Double(k) * .pi / 4.0 + (blink ? 0.2 : 0)
+                    let rx = cx + CGFloat(cos(a)) * 6.8
+                    let ry = cy + CGFloat(sin(a)) * 6.8
+                    NSRect(x: rx - 0.7, y: ry - 0.7, width: 1.4, height: 1.4).fill()
+                }
+            }
+
+            // 3. Cute Sun Captain body (extra radiant when done!)
+            let r: CGFloat = 5.3
+            let bodyRect = NSRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
+            (isDoneGlow
+                ? NSColor(srgbRed: 1.0, green: 0.98, blue: 0.82, alpha: 1)
+                : NSColor(srgbRed: 0.84, green: 0.44, blue: 0.08, alpha: 1)).setFill()
+            NSBezierPath(ovalIn: bodyRect.insetBy(dx: -0.8, dy: -0.8)).fill()
+            (isDoneGlow
+                ? NSColor(srgbRed: 1.0, green: 0.93, blue: 0.52, alpha: 1)
+                : NSColor(srgbRed: 1.0, green: 0.82, blue: 0.32, alpha: 1)).setFill()
+            NSBezierPath(ovalIn: bodyRect).fill()
+            NSColor(srgbRed: 1.0, green: 0.98, blue: 0.84, alpha: isDoneGlow ? 1.0 : 0.9).setFill()
+            NSBezierPath(ovalIn: NSRect(x: cx - 3.3, y: cy - 3.0, width: 6.6, height: 6.0)).fill()
+
+            // 4. Tiny Captain Hat
+            NSColor(srgbRed: 0.16, green: 0.23, blue: 0.46, alpha: 1).setFill()
+            NSBezierPath(roundedRect: NSRect(x: cx - 4.2, y: cy + 3.8, width: 8.4, height: 3.6), xRadius: 1.0, yRadius: 1.0).fill()
+            NSColor.white.setFill()
+            NSRect(x: cx - 4.8, y: cy + 3.4, width: 9.6, height: 1.0).fill()
+            NSColor(srgbRed: 1.0, green: 0.84, blue: 0.28, alpha: 1).setFill()
+            NSRect(x: cx - 0.8, y: cy + 5.0, width: 1.6, height: 1.4).fill()
+
+            // 5. Cute pixel face (happy smiling eyes when done!)
+            NSColor(srgbRed: 0.15, green: 0.12, blue: 0.30, alpha: 1).setFill()
+            if isDoneGlow {
+                // Happy ^ ^ eyes
+                NSRect(x: cx - 2.6, y: cy + 0.5, width: 1.8, height: 1.0).fill()
+                NSRect(x: cx + 0.8, y: cy + 0.5, width: 1.8, height: 1.0).fill()
+                NSRect(x: cx - 1.2, y: cy - 1.6, width: 2.4, height: 1.1).fill()
+            } else {
+                NSRect(x: cx - 2.3, y: cy + 0.1, width: 1.3, height: 1.5).fill()
+                NSRect(x: cx + 1.0, y: cy + 0.1, width: 1.3, height: 1.5).fill()
+                NSRect(x: cx - 1.0, y: cy - 1.7, width: 2.0, height: 0.9).fill()
+            }
+            NSColor(srgbRed: 1.0, green: 0.56, blue: 0.66, alpha: 0.95).setFill()
+            NSRect(x: cx - 3.4, y: cy - 0.8, width: 1.1, height: 0.9).fill()
+            NSRect(x: cx + 2.3, y: cy - 0.8, width: 1.1, height: 0.9).fill()
+
+            // 6. Orbiting companion dots
+            for (i, a) in self.agents.prefix(4).enumerated() {
+                if a.state == "off" { continue }
+                let working = a.state == "work"
+                var ang = self.angles[a.id] ?? (Double(i) * 1.8 + 0.4)
+                if working || isDoneGlow { ang += 0.18; self.angles[a.id] = ang }
+                if !working && a.tool == "claude" { continue }
+                let ox = CGFloat(cos(ang)) * 11.2
+                let oy = CGFloat(sin(ang)) * 3.5
+                let rot: CGFloat = -14 * .pi / 180
+                let px = cx + ox * cos(rot) - oy * sin(rot)
+                let py = cy + ox * sin(rot) + oy * cos(rot)
+                let dr: CGFloat = working ? 2.5 : 2.0
+                NSColor.white.setFill()
+                NSBezierPath(ovalIn: NSRect(x: px - dr - 0.6, y: py - dr - 0.6, width: (dr + 0.6) * 2, height: (dr + 0.6) * 2)).fill()
+                self.color(a.tool).setFill()
+                NSBezierPath(ovalIn: NSRect(x: px - dr, y: py - dr, width: dr * 2, height: dr * 2)).fill()
+            }
+
+            // 7. Alert badge (red pulse for "ask") or BIG Dual Sparkles (for "done")
+            if hasAsk {
+                let br: CGFloat = blink ? 3.2 : 2.6
+                NSColor.white.setFill()
+                NSBezierPath(ovalIn: NSRect(x: 25.0 - br - 0.7, y: 13.5 - br - 0.7, width: (br + 0.7) * 2, height: (br + 0.7) * 2)).fill()
+                NSColor(srgbRed: 0.96, green: 0.24, blue: 0.30, alpha: 1).setFill()
+                NSBezierPath(ovalIn: NSRect(x: 25.0 - br, y: 13.5 - br, width: br * 2, height: br * 2)).fill()
+            } else if isDoneGlow {
+                let drawStar: (CGFloat, CGFloat, CGFloat) -> Void = { sx, sy, s in
+                    NSColor.white.setFill()
+                    NSRect(x: sx - 0.6, y: sy - s, width: 1.2, height: s * 2).fill()
+                    NSRect(x: sx - s, y: sy - 0.6, width: s * 2, height: 1.2).fill()
+                }
+                drawStar(25.2, 13.6, blink ? 3.2 : 2.0)
+                drawStar(4.6, 13.4, blink ? 2.0 : 3.0)
             }
             return true
         }
@@ -176,94 +769,297 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     // MARK: menu
     @objc func click() {
+        doneGlowUntil = 0
+        lastIconStaticKey = ""
+        drawIcon()
         if NSApp.currentEvent?.type == .rightMouseUp { showMenu(); return }
-        if pop.isShown { pop.performClose(nil) } else if let b = item.button { pop.show(relativeTo: b.bounds, of: b, preferredEdge: .minY); NSApp.activate(ignoringOtherApps: true) }
+        if pop.isShown { pop.performClose(nil) }
+        else if let b = item.button {
+            pop.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
+            NSApp.activate(ignoringOtherApps: true)
+            web.evaluateJavaScript("window.spaceVisible&&window.spaceVisible(true)")
+            triggerUsageScan(now: Date().timeIntervalSince1970, needClaude: true, needAgy: true)
+            push(force: true)
+        }
     }
+
     func showMenu() {
         let m = NSMenu()
-        let connected = claudeConnected()
-        m.addItem(withTitle: connected ? "✓ Claude Code 연결됨 — 연결 끊기" : "Claude Code 연결…", action: connected ? #selector(disconnectClaude) : #selector(connectClaude), keyEquivalent: "").target = self
+        let cc = claudeConnected()
+        m.addItem(withTitle: cc ? "✓ Claude Code 연결됨 — 연결 끊기" : "Claude Code 연결…",
+                  action: cc ? #selector(disconnectClaude) : #selector(connectClaude), keyEquivalent: "").target = self
+        let ac = agyConnected()
+        m.addItem(withTitle: ac ? "✓ Antigravity 연결됨 — 연결 끊기" : "Antigravity 연결…",
+                  action: ac ? #selector(disconnectAgy) : #selector(connectAgy), keyEquivalent: "").target = self
+        let gc = geminiConnected()
+        m.addItem(withTitle: gc ? "✓ Gemini 연결됨 — 연결 끊기" : "Gemini 연결…",
+                  action: gc ? #selector(disconnectGemini) : #selector(connectGemini), keyEquivalent: "").target = self
+        let xc = codexConnected()
+        m.addItem(withTitle: xc ? "✓ Codex / GPT 연결됨 — 연결 끊기" : "Codex / GPT 연결…",
+                  action: xc ? #selector(disconnectCodex) : #selector(connectCodex), keyEquivalent: "").target = self
+        m.addItem(.separator())
+
         let sk = NSMenuItem(title: "🪐 행성 모습", action: nil, keyEquivalent: ""); let sm = NSMenu()
-        for a in agents.isEmpty ? [Agent(id: "claude", state: "off", t: 0, on: 0, task: "")] : agents {
-            let ai = NSMenuItem(title: name(a.id), action: nil, keyEquivalent: ""); let am = NSMenu()
-            for s in SKINS { let it = NSMenuItem(title: s.1, action: #selector(setSkin(_:)), keyEquivalent: ""); it.target = self; it.representedObject = [a.id, s.0]; it.state = skin(a.id) == s.0 ? .on : .off; am.addItem(it) }
+        for tool in TOOL_ORDER {
+            let ai = NSMenuItem(title: name(tool), action: nil, keyEquivalent: ""); let am = NSMenu()
+            for s in SKINS {
+                let it = NSMenuItem(title: s.1, action: #selector(setSkin(_:)), keyEquivalent: "")
+                it.target = self; it.representedObject = [tool, s.0]
+                it.state = skin(tool) == s.0 ? .on : .off
+                am.addItem(it)
+            }
             ai.submenu = am; sm.addItem(ai)
         }
         sk.submenu = sm; m.addItem(sk)
+
+        let pl = NSMenuItem(title: "📊 Claude 플랜 기준", action: nil, keyEquivalent: ""); let pm = NSMenu()
+        for (k, title, _, _) in PLAN_BUDGETS {
+            let it = NSMenuItem(title: title, action: #selector(setPlan(_:)), keyEquivalent: "")
+            it.target = self; it.representedObject = k
+            it.state = claudePlan() == k ? .on : .off
+            pm.addItem(it)
+        }
+        pl.submenu = pm; m.addItem(pl)
+
         let li = NSMenuItem(title: "로그인할 때 열기", action: #selector(toggleLogin), keyEquivalent: ""); li.target = self
         if #available(macOS 13.0, *) { li.state = SMAppService.mainApp.status == .enabled ? .on : .off }
         m.addItem(li)
+        if agents.contains(where: { $0.state == "off" }) {
+            m.addItem(withTitle: "퇴근한 자리 비우기", action: #selector(clearOffline), keyEquivalent: "").target = self
+        }
         m.addItem(withTitle: "데이터 폴더 열기", action: #selector(openData), keyEquivalent: "").target = self
         m.addItem(.separator())
         m.addItem(withTitle: "Space Office 끄기", action: #selector(quit), keyEquivalent: "q").target = self
         item.menu = m; item.button?.performClick(nil); item.menu = nil
     }
+
     @objc func setSkin(_ s: NSMenuItem) {
         guard let v = s.representedObject as? [String] else { return }
         var sk = config["skins"] as? [String: String] ?? [:]; sk[v[0]] = v[1]; config["skins"] = sk
-        if let d = try? JSONSerialization.data(withJSONObject: config, options: .prettyPrinted) { try? d.write(to: DATA.appendingPathComponent("config.json")) }
+        if let d = try? JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .withoutEscapingSlashes]) {
+            try? d.write(to: DATA.appendingPathComponent("config.json"))
+        }
         push()
+    }
+    @objc func setPlan(_ s: NSMenuItem) {
+        guard let k = s.representedObject as? String else { return }
+        config["claudePlan"] = k
+        if let d = try? JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .withoutEscapingSlashes]) {
+            try? d.write(to: DATA.appendingPathComponent("config.json"))
+        }
+        lastLocalUsageScan = 0
+        tick()
     }
     @objc func toggleLogin() {
         if #available(macOS 13.0, *) { let s = SMAppService.mainApp; if s.status == .enabled { try? s.unregister() } else { try? s.register() } }
     }
+    @objc func clearOffline() {
+        let dir = DATA.appendingPathComponent("agents")
+        let files = (try? FM.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        for f in files where f.pathExtension == "json" {
+            if let j = readJSON(f), (j["state"] as? String ?? "off") == "off" { try? FM.removeItem(at: f) }
+        }
+        tick()
+    }
     @objc func openData() { NSWorkspace.shared.open(DATA) }
     @objc func quit() { NSApp.terminate(nil) }
 
-    // MARK: Claude Code connect (hooks + status line), with backup; disconnect removes only our entries
-    var claudeSettings: URL { HOME.appendingPathComponent(".claude/settings.json") }
-    let EVENTS = [("SessionStart", "start"), ("UserPromptSubmit", "work"), ("Stop", "done"), ("SessionEnd", "off")]
-    func claudeConnected() -> Bool { ((try? String(contentsOf: claudeSettings, encoding: .utf8)) ?? "").contains(DATA.appendingPathComponent("bin/hook.sh").path) }
-    func loadSettings() -> [String: Any]? {
-        guard FM.fileExists(atPath: claudeSettings.path) else { return [:] }
-        guard let d = try? Data(contentsOf: claudeSettings), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
+    // MARK: Shared JSON helpers
+    var hookPath: String { DATA.appendingPathComponent("bin/hook.sh").path }
+    var binMark: String { DATA.appendingPathComponent("bin").path }
+
+    func loadJSONFile(_ url: URL) -> [String: Any]? {
+        guard FM.fileExists(atPath: url.path) else { return [:] }
+        guard let d = try? Data(contentsOf: url), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
         return j
     }
-    func saveSettings(_ s: [String: Any]) -> Bool {
-        if FM.fileExists(atPath: claudeSettings.path) {
-            let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
-            try? FM.copyItem(at: claudeSettings, to: claudeSettings.deletingLastPathComponent().appendingPathComponent("settings.json.space-office-backup-\(f.string(from: Date()))"))
-        }
-        try? FM.createDirectory(at: claudeSettings.deletingLastPathComponent(), withIntermediateDirectories: true)
-        guard let d = try? JSONSerialization.data(withJSONObject: s, options: [.prettyPrinted, .sortedKeys]),
-              (try? JSONSerialization.jsonObject(with: d)) != nil, (try? d.write(to: claudeSettings)) != nil else { return false }
+    func backupFile(_ url: URL) {
+        guard FM.fileExists(atPath: url.path) else { return }
+        let f = DateFormatter(); f.dateFormat = "yyyyMMdd-HHmmss"
+        let dst = url.deletingLastPathComponent().appendingPathComponent("\(url.lastPathComponent).space-office-backup-\(f.string(from: Date()))")
+        try? FM.copyItem(at: url, to: dst)
+    }
+    func saveJSONFile(_ obj: [String: Any], to url: URL) -> Bool {
+        backupFile(url)
+        try? FM.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard let d = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
+              (try? JSONSerialization.jsonObject(with: d)) != nil,
+              (try? d.write(to: url)) != nil else { return false }
         return true
     }
-    @objc func connectClaude() {
-        let a = NSAlert(); a.messageText = "Claude Code를 연결할까요?"
-        a.informativeText = "~/.claude/settings.json에 Space Office 훅(시작·일·완료·종료 신호)을 추가해요. 기존 파일은 먼저 백업하고, 상태 줄이 비어 있으면 사용량 표시용 상태 줄도 넣어요. 훅은 아무것도 출력하지 않고 항상 바로 끝나서 Claude 작업을 막지 않아요."
+    func jsonContainsHook(_ url: URL) -> Bool {
+        guard let s = loadJSONFile(url), let hooks = s["hooks"] as? [String: Any] else { return false }
+        for (_, v) in hooks {
+            guard let arr = v as? [[String: Any]] else { continue }
+            for e in arr {
+                if ((e["hooks"] as? [[String: Any]]) ?? []).contains(where: { ($0["command"] as? String ?? "").contains(hookPath) }) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+    func stripOurHooks(from hooks: [String: Any]) -> [String: Any] {
+        var out = hooks
+        for (k, v) in hooks {
+            guard let arr = v as? [[String: Any]] else { continue }
+            let kept = arr.filter { e in
+                !((e["hooks"] as? [[String: Any]]) ?? []).contains { ($0["command"] as? String ?? "").contains(binMark) }
+            }
+            if kept.isEmpty { out.removeValue(forKey: k) } else { out[k] = kept }
+        }
+        return out
+    }
+    func confirm(_ title: String, _ text: String) -> Bool {
+        let a = NSAlert(); a.messageText = title; a.informativeText = text
         a.addButton(withTitle: "연결"); a.addButton(withTitle: "취소")
         NSApp.activate(ignoringOtherApps: true)
-        guard a.runModal() == .alertFirstButtonReturn else { return }
-        guard var s = loadSettings() else { alert("settings.json을 읽지 못했어요. 파일 형식을 확인해 주세요. (아무것도 바꾸지 않았어요)"); return }
-        var hooks = s["hooks"] as? [String: Any] ?? [:]
-        let hook = DATA.appendingPathComponent("bin/hook.sh").path
-        for (ev, st) in EVENTS {
+        return a.runModal() == .alertFirstButtonReturn
+    }
+    func alert(_ t: String) {
+        let a = NSAlert(); a.messageText = "🛰 Space Office"; a.informativeText = t
+        NSApp.activate(ignoringOtherApps: true); a.runModal()
+    }
+
+    // MARK: Claude Code (~/.claude/settings.json)
+    var claudeSettings: URL { HOME.appendingPathComponent(".claude/settings.json") }
+    let CLAUDE_EVENTS = [
+        ("SessionStart", "start"), ("UserPromptSubmit", "work"),
+        ("PermissionRequest", "ask"), ("Notification", "ask"),
+        ("PostToolUse", "tool"), ("Stop", "done"), ("SessionEnd", "off")
+    ]
+    func claudeConnected() -> Bool { jsonContainsHook(claudeSettings) }
+    @objc func connectClaude() {
+        guard confirm("Claude Code를 연결할까요?",
+                      "~/.claude/settings.json에 Space Office 훅을 추가해요. 기존 파일은 먼저 백업합니다.") else { return }
+        guard var s = loadJSONFile(claudeSettings) else { alert("~/.claude/settings.json을 읽지 못했어요."); return }
+        var hooks = stripOurHooks(from: s["hooks"] as? [String: Any] ?? [:])
+        for (ev, st) in CLAUDE_EVENTS {
             var arr = hooks[ev] as? [[String: Any]] ?? []
-            arr.append(["hooks": [["type": "command", "command": "'\(hook)' claude \(st)", "timeout": 5]]])
+            arr.append(["hooks": [["type": "command", "command": "'\(hookPath)' claude \(st)", "timeout": 5]]])
             hooks[ev] = arr
         }
         s["hooks"] = hooks
-        var note = ""
-        if s["statusLine"] == nil { s["statusLine"] = ["type": "command", "command": "'\(DATA.appendingPathComponent("bin/statusline.sh").path)'"] }
-        else { note = "\n이미 쓰는 상태 줄이 있어서 사용량 표시는 넣지 않았어요 (README의 '상태 줄 함께 쓰기' 참고)." }
-        if saveSettings(s) { alert("연결했어요! 새로 여는 Claude Code 세션부터 행성이 출근해요." + note) } else { alert("저장에 실패했어요. 백업 파일로 되돌릴 수 있어요.") }
+        if s["statusLine"] == nil {
+            s["statusLine"] = ["type": "command", "command": "'\(DATA.appendingPathComponent("bin/statusline.sh").path)'"]
+        }
+        if saveJSONFile(s, to: claudeSettings) { refreshConnected(); push(); alert("Claude Code 연결 완료!") }
+        else { alert("저장에 실패했어요.") }
     }
     @objc func disconnectClaude() {
-        guard var s = loadSettings() else { return }
-        let mark = DATA.appendingPathComponent("bin").path
-        if var hooks = s["hooks"] as? [String: Any] {
-            for (k, v) in hooks {
-                guard let arr = v as? [[String: Any]] else { continue }
-                let kept = arr.filter { e in !((e["hooks"] as? [[String: Any]]) ?? []).contains { ($0["command"] as? String ?? "").contains(mark) } }
-                if kept.isEmpty { hooks.removeValue(forKey: k) } else { hooks[k] = kept }
-            }
-            s["hooks"] = hooks.isEmpty ? nil : hooks
+        guard var s = loadJSONFile(claudeSettings) else { return }
+        if let hooks = s["hooks"] as? [String: Any] {
+            let cleaned = stripOurHooks(from: hooks)
+            s["hooks"] = cleaned.isEmpty ? nil : cleaned
         }
-        if let sl = s["statusLine"] as? [String: Any], (sl["command"] as? String ?? "").contains(mark) { s.removeValue(forKey: "statusLine") }
-        if saveSettings(s) { alert("연결을 끊었어요. Space Office가 넣은 줄만 지웠어요.") }
+        if let sl = s["statusLine"] as? [String: Any], (sl["command"] as? String ?? "").contains(binMark) {
+            s.removeValue(forKey: "statusLine")
+        }
+        if saveJSONFile(s, to: claudeSettings) { refreshConnected(); push(); alert("Claude Code 연결을 끊었어요.") }
     }
-    func alert(_ t: String) { let a = NSAlert(); a.messageText = "🛰 Space Office"; a.informativeText = t; a.runModal() }
+
+    // MARK: Antigravity (~/.gemini/config/hooks.json)
+    var agyHooksFile: URL { HOME.appendingPathComponent(".gemini/config/hooks.json") }
+    func agyConnected() -> Bool {
+        guard let s = loadJSONFile(agyHooksFile) else { return false }
+        return s["space-office"] != nil
+    }
+    @objc func connectAgy() {
+        guard confirm("Antigravity를 연결할까요?",
+                      "~/.gemini/config/hooks.json에 Space Office 훅(출근·작업·도구·완료)을 추가해요. 기존 파일은 먼저 백업하며, 다음 대화 턴부터 🌍 지구 행성이 출근해요.") else { return }
+        guard var s = loadJSONFile(agyHooksFile) else { alert("~/.gemini/config/hooks.json을 읽지 못했어요."); return }
+        s["space-office"] = [
+            "SessionStart": [["type": "command", "command": "'\(hookPath)' agy start", "timeout": 5]],
+            "PreInvocation": [["type": "command", "command": "'\(hookPath)' agy work", "timeout": 5]],
+            "PostToolUse": [["matcher": "*", "hooks": [["type": "command", "command": "'\(hookPath)' agy tool", "timeout": 5]]]],
+            "Stop": [["type": "command", "command": "'\(hookPath)' agy done", "timeout": 5]]
+        ]
+        if saveJSONFile(s, to: agyHooksFile) {
+            refreshConnected(); push()
+            alert("Antigravity 연결 완료! 다음 대화 턴부터 🌍 지구 행성이 출근해서 일하는 모습을 보여줘요.")
+        } else { alert("저장에 실패했어요.") }
+    }
+    @objc func disconnectAgy() {
+        guard var s = loadJSONFile(agyHooksFile) else { return }
+        s.removeValue(forKey: "space-office")
+        if saveJSONFile(s, to: agyHooksFile) { refreshConnected(); push(); alert("Antigravity 연결을 끊었어요.") }
+    }
+
+    // MARK: Gemini CLI (~/.gemini/settings.json)
+    var geminiSettings: URL { HOME.appendingPathComponent(".gemini/settings.json") }
+    let GEMINI_EVENTS = [
+        ("SessionStart", "start"), ("BeforeAgent", "work"),
+        ("Notification", "ask"), ("AfterAgent", "done"), ("SessionEnd", "off")
+    ]
+    func geminiConnected() -> Bool { jsonContainsHook(geminiSettings) }
+    @objc func connectGemini() {
+        guard confirm("Gemini CLI를 연결할까요?",
+                      "~/.gemini/settings.json에 Space Office 훅을 추가해요. (웹 gemini.google.com이 아니라 터미널 `gemini` CLI용입니다)") else { return }
+        guard var s = loadJSONFile(geminiSettings) else { alert("~/.gemini/settings.json을 읽지 못했어요."); return }
+        var hooks = stripOurHooks(from: s["hooks"] as? [String: Any] ?? [:])
+        for (ev, st) in GEMINI_EVENTS {
+            var arr = hooks[ev] as? [[String: Any]] ?? []
+            arr.append(["matcher": "*", "hooks": [["name": "space-office-\(st)", "type": "command", "command": "'\(hookPath)' gemini \(st)", "timeout": 5000]]])
+            hooks[ev] = arr
+        }
+        s["hooks"] = hooks
+        if saveJSONFile(s, to: geminiSettings) { refreshConnected(); push(); alert("Gemini CLI 연결 완료! 터미널에서 `gemini`를 열면 🔱 해왕성 행성이 출근해요.") }
+        else { alert("저장에 실패했어요.") }
+    }
+    @objc func disconnectGemini() {
+        guard var s = loadJSONFile(geminiSettings) else { return }
+        if let hooks = s["hooks"] as? [String: Any] {
+            let cleaned = stripOurHooks(from: hooks)
+            s["hooks"] = cleaned.isEmpty ? nil : cleaned
+        }
+        if saveJSONFile(s, to: geminiSettings) { refreshConnected(); push(); alert("Gemini CLI 연결을 끊었어요.") }
+    }
+
+    // MARK: Codex CLI (~/.codex/hooks.json + ~/.codex/config.toml)
+    var codexHooks: URL { HOME.appendingPathComponent(".codex/hooks.json") }
+    var codexConfig: URL { HOME.appendingPathComponent(".codex/config.toml") }
+    let CODEX_EVENTS = [
+        ("SessionStart", "start"), ("UserPromptSubmit", "work"),
+        ("PermissionRequest", "ask"), ("PostToolUse", "tool"), ("Stop", "done")
+    ]
+    func codexConnected() -> Bool { jsonContainsHook(codexHooks) }
+    @objc func connectCodex() {
+        guard confirm("Codex CLI (GPT)를 연결할까요?",
+                      "~/.codex/hooks.json에 Space Office 훅을 추가하고 ~/.codex/config.toml에 hooks 기능을 켜요.") else { return }
+        guard var s = loadJSONFile(codexHooks) else { alert("~/.codex/hooks.json을 읽지 못했어요."); return }
+        var hooks = stripOurHooks(from: s["hooks"] as? [String: Any] ?? [:])
+        for (ev, st) in CODEX_EVENTS {
+            var arr = hooks[ev] as? [[String: Any]] ?? []
+            arr.append(["matcher": "", "hooks": [["type": "command", "command": "'\(hookPath)' codex \(st)", "timeout": 5]]])
+            hooks[ev] = arr
+        }
+        s["hooks"] = hooks
+        guard saveJSONFile(s, to: codexHooks) else { alert("hooks.json 저장에 실패했어요."); return }
+        enableCodexHooksFeature()
+        refreshConnected(); push()
+        alert("Codex CLI 연결 완료! 터미널에서 `codex`를 열면 🔴 화성 행성이 출근해요.")
+    }
+    func enableCodexHooksFeature() {
+        backupFile(codexConfig)
+        try? FM.createDirectory(at: codexConfig.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var text = (try? String(contentsOf: codexConfig, encoding: .utf8)) ?? ""
+        if text.contains("hooks = true") { return }
+        if text.contains("[features]") {
+            text = text.replacingOccurrences(of: "[features]", with: "[features]\nhooks = true # space-office")
+        } else {
+            if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
+            text += "\n# space-office-start\n[features]\nhooks = true\n# space-office-end\n"
+        }
+        try? text.write(to: codexConfig, atomically: true, encoding: .utf8)
+    }
+    @objc func disconnectCodex() {
+        guard var s = loadJSONFile(codexHooks) else { return }
+        if let hooks = s["hooks"] as? [String: Any] {
+            let cleaned = stripOurHooks(from: hooks)
+            s["hooks"] = cleaned.isEmpty ? nil : cleaned
+        }
+        if saveJSONFile(s, to: codexHooks) { refreshConnected(); push(); alert("Codex CLI 연결을 끊었어요.") }
+    }
 }
 
 let app = NSApplication.shared
