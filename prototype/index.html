@@ -98,7 +98,7 @@ function body(ctx,cx,cy,r,kind,t,blink,dir=1,fit=false){const P=(x,y,c)=>{ctx.fi
   if(kind==="neptune"){for(let dx=-r+1;dx<=r-1;dx++)P(dx,-r-1,"#2A2550");for(let dy=-2;dy<=1;dy++){P(-r-1,dy,"#FF7AA8");P(r+1,dy,"#FF7AA8")}}
 }
 
-const SK={sun:['☀ 선장 해','#E08A1E'],earth:['🌍 지구','#3F7FE8'],jupiter:['🪐 목성','#E07A3F'],mercury:['☿ 수성','#8F887D'],venus:['♀ 금성','#D9A23A'],mars:['🔴 화성','#D2693F'],saturn:['♄ 토성','#C9A23A'],uranus:['♅ 천왕성','#2FA89E'],neptune:['🔱 해왕성','#4F7BE0'],pluto:['🩷 명왕성','#C08A6A']};
+const SK={sun:['☀ 태양이','#E08A1E'],earth:['🌍 지구','#3F7FE8'],jupiter:['🪐 목성','#E07A3F'],mercury:['☿ 수성','#8F887D'],venus:['♀ 금성','#D9A23A'],mars:['🔴 화성','#D2693F'],saturn:['♄ 토성','#C9A23A'],uranus:['♅ 천왕성','#2FA89E'],neptune:['🔱 해왕성','#4F7BE0'],pluto:['🩷 명왕성','#C08A6A']};
 const AG=[{n:'클로드 코드',k:'sun',col:'#E08A1E',wk:55,job:'api 폴더 고치는 중'},{n:'제미나이 CLI',k:'neptune',col:'#4F7BE0',use:null,job:'docs 정리 중'},{n:'Codex CLI',k:'mars',col:'#D2693F',use:null,job:'테스트 돌리는 중'}];
 // 장면: s = off/enter/idle/work/done/recover/wake/leave, cu = 클로드 5시간 사용 %
 const SC=[{t:'모두 퇴근',s:['off','off','off'],cu:0},{t:'클로드 출근 ⏱',s:['enter','off','off'],cu:0},{t:'클로드 일 · 둘 출근',s:['work','enter','enter'],cu:40},
