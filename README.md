@@ -1,50 +1,123 @@
+<div align="center">
+
 # 🛰 Space Office
 
-> Your AI coding agents, living in a tiny pastel space-station office on your Mac menu bar.
-> 내 AI 에이전트들이 메뉴 막대 속 작은 우주 정거장 사무실에서 일하는 모습을 보여 주는 맥 앱.
+**내 AI 에이전트들의 작은 우주 사무실**<br>
+<sub>Your AI coding agents, living in a tiny space-station office on your Mac menu bar</sub>
 
-**🌐 Landing page:** https://sunnyim228.github.io/space-office/
-**🎬 35-second intro video:** [docs/intro.mp4](docs/intro.mp4) (also on the landing page)
+<img src="docs/readme/hero.gif" width="600" alt="Space Office — menu bar popup with a pixel-planet office">
 
-- 🪙 **Zero tokens** — the app never calls an AI API. It only listens to hook signals. / 앱은 AI를 부르지 않아요 (토큰 0)
-- 📡 **Real signals only** — no fake progress; unknown stays "unknown". / 실제 신호에만 움직이고, 모르면 '모름'
-- 🔒 **Local only** — everything stays on your Mac. / 모든 정보는 내 맥 안에만
+<br>
 
-## States / 상태
-| State | When | Looks like |
-|---|---|---|
-| 🚪 Off / 퇴근 | agent session ended | leaves through the airlock; desk shows "퇴근"; laptop closed |
-| ☕ Idle / 대기 | session open, no task | at desk, screensaver, occasional stretch |
-| ⌨ Working / 일하는 중 | prompt submitted → stop | typing; **body grows with 5-hour usage** |
-| 🔋 Recovering / 회복 중 | 5-hour usage ≥ 90% | random recovery until reset (gauge = real time left) |
+🪙 **토큰 0** &nbsp;·&nbsp; 📡 **실제 신호로만** &nbsp;·&nbsp; 🔒 **내 맥 안에서만** &nbsp;·&nbsp; 🪐 **행성 10종**
 
-Recovery styles: 🍽 eat · 🔌 charge · 💤 sleep pod · 🏋 gym · 💆 massage chair · ♨ space hot spring (rare). First-time styles go into the **recovery collection** 📖.
-Also: ⏱ shift timer from session start · ✦ confetti when done · 🟡 70% / 🔋 90% / 🌅 reset notifications · 🪐 10 planet skins per agent (☀ 태양이, 🌍 지구, 🪐 목성 …).
+[🌐 랜딩 페이지](https://sunnyim228.github.io/space-office/) &nbsp;|&nbsp; [🎬 35초 소개 영상](docs/intro.mp4) &nbsp;|&nbsp; [⚡ 설치](#-설치--install)
 
-## Install (macOS 13+)
+</div>
+
+---
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/tokens.gif" alt="Zero tokens"></td>
+<td width="50%">
+
+### 01 · 지켜보는 앱은 토큰을 쓰지 않아요
+Space Office는 AI를 한 번도 부르지 않아요. 에이전트가 일을 시작하고 끝낼 때 보내는 작은 **신호(훅)**만 받아요.
+
+> **왜?** 아끼려고 보는 화면이 토큰을 먹으면 앞뒤가 안 맞으니까요.
+
+<sub>No AI API calls — it only listens to hook signals.</sub>
+</td>
+</tr>
+<tr>
+<td>
+
+### 02 · 움직임 하나하나에 이유가 있어요
+🚪 **퇴근** 꺼짐 · ☕ **대기** 켜짐·일 없음 · ⌨ **일하는 중** · 🔋 **회복 중**
+
+> **왜?** 귀여운 움직임이 가짜면 믿을 수 없어요. 행성은 도구가 보낸 실제 신호에만 움직이고, 모르는 건 '모름'이라고 말해요.
+
+<sub>Four honest states, driven only by real signals.</sub>
+</td>
+<td><img src="docs/readme/states.gif" alt="Four states"></td>
+</tr>
+<tr>
+<td><img src="docs/readme/size.gif" alt="Body grows with usage"></td>
+<td>
+
+### 03 · 쓸수록 몸이 커져요
+5시간 사용량만큼 행성이 통통해져요. **70%** 🟡 조심 알림, **90%**면 일을 멈추고 회복하러 가요.
+
+> **왜?** 숫자는 안 보게 돼도 몸집은 한눈에 들어오니까요.
+
+<sub>Body size = 5-hour usage.</sub>
+</td>
+</tr>
+<tr>
+<td>
+
+### 04 · 한도에 걸린 시간이 기다려지는 시간으로
+🍽 밥 · 🔌 충전 · 💤 캡슐 · 🏋 운동 · 💆 마사지 의자 · ♨ 우주 온천 *(희귀)*<br>
+회복법은 매번 랜덤, 머리 위 게이지는 **실제 리셋까지 남은 시간**. 처음 본 회복법은 📖 도감에 모여요.
+
+> **왜?** 한도는 피할 수 없으니, 그 시간을 "이번엔 뭐 하나?" 궁금한 시간으로.
+
+<sub>Random recovery styles + a collection to complete.</sub>
+</td>
+<td><img src="docs/readme/recover.gif" alt="Random recovery"></td>
+</tr>
+<tr>
+<td><img src="docs/readme/orbit.gif" alt="Orbit menu-bar icon"></td>
+<td>
+
+### 05 · 일하는 행성만 궤도를 돌아요
+메뉴 막대 아이콘에 연결한 에이전트 수만큼 작은 행성이 있어요. 돌면 일하는 중, 반짝이면 방금 끝남. 마우스를 올리면 카드가 떠요.
+
+> **왜?** 메뉴 막대는 3초 안에 읽혀야 하니까요. 노치 있는 맥북에서도 자리를 적게 써요.
+
+<sub>Only working planets orbit.</sub>
+</td>
+</tr>
+<tr>
+<td>
+
+### 06 · 귀여움 때문에 일이 멈추면 안 되니까
+훅은 아무것도 출력하지 않고 항상 바로 끝나요 *(측정 0.03초)*. 앱이 꺼져 있어도 에이전트는 평소처럼 일해요.
+
+> **왜?** 대화창에 글자가 섞이면 토큰이 늘고, 기다리면 흐름이 끊겨요. 설정을 바꿀 땐 먼저 백업하고, [연결 끊기]는 우리가 넣은 줄만 지워요.
+
+<sub>Silent hooks, exit 0, backups first, clean disconnect.</sub>
+</td>
+<td><img src="docs/readme/safe.gif" alt="Never in the way"></td>
+</tr>
+</table>
+
+---
+
+## ⚡ 설치 · Install
+macOS 13+ · Xcode Command Line Tools (`xcode-select --install`)
 ```bash
 git clone https://github.com/sunnyim228/space-office
 cd space-office/app && ./build.sh
 open "build/Space Office.app"
 ```
-Then right-click the 🪐 menu-bar icon → **"Claude Code 연결" (Connect Claude Code)**.
-Open a new Claude Code session and a planet walks in. 🚪
+1. 메뉴 막대 🪐 **오른쪽 클릭 → "Claude Code 연결"** (Connect Claude Code)
+2. 새 Claude Code 세션을 열면 행성이 문으로 출근해요 🚪
+3. 행성에 마우스를 올리면 하는 일·근무 시간·사용량 카드
 
-Requires Xcode Command Line Tools (`xcode-select --install`). The app is ad-hoc signed; if macOS warns on first launch, right-click the app → Open.
+<sub>Ad-hoc signed: if macOS warns on first launch, right-click the app → Open.</sub>
 
-## How it connects
-- Connect adds four hooks to `~/.claude/settings.json` (`SessionStart`, `UserPromptSubmit`, `Stop`, `SessionEnd`) → `~/.space-office/bin/hook.sh`. The file is **backed up first**; **Disconnect** removes only Space Office lines.
-- Hooks print nothing and always exit 0 (~0.03 s), so Claude Code is never blocked, even when the app is closed.
-- Usage % and reset time come from Claude Code's status-line input (`rate_limits`, subscription plans). Connect adds a status line only if you don't already have one. Already have one? Add this inside your script: `printf '%s' "$INPUT" | ~/.space-office/bin/statusline.sh >/dev/null`.
-- State files live in `~/.space-office/` (override with `SPACE_OFFICE_HOME`).
+## 🔌 어떻게 연결되나 · How it connects
+- **연결**하면 `~/.claude/settings.json`에 훅 4개(`SessionStart`·`UserPromptSubmit`·`Stop`·`SessionEnd`) → `~/.space-office/bin/hook.sh`. 파일은 **먼저 백업**하고, **연결 끊기**는 Space Office가 넣은 줄만 지워요.
+- 사용량 %·리셋 시간은 Claude Code 상태 줄 입력의 `rate_limits`(구독 플랜)만 써요. 상태 줄이 비어 있을 때만 추가하고, 이미 쓰고 있다면 스크립트 안에 `printf '%s' "$INPUT" | ~/.space-office/bin/statusline.sh >/dev/null`을 넣으면 돼요.
+- 상태 파일은 `~/.space-office/` (`SPACE_OFFICE_HOME`으로 바꿀 수 있어요). 밖으로 보내는 건 없어요.
 
-## Roadmap
-Gemini CLI (`AfterAgent` hook) · Codex CLI (`notify`) · more seats · large view. See [`docs/PRD.md`](docs/PRD.md).
+## 🗺 로드맵 · Roadmap
+Gemini CLI (`AfterAgent` 훅) · Codex CLI (`notify`) · 자리 늘리기 · 크게 보기 — [`docs/PRD.md`](docs/PRD.md)
 
-## Repo
-- `app/` — menu-bar app (Swift + WKWebView), hooks, status line, `build.sh`
-- `docs/` — landing page (GitHub Pages), intro video (`intro/intro.html` + frame-exact recorder `intro/record.swift`), PRD
-- `prototype/` — the original animated design prototype
+## 📁 Repo
+`app/` 메뉴 막대 앱(Swift + WKWebView)·훅·상태 줄 · `docs/` 랜딩·소개 영상·README GIF(`docs/readme/scenes.html` + 녹화기 `docs/intro/record.swift`)·PRD · `prototype/` 첫 시안
 
 ## License
-Not decided yet — all rights reserved for now.
+아직 정하지 않았어요 — 지금은 모든 권리 보유. · Not decided yet — all rights reserved for now.
