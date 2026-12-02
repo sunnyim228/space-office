@@ -3,17 +3,17 @@
 html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Neo",sans-serif;color:#2A2550;overflow:hidden;user-select:none}
 #wrap{width:400px;position:relative;background:#fff}
 
-/* Top visual usage bar (supports 1~4 agents cleanly!) */
-.hd{display:flex;align-items:center;gap:5px;padding:0 10px;height:36px;border-bottom:1px solid #F0EAFF;font-size:11px;font-weight:700}
-.hd .lbl{white-space:nowrap;color:#2A2550}
-.hd .bb{flex:1;height:6.5px;background:#EEE8FF;border-radius:7px;overflow:hidden;min-width:20px}
+/* Top visual usage bar (supports 1~4 agents cleanly with zero clipping!) */
+.hd{display:flex;align-items:center;gap:3px;padding:0 7px;height:36px;border-bottom:1px solid #F0EAFF;font-size:10.5px;font-weight:700;overflow:hidden}
+.hd .lbl{white-space:nowrap;color:#2A2550;font-size:11px;flex-shrink:0}
+.hd .bb{flex:1;height:6px;background:#EEE8FF;border-radius:7px;overflow:hidden;min-width:16px}
 .hd .bb i{display:block;height:100%;border-radius:7px;transition:width .5s ease}
-.hd .pct{font-size:11px;font-weight:800;white-space:nowrap;color:#2A2550}
-.hd .rst{font-size:9.5px;font-weight:700;color:#7B749C;white-space:nowrap}
-.hd .askpill{background:#FFE8EA;color:#D62B3A;padding:2px 6px;border-radius:99px;font-size:10px;animation:pulse 1s infinite;white-space:nowrap}
-.hd .ubox{display:flex;align-items:center;gap:4px;flex:1;min-width:0;cursor:pointer;padding:3px 4px;border-radius:8px;transition:background .15s}
+.hd .pct{font-size:10px;font-weight:800;white-space:nowrap;color:#2A2550;flex-shrink:0}
+.hd .rst{font-size:9px;font-weight:700;color:#7B749C;white-space:nowrap;flex-shrink:0}
+.hd .askpill{background:#FFE8EA;color:#D62B3A;padding:2px 5px;border-radius:99px;font-size:9.5px;animation:pulse 1s infinite;white-space:nowrap;flex-shrink:0}
+.hd .ubox{display:flex;align-items:center;gap:3px;flex:1;min-width:0;cursor:pointer;padding:3px 3px;border-radius:7px;transition:background .15s}
 .hd .ubox:hover{background:#F5F1FF}
-.hd .sep{width:1px;height:15px;background:#EAE2FB;flex-shrink:0}
+.hd .sep{width:1px;height:14px;background:#EAE2FB;flex-shrink:0}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 
 /* Stylized 3D Stage + Sparkling Starlight Cursor */
@@ -30,17 +30,11 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .fbub:after{content:"";position:absolute;left:50%;bottom:-4.5px;width:6px;height:6px;background:#fff;border-right:1.2px solid inherit;border-bottom:1.2px solid inherit;transform:translateX(-50%) rotate(45deg)}
 .shipBanner{position:absolute;transform:translate(8px,-50%);padding:3.5px 9px;border-radius:99px;background:linear-gradient(95deg,#251E54ee,#4A3299ee);border:1.2px solid #FFE885cc;color:#FFF8D6;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px #18103855;pointer-events:auto;cursor:pointer;backdrop-filter:blur(6px)}
 .shipBanner:hover{background:linear-gradient(95deg,#342874,#5F41C2);border-color:#FFF}
-.whalePill{position:absolute;transform:translate(-50%,0);padding:3.5px 9px;border-radius:99px;background:linear-gradient(95deg,#182854eb,#2E5490eb);border:1.2px solid #8FE8FFcc;color:#EAF8FF;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px #0E1B3D66;pointer-events:auto;cursor:pointer;backdrop-filter:blur(6px);animation:pulse 1.8s infinite}
-.whalePill:hover{border-color:#FFE885;color:#FFF8D6}
-.fortuneModal{position:absolute;left:16px;right:16px;top:40px;background:linear-gradient(155deg,#1E1848f5,#2E2366f5);border:1.5px solid #FFE885aa;border-radius:16px;padding:15px 16px 13px;color:#FFF9EB;box-shadow:0 18px 46px #08041Ac8;z-index:25;display:none;text-align:center;backdrop-filter:blur(10px)}
-.fortuneModal.on{display:block;animation:fPop .28s ease-out}
-@keyframes fPop{0%{opacity:0;transform:translateY(8px) scale(.96)}100%{opacity:1;transform:none}}
-.fortuneModal .fk{font-size:10px;font-weight:800;letter-spacing:.08em;color:#FFE47D;margin-bottom:7px}
-.fortuneModal .fq{font-size:13px;font-weight:700;line-height:1.58;word-break:keep-all;color:#FFFFFF}
-.fortuneModal .fa{margin-top:8px;font-size:10.5px;color:#C8C2EB;font-weight:600}
-.fortuneModal button{margin-top:11px;border:1px solid #FFE88588;background:#FFFFFF18;color:#FFF7D6;border-radius:99px;padding:4px 14px;font-size:10.5px;font-weight:700;cursor:pointer}
-.fortuneModal button:hover{background:#FFFFFF2e}
-.zoomBadge{position:absolute;top:9px;left:10px;display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:#ffffffee;border:1px solid #E5DCFA;color:#5A43B0;font-size:10.5px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px #2A255024;z-index:6}
+.voyagePill{position:absolute;top:9px;left:10px;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:#1A1538a8;border:1px solid #FFFFFF2e;color:#F3EEFF;font-size:10px;font-weight:700;backdrop-filter:blur(6px);cursor:pointer;z-index:6;transition:opacity .25s,border-color .15s}
+.voyagePill:hover{border-color:#FFE885aa;background:#241D50cc}
+.voyagePill.hide{display:none}
+.voyagePill .vkm{color:#FFE48A;font-weight:800}
+.zoomBadge{position:absolute;top:9px;left:10px;display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:#ffffffee;border:1px solid #E5DCFA;color:#5A43B0;font-size:10.5px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px #2A255024;z-index:7}
 .zoomBadge.on{display:inline-flex}
 .zoomBadge:hover{background:#fff}
 .orbitHint{position:absolute;right:9px;top:9px;padding:2.5px 7px;border-radius:99px;background:#1A153888;color:#FFFFFFcc;font-size:9.5px;font-weight:700;backdrop-filter:blur(4px);pointer-events:none;transition:opacity .4s}
@@ -77,7 +71,13 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .witem .wn{font-size:9.5px;white-space:nowrap}
 
 .dialog{display:flex;align-items:center;gap:10px;margin-top:8px}
-.avaBox{width:50px;height:50px;border-radius:14px;background:radial-gradient(circle at 30% 30%,#FFF5FA,#E5DBFF);border:1.5px solid #E2D9F8;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px #2A255016}
+.avaBox{width:50px;height:50px;border-radius:14px;background:radial-gradient(circle at 30% 30%,#FFF5FA,#E5DBFF);border:1.5px solid #E2D9F8;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px #2A255016;cursor:pointer;transition:transform .14s}
+.avaBox:hover{transform:scale(1.06)}
+.avaBox:active{transform:scale(.95)}
+.ageChip{font-size:9.5px;font-weight:800;border-radius:99px;padding:2px 7px;background:#F3ECFF;color:#5B41B8;white-space:nowrap}
+.bsubRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px}
+.talkMore{border:1px solid #E2D9F8;background:#FAF7FF;color:#6448C4;border-radius:99px;padding:1.5px 8px;font-size:9.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.talkMore:hover{background:#EDE4FF;border-color:#BFA8F5}
 .bubble{position:relative;flex:1;min-width:0;padding:8px 11px;background:#fff;border:1.5px solid #E5DCFA;border-radius:13px;color:#2A2550;font-size:11.5px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 3px 10px #2A25500e}
 .bubble:before{content:"";position:absolute;top:16px;left:-6px;width:9px;height:9px;background:#fff;border-left:1.5px solid #E5DCFA;border-bottom:1.5px solid #E5DCFA;transform:rotate(45deg)}
 .btxt{font-weight:700;min-height:16px}
@@ -93,13 +93,13 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .summary .sc{background:#fff;border:1px solid #EAE2FA;border-radius:9px;padding:6px 9px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#6E6890}
 .summary .sc b{color:#2A2550;font-size:12px}
 
-.ft{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 11px;height:38px;font-size:11px;color:#6E6890;border-top:1px solid #F0EAFF;background:#fff}
-.tabs{display:flex;align-items:center;gap:5px;overflow:hidden}
-.tab{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:99px;border:1px solid #EAE2FB;background:#FAF8FF;color:#4B4570;font-size:10.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ft{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 8px;height:38px;font-size:10.5px;color:#6E6890;border-top:1px solid #F0EAFF;background:#fff}
+.tabs{display:flex;align-items:center;gap:3.5px;overflow:hidden;min-width:0}
+.tab{display:inline-flex;align-items:center;gap:3px;padding:3.5px 6.5px;border-radius:99px;border:1px solid #EAE2FB;background:#FAF8FF;color:#4B4570;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap}
 .tab:hover{background:#F1EBFF}
 .tab.on{background:#7A5CD6;color:#fff;border-color:#7A5CD6}
-.tab .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
-.todoBtn{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;border:1px solid #E5DCFA;background:#FAF8FF;color:#5A43B0;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.tab .dot{width:5.5px;height:5.5px;border-radius:50%;display:inline-block}
+.todoBtn{display:inline-flex;align-items:center;gap:3px;padding:3.5px 7.5px;border-radius:99px;border:1px solid #E5DCFA;background:#FAF8FF;color:#5A43B0;font-size:10px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}
 .todoBtn:hover{background:#EFE8FF}
 .todoBtn.on{background:#7A5CD6;color:#fff;border-color:#7A5CD6}
 
@@ -140,10 +140,10 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
   <div class="hd" id="hd"></div>
   <div class="stage" id="stage">
     <div class="overlay" id="overlay"></div>
+    <button class="voyagePill" id="voyagePill" onclick="showVoyageInfo()"></button>
     <button class="zoomBadge" id="zoomBadge" onclick="clearSelect()">🔍 전체 보기</button>
     <div class="orbitHint" id="orbitHint">드래그 회전 · 클릭 줌</div>
     <button class="focusPill" id="focusPill" onclick="toggleTodos()"></button>
-    <div class="fortuneModal" id="fortuneModal"></div>
   </div>
   <div class="panel" id="panel"></div>
   <div class="todoBox" id="todoBox"></div>
@@ -369,12 +369,12 @@ function mkSph(r,mat,x=0,y=0,z=0,cast=true,recv=true){
   m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=recv;return m;
 }
 
-// ---- Living 3D Cosmic Sky & Automatic Real-Time Day/Night + Weather ----
+// ---- Living 3D Cosmic Sky, Pastel Nebula Clouds & Automatic Real-Time Day/Night ----
 const SKY_META={
-  sunrise:{stops:['#1C1B4B','#6B377A','#DF758B','#FFD199'],sunCol:0xFFD2A6,hemiTop:0xFFE5D4,hemiBot:0x8C6EB8,sunInt:1.15,starA:0.55,orb:0xFFE3A8},
-  day:{stops:['#284CB5','#5A7CE6','#9FA8FF','#D6ECFF'],sunCol:0xFFFFFF,hemiTop:0xF4F8FF,hemiBot:0x9B94D8,sunInt:1.30,starA:0.18,orb:0xFFF5B8},
-  sunset:{stops:['#1B1445','#6E2A76','#D95E6E','#FFB36B'],sunCol:0xFFB888,hemiTop:0xFFD9C2,hemiBot:0x7B55A8,sunInt:1.12,starA:0.72,orb:0xFF9C70},
-  night:{stops:['#080B20','#141136','#1C1544','#0D1E38'],sunCol:0xE4ECFF,hemiTop:0xCFD9FF,hemiBot:0x6D5EB0,sunInt:1.12,starA:1.0,orb:0xFFEBA8}
+  sunrise:{stops:['#191746','#58347A','#C46A92','#F9C59A'],neb:['#FF9EC6','#FFE09E','#9A7CFF'],sunCol:0xFFD2A6,hemiTop:0xFFE5D4,hemiBot:0x8C6EB8,sunInt:1.18,starA:0.62,orb:0xFFE3A8},
+  day:{stops:['#1A2464','#3744A3','#6D6BD4','#B9B2FA'],neb:['#8FE8FF','#D7A8FF','#FFB8DA'],sunCol:0xFFFFFF,hemiTop:0xF4F8FF,hemiBot:0x9B94D8,sunInt:1.30,starA:0.48,orb:0xFFF5B8},
+  sunset:{stops:['#181240','#642874','#C95A74','#F7A870'],neb:['#FF8CB8','#FFD085','#8C6EFF'],sunCol:0xFFB888,hemiTop:0xFFD9C2,hemiBot:0x7B55A8,sunInt:1.15,starA:0.78,orb:0xFF9C70},
+  night:{stops:['#07091D','#131036','#1F174E','#112445'],neb:['#6EE8FF','#9E78FF','#FF8CC8'],sunCol:0xE4ECFF,hemiTop:0xCFD9FF,hemiBot:0x6D5EB0,sunInt:1.14,starA:1.0,orb:0xFFEBA8}
 };
 const WEATHER_KEYS=['clear','aurora','meteor','stardust'];
 window.currentSky=function(){
@@ -386,49 +386,64 @@ const bgTexCache={};
 function getSkyTex(phase){
   if(bgTexCache[phase])return bgTexCache[phase];
   const m=SKY_META[phase]||SKY_META.night;
-  const c=document.createElement('canvas');c.width=64;c.height=256;
+  const c=document.createElement('canvas');c.width=256;c.height=256;
   const x=c.getContext('2d');
   const gr=x.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,m.stops[0]);gr.addColorStop(.38,m.stops[1]);gr.addColorStop(.74,m.stops[2]);gr.addColorStop(1,m.stops[3]);
-  x.fillStyle=gr;x.fillRect(0,0,64,256);
+  gr.addColorStop(0,m.stops[0]);gr.addColorStop(.36,m.stops[1]);gr.addColorStop(.72,m.stops[2]);gr.addColorStop(1,m.stops[3]);
+  x.fillStyle=gr;x.fillRect(0,0,256,256);
+  // Dreamy painterly pastel nebula clouds + diagonal Milky Way glow!
+  const puffs=[[46,66,95,m.neb[0],0.26],[210,58,108,m.neb[1],0.28],[128,120,122,m.neb[2],0.20],[42,208,92,m.neb[1],0.22],[214,202,98,m.neb[0],0.22]];
+  puffs.forEach(([px,py,rad,col,al])=>{
+    const rg=x.createRadialGradient(px,py,6,px,py,rad);
+    rg.addColorStop(0,col);rg.addColorStop(1,'rgba(255,255,255,0)');
+    x.save();x.globalAlpha=al;x.fillStyle=rg;x.beginPath();x.arc(px,py,rad,0,Math.PI*2);x.fill();x.restore();
+  });
+  // Crisp micro-stars baked softly into the backdrop
+  x.fillStyle='#FFFFFF';
+  for(let i=0;i<54;i++){
+    x.globalAlpha=(0.22+(i%5)*0.12)*(phase==='day'?0.65:1);
+    const sx=(i*73+19)%256, sy=(i*47+11)%240, sr=(i%7===0)?1.6:0.9;
+    x.beginPath();x.arc(sx,sy,sr,0,Math.PI*2);x.fill();
+  }
+  x.globalAlpha=1;
   const tx=new THREE.CanvasTexture(c);
   tx.encoding=THREE.sRGBEncoding;
   bgTexCache[phase]=tx;return tx;
 }
 
-// 3D Starfield + Distant 3D Ringed Planet + Aurora Ribbon + Shooting Star + Stardust
+// 3D Starfield + Layered Nebula Clouds + Distant Ringed Planet + Floating Crystal Asteroids + Aurora
 const cosmosGrp=new THREE.Group();scene.add(cosmosGrp);
 const starGeo=new THREE.BufferGeometry();
 const starPos=[],starCol=[];
 const sPalette=[new THREE.Color(0xFFFFFF),new THREE.Color(0xFFE07D),new THREE.Color(0x8FD8FF),new THREE.Color(0xFF9EC6)];
-for(let i=0;i<140;i++){
+for(let i=0;i<180;i++){
   const ang=(i*2.39996)%(Math.PI*2);
-  const rad=11+((i*37)%12);
+  const rad=10.5+((i*37)%13);
   starPos.push(Math.cos(ang)*rad,(i%17)-5.5,Math.sin(ang)*rad-4);
   const c=sPalette[i%4];starCol.push(c.r,c.g,c.b);
 }
 starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPos,3));
 starGeo.setAttribute('color',new THREE.Float32BufferAttribute(starCol,3));
-const starMat=new THREE.PointsMaterial({size:0.22,vertexColors:true,transparent:true,opacity:0.9});
+const starMat=new THREE.PointsMaterial({size:0.24,vertexColors:true,transparent:true,opacity:0.9});
 const starField=new THREE.Points(starGeo,starMat);
 cosmosGrp.add(starField);
 
 // Distant stylized 3D ringed planet & sun/moon orb in upper cosmos
 const distPlanet=new THREE.Group();
-distPlanet.position.set(-4.8,3.6,-5.2);
-distPlanet.add(mkSph(0.88,clay(0xE89AC2,0.4,0.05,0x662858,0.42),0,0,0,false,false));
-const dRing=new THREE.Mesh(new THREE.TorusGeometry(1.48,0.12,10,36),clay(0xFFE4B5,0.4,0.05,0xFFD08A,0.38));
+distPlanet.position.set(-5.6,3.8,-6.2);
+distPlanet.add(mkSph(0.76,clay(0xE89AC2,0.4,0.05,0x662858,0.42),0,0,0,false,false));
+const dRing=new THREE.Mesh(new THREE.TorusGeometry(1.28,0.10,10,36),clay(0xFFE4B5,0.4,0.05,0xFFD08A,0.38));
 dRing.rotation.set(1.28,0.28,0.2);distPlanet.add(dRing);
 cosmosGrp.add(distPlanet);
 
-const skyOrb=mkSph(0.56,clay(0xFFE8A3,0.3,0,0xFFE8A3,0.95),4.6,3.8,-5.4,false,false);
+const skyOrb=mkSph(0.54,clay(0xFFE8A3,0.3,0,0xFFE8A3,0.95),5.2,3.9,-6.2,false,false);
 cosmosGrp.add(skyOrb);
 
-// Translucent 3D Aurora Ribbon (visible when weather==='aurora' or looking up into the sky!)
-const auroraGeo=new THREE.PlaneGeometry(16,2.8,24,2);
-const auroraMat=new THREE.MeshBasicMaterial({color:0x62F5C8,transparent:true,opacity:0.22,side:THREE.DoubleSide,depthWrite:false});
+// Translucent 3D Aurora Ribbon (always softly present in high cosmos, brightens on aurora/tilt!)
+const auroraGeo=new THREE.PlaneGeometry(18,3.0,24,2);
+const auroraMat=new THREE.MeshBasicMaterial({color:0x76F5D4,transparent:true,opacity:0.18,side:THREE.DoubleSide,depthWrite:false});
 const auroraMesh=new THREE.Mesh(auroraGeo,auroraMat);
-auroraMesh.position.set(-0.8,3.6,-6.0);auroraMesh.rotation.y=0.35;
+auroraMesh.position.set(-0.6,3.9,-6.8);auroraMesh.rotation.y=0.32;
 cosmosGrp.add(auroraMesh);
 
 // Glow sprite texture helper (declared early so cosmos & planets can both use it!)
@@ -442,78 +457,32 @@ function makeGlowTex(hexStr){
   const tx=new THREE.CanvasTexture(c);glowTexCache[hexStr]=tx;return tx;
 }
 
-// 🐋 Literary Fortune Cookie Easter Egg: Luminous 3D Cosmic Whale carrying a golden Fortune Scroll!
-const FORTUNES=[
-  {ko:'중요한 건 눈에 보이지 않아. 마음으로 보아야 잘 보인단다.',ak:'생텍쥐페리, 『어린 왕자』',en:'What is essential is invisible to the eye.',ae:'Antoine de Saint-Exupéry, The Little Prince'},
-  {ko:'우리는 답을 찾을 것이다. 늘 그랬듯이.',ak:'영화 『인터스텔라』',en:'We will find a way. We always have.',ae:'Interstellar'},
-  {ko:'별을 보려면 어둠이 필요하다.',ak:'랄프 왈도 에머슨',en:'When it is dark enough, you can see the stars.',ae:'Ralph Waldo Emerson'},
-  {ko:'세상을 보는 것이 아니라, 세상을 느끼는 것이다.',ak:'영화 『월터의 상상은 현실이 된다』',en:'To see the world, to feel it — that is the purpose of life.',ae:'The Secret Life of Walter Mitty'},
-  {ko:'어디로 가야 할지 모를 땐, 어떤 길이든 너를 그곳으로 데려다 줄 거야.',ak:'루이스 캐럴, 『이상한 나라의 앨리스』',en:'If you don’t know where you’re going, any road will get you there.',ae:'Lewis Carroll, Alice in Wonderland'},
-  {ko:'우리 모두는 시궁창에 빠져 있지만, 누군가는 그곳에서 별을 바라본다.',ak:'오스카 와일드',en:'We are all in the gutter, but some of us are looking at the stars.',ae:'Oscar Wilde'},
-  {ko:'멈춰 서서 숨을 고르는 것도, 앞으로 나아가는 일의 일부다.',ak:'헤르만 헤세',en:'Pausing to catch your breath is also part of moving forward.',ae:'Hermann Hesse'},
-  {ko:'인생은 속도가 아니라 방향이다.',ak:'요한 볼프강 폰 괴테',en:'There is more to life than simply increasing its speed.',ae:'Johann Wolfgang von Goethe'},
-  {ko:'빛은 언제나 모든 것의 갈라진 틈 사이로 들어온다.',ak:'레너드 코언',en:'There is a crack in everything — that’s how the light gets in.',ae:'Leonard Cohen'},
-  {ko:'우리는 모두 별의 먼지로 이루어져 있다. 우주가 스스로를 알아가는 방식이다.',ak:'칼 세이건, 『코스모스』',en:'We are a way for the cosmos to know itself.',ae:'Carl Sagan, Cosmos'},
-  {ko:'완벽을 기다리면 영원히 시작할 수 없다. 지금의 서툼이 결국 작품이 된다.',ak:'레오나르도 다 빈치',en:'Art is never finished, only abandoned. Start before you feel ready.',ae:'Leonardo da Vinci'},
-  {ko:'내일은 또 내일의 태양이 뜬다.',ak:'영화 『바람과 함께 사라지다』',en:'After all, tomorrow is another day.',ae:'Gone with the Wind'},
-  {ko:'행복은 도착해야 할 목적지가 아니라, 여행하는 방식이다.',ak:'마거릿 리 런벡',en:'Happiness is not a station you arrive at, but a manner of traveling.',ae:'Margaret Lee Runbeck'},
-  {ko:'어둠 속에서 길을 잃었을 땐, 고개를 들어 빛을 찾아라.',ak:'영화 『코코』',en:'When life gets dark, look up and remember your light.',ae:'Coco'},
-  {ko:'생각하는 대로 살지 않으면, 결국 사는 대로 생각하게 된다.',ak:'폴 부르제',en:'One must live the way one thinks, or end up thinking the way one lives.',ae:'Paul Bourget'},
-  {ko:'어제보다 딱 한 걸음만 더 나아갔다면, 오늘은 충분히 멋진 날이다.',ak:'무라카미 하루키',en:'If you took even one step further than yesterday, today was a good day.',ae:'Haruki Murakami'},
-  {ko:'가장 어두운 밤도 결국 끝나고, 태양은 다시 떠오른다.',ak:'빅토르 위고, 『레 미제라블』',en:'Even the darkest night will end and the sun will rise.',ae:'Victor Hugo, Les Misérables'},
-  {ko:'지금 당신이 망설이며 적은 한 줄이, 내일의 가장 단단한 문장이 된다.',ak:'『우주 정거장 항해 일지』',en:'The quiet line you write today becomes tomorrow’s strongest chapter.',ae:'Space Station Logbook'}
+// Layered translucent 3D Pastel Nebula Clouds floating behind & around the station!
+const nebulaClouds=[];
+[[-5.8,2.2,-6.5,'#D69EFF',7.2,0.36],[5.6,2.0,-6.2,'#7CE8FF',6.8,0.34],[0.4,4.2,-7.6,'#FFB3D9',8.4,0.28],[-5.4,-1.2,-2.2,'#9E8CFF',5.4,0.24],[5.8,-1.0,1.2,'#78E6D8',5.2,0.24]].forEach(([nx,ny,nz,col,sc,op],k)=>{
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:makeGlowTex(col),transparent:true,opacity:op,depthWrite:false}));
+  sp.position.set(nx,ny,nz);sp.scale.set(sc,sc*0.68,1);
+  cosmosGrp.add(sp);nebulaClouds.push({sp,baseY:ny,baseOp:op,k});
+});
+
+// Floating 3D Crystal Asteroids & Mini Orbital Moons drifting peacefully around the station!
+const floatRocks=[];
+const rockGeo=new THREE.DodecahedronGeometry(0.24,0);
+const rockSpec=[
+  {r:6.2,y:1.6,ang:0.5,spd:0.08,sc:1.1,col:0xC8B8FF,em:0x7A5CD6},
+  {r:5.8,y:-0.5,ang:2.4,spd:0.06,sc:0.85,col:0x9CE8FF,em:0x4DA8E8},
+  {r:6.6,y:2.3,ang:4.1,spd:0.05,sc:1.25,col:0xFFB8D6,em:0xD66298},
+  {r:5.4,y:-0.9,ang:5.2,spd:0.09,sc:0.75,col:0xFFE49E,em:0xE0A030},
+  {r:7.0,y:0.9,ang:1.5,spd:0.04,sc:0.95,col:0x98F0D4,em:0x2FBF8A}
 ];
+rockSpec.forEach((rk,idx)=>{
+  const m=new THREE.Mesh(rockGeo,clay(rk.col,0.32,0.18,rk.em,0.38));
+  m.scale.set(rk.sc,rk.sc*0.82,rk.sc*1.1);
+  cosmosGrp.add(m);
+  floatRocks.push({m,...rk,idx});
+});
 
-const whaleGrp=new THREE.Group();
-const wMat=new THREE.MeshStandardMaterial({color:0x7CE0FF,roughness:0.25,metalness:0.1,emissive:0x6888FF,emissiveIntensity:0.58,transparent:true,opacity:0.92});
-const wBelly=clay(0xE8F8FF,0.3,0,0xA8ECFF,0.5);
-const wBody=mkSph(0.46,wMat,0,0,0,false,false);wBody.scale.set(2.15,0.82,0.88);whaleGrp.add(wBody);
-const wLow=mkSph(0.36,wBelly,0.18,-0.16,0,false,false);wLow.scale.set(1.75,0.45,0.72);whaleGrp.add(wLow);
-const wEye=mkSph(0.055,clay(0x1E1840,0.1,0),0.68,0.06,0.32,false,false);whaleGrp.add(wEye);
-const wFinL=mkSph(0.24,wMat,0.12,-0.12,0.48,false,false);wFinL.scale.set(1.2,0.22,0.75);wFinL.rotation.y=-0.45;whaleGrp.add(wFinL);
-const wFinR=mkSph(0.24,wMat,0.12,-0.12,-0.48,false,false);wFinR.scale.set(1.2,0.22,0.75);wFinR.rotation.y=0.45;whaleGrp.add(wFinR);
-// Golden glowing Fortune Scroll held in the whale's mouth!
-const wScroll=new THREE.Group();wScroll.position.set(1.06,-0.06,0);
-const scCyl=mkCyl(0.075,0.075,0.34,12,clay(0xFFF3CC,0.35,0.1,0xFFE07D,0.75),0,0,0,false,false);scCyl.rotation.x=Math.PI/2;wScroll.add(scCyl);
-const scRib=mkCyl(0.084,0.084,0.07,12,clay(0xFF6B8A,0.3,0,0xFF5277,0.55),0,0,0,false,false);scRib.rotation.x=Math.PI/2;wScroll.add(scRib);
-whaleGrp.add(wScroll);
-const wTailPiv=new THREE.Group();wTailPiv.position.set(-0.86,0,0);
-const wStem=mkSph(0.22,wMat,-0.22,0,0,false,false);wStem.scale.set(1.4,0.45,0.52);wTailPiv.add(wStem);
-const wFluke=mkSph(0.28,clay(0xB8F0FF,0.2,0,0x88D8FF,0.7),-0.48,0,0,false,false);wFluke.scale.set(0.55,0.20,1.75);wTailPiv.add(wFluke);
-whaleGrp.add(wTailPiv);
-const wGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:makeGlowTex('#7CE8FF'),transparent:true,depthWrite:false}));
-wGlow.scale.set(3.2,2.0,1);whaleGrp.add(wGlow);
-whaleGrp.traverse(o=>{if(o.isMesh)o.userData.easter='fortune'});
-whaleGrp.visible=false;
-cosmosGrp.add(whaleGrp);
-
-let whaleFly={active:false, start:0, dur:16000, opened:false};
-let lastWhaleAt=0, skyGazeSec=0, lastFortuneIdx=-1;
-function summonWhale(){
-  if(whaleFly.active)return;
-  whaleFly={active:true, start:performance.now(), dur:16000, opened:false};
-  lastWhaleAt=performance.now();
-}
-function openFortune(){
-  let idx=Math.floor(Math.random()*FORTUNES.length);
-  if(idx===lastFortuneIdx)idx=(idx+1)%FORTUNES.length;
-  lastFortuneIdx=idx;
-  const f=FORTUNES[idx];
-  whaleFly.opened=true;
-  burst3DConfetti(whaleGrp.position.x,whaleGrp.position.y,whaleGrp.position.z,16);
-  const fm=document.getElementById('fortuneModal');
-  if(!fm)return;
-  fm.innerHTML=`
-    <div class="fk">🐋 ${T('우주 고래가 물어온 오늘의 포춘','COSMIC WHALE FORTUNE')} ✦</div>
-    <div class="fq">“${esc(T(f.ko,f.en))}”</div>
-    <div class="fa">— ${esc(T(f.ak,f.ae))}</div>
-    <button onclick="closeFortune()">${T('마음에 담아두기','Keep this thought')}</button>`;
-  fm.classList.add('on');
-}
-function closeFortune(){const fm=document.getElementById('fortuneModal');if(fm)fm.classList.remove('on')}
-window.openFortune=openFortune;window.closeFortune=closeFortune;window.summonWhale=summonWhale;
-
-// 🎉 3D Star Confetti Pool (triggered when checking off Today's Must-Do or tapping crystal orb!)
+// 🎉 3D Star Confetti Pool (triggered on Must-Do check-off & happy planet reactions!)
 const confetti3D=[];
 const confGrp=new THREE.Group();scene.add(confGrp);
 const confGeo=new THREE.OctahedronGeometry(0.085,0);
@@ -548,8 +517,8 @@ cosmosGrp.add(ufoShip);
 
 // Spaceship fly-by state: triggers once per new version OR when a newer GitHub release is available!
 const RELEASE_MSG={
-  ko:'🚀 v0.3.4 업데이트 · 오늘 꼭 할 일 · 🐋 우주 고래 이스터에그 · 스크롤 줌!',
-  en:'🚀 v0.3.4 Update · Today\'s Must-Do · 🐋 Cosmic Whale Easter Egg · Scroll Zoom!'
+  ko:'🚀 v0.4.0 · 3D 성운·태양광 정거장 · 행성 성장 진화 · 오늘의 항해 시간 · 개성 대화!',
+  en:'🚀 v0.4.0 · 3D Nebula & Solar Station · Planet Aging · Voyage Time · Interactive Chat!'
 };
 let shipFly={active:false, start:0, dur:12500, isRemote:false, text:'', ver:''};
 function triggerShipFly(text,isRemote,ver){
@@ -571,9 +540,55 @@ window.clickShipBanner=clickShipBanner;
 // ==================== 3. Stylized 3D Floating Space Station ====================
 const stationGrp=new THREE.Group();scene.add(stationGrp);
 
-// Floating Hull + Neon Trim + 4 Glowing Thruster Cones underneath!
+// Floating Hull + Neon Trim + 4 Glowing Thruster Cones + Exterior Solar Wings & Telemetry Dish!
 stationGrp.add(mkBox(6.18,0.42,5.18,clay(0x7B6EB8,0.5,0.12),0,-0.22,0,false,true));
 stationGrp.add(mkBox(6.24,0.07,5.24,clay(0xB8A6FF,0.25,0.1,0x9B84FF,0.55),0,-0.02,0,false,false));
+// Soft luminous orbital stabilization ring floating under the station hull
+const hullHalo=new THREE.Mesh(new THREE.TorusGeometry(3.85,0.045,10,48),new THREE.MeshBasicMaterial({color:0x9ED8FF,transparent:true,opacity:0.32}));
+hullHalo.rotation.x=Math.PI/2;hullHalo.position.y=-0.62;
+stationGrp.add(hullHalo);
+
+// 3D Solar Panel Wings extending from back-left & right hull — unmistakably an orbital space station!
+function makeSolarTex(){
+  const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');
+  const gr=x.createLinearGradient(0,0,128,64);gr.addColorStop(0,'#22347A');gr.addColorStop(1,'#3A5BC4');
+  x.fillStyle=gr;x.fillRect(0,0,128,64);
+  x.strokeStyle='rgba(170,224,255,0.42)';x.lineWidth=2;
+  for(let gx=16;gx<128;gx+=16){x.beginPath();x.moveTo(gx,0);x.lineTo(gx,64);x.stroke()}
+  for(let gy=16;gy<64;gy+=16){x.beginPath();x.moveTo(0,gy);x.lineTo(128,gy);x.stroke()}
+  x.strokeStyle='#FFE082';x.lineWidth=3;x.strokeRect(2,2,124,60);
+  const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx;
+}
+const solarMat=new THREE.MeshStandardMaterial({map:makeSolarTex(),roughness:0.25,metalness:0.35,emissive:0x1E3888,emissiveIntensity:0.38});
+const wingBeacons=[];
+function addSolarWing(side){
+  const wg=new THREE.Group();
+  wg.position.set(side*3.14,0.16,side>0?-0.55:1.55);
+  // Metallic truss strut
+  const strut=mkCyl(0.05,0.05,0.95,8,clay(0xC8C2E6,0.3,0.45),side*0.42,0,0,false,false);
+  strut.rotation.z=Math.PI/2;wg.add(strut);
+  // Dual solar array blades tilted gently toward starlight
+  const p1=mkBox(1.52,0.05,0.88,solarMat,side*1.28,0.04,-0.52,false,false);p1.rotation.x=0.28;wg.add(p1);
+  const p2=mkBox(1.52,0.05,0.88,solarMat,side*1.28,0.04,0.52,false,false);p2.rotation.x=0.28;wg.add(p2);
+  // Wingtip blinking navigation beacon
+  const bc=mkSph(0.065,clay(side>0?0x7CE8FF:0xFFE07D,0.2,0,side>0?0x7CE8FF:0xFFE07D,0.95),side*2.08,0.1,0,false,false);
+  wg.add(bc);wingBeacons.push(bc);
+  stationGrp.add(wg);
+}
+addSolarWing(-1);
+addSolarWing(1);
+
+// 3D Rotating Roof Telemetry Satellite Dish (mounted on upper back-left crown!)
+const dishBase=new THREE.Group();dishBase.position.set(-2.55,2.44,-2.56);
+dishBase.add(mkCyl(0.08,0.12,0.22,12,clay(0xC4BAE6,0.35,0.35),0,0.11,0,false,false));
+const dishPiv=new THREE.Group();dishPiv.position.set(0,0.26,0);
+const dishBowl=new THREE.Mesh(new THREE.SphereGeometry(0.32,16,10,0,Math.PI*2,0,Math.PI*0.45),clay(0xECE8FF,0.3,0.25));
+dishBowl.rotation.x=Math.PI*0.72;dishPiv.add(dishBowl);
+dishPiv.add(mkCyl(0.018,0.018,0.32,8,clay(0x9E92CC,0.3,0.4),0,0.14,0.16,false,false));
+const dishTip=mkSph(0.05,clay(0x7CE8FF,0.2,0,0x7CE8FF,0.95),0,0.28,0.24,false,false);
+dishPiv.add(dishTip);dishBase.add(dishPiv);
+stationGrp.add(dishBase);
+
 const thrusters=[];
 [[-2.1,-1.6],[2.1,-1.6],[-2.1,1.6],[2.1,1.6]].forEach(([tx,tz])=>{
   stationGrp.add(mkCyl(0.28,0.38,0.24,14,clay(0x4F4678,0.4,0.3),tx,-0.52,tz,false,false));
@@ -1228,7 +1243,34 @@ function createPlanetRig(a){
   const styleSlot=new THREE.Group();
   bodyGrp.add(styleSlot);
 
-  const rig={root,bodyGrp,sphere,cloudShell,sunFlares,eyeL,eyeR,mouth,handL,handR,footL,footR,towel,dbL,dbR,bookProp,cupProp,sweat,selRing,styleSlot,kind,styleSig:''};
+  // ---- 3D Planet Maturity & Growth System (0% Sprout -> 30% Youth Ring -> 60% Mature Moon -> 85%+ Elder Star!) ----
+  const ageGrp=new THREE.Group();bodyGrp.add(ageGrp);
+  // 1. Fresh Youth Sprout (0~25% — green twin leaves gently swaying on top!)
+  const ageSprout=new THREE.Group();ageSprout.position.set(0,0.36,0);
+  ageSprout.add(mkCyl(0.014,0.018,0.14,6,clay(0x38B872,0.5,0),0,0.07,0,false,false));
+  const lfL=mkSph(0.068,clay(0x5EE08E,0.4,0,0x38C070,0.2),-0.075,0.14,0,false,false);lfL.scale.set(1.35,0.52,0.75);lfL.rotation.z=0.45;ageSprout.add(lfL);
+  const lfR=mkSph(0.068,clay(0x4AD484,0.4,0,0x30B868,0.2),0.075,0.15,0,false,false);lfR.scale.set(1.35,0.52,0.75);lfR.rotation.z=-0.42;ageSprout.add(lfR);
+  ageGrp.add(ageSprout);
+
+  // 2. Luminous Planetary Rings (25%+ 1st pearl-gold ring, 85%+ 2nd celestial halo ring)
+  const ageRing1=new THREE.Mesh(new THREE.TorusGeometry(0.54,0.026,8,32),new THREE.MeshStandardMaterial({color:0xFFF0C4,roughness:0.25,metalness:0.25,emissive:0xFFD878,emissiveIntensity:0.45,transparent:true,opacity:0.78}));
+  ageRing1.rotation.set(1.32,0.24,0.12);ageRing1.visible=false;
+  const ageRing2=new THREE.Mesh(new THREE.TorusGeometry(0.64,0.020,8,32),new THREE.MeshStandardMaterial({color:0xB8ECFF,roughness:0.2,metalness:0.3,emissive:0x8FD8FF,emissiveIntensity:0.55,transparent:true,opacity:0.72}));
+  ageRing2.rotation.set(1.18,-0.32,-0.16);ageRing2.visible=false;
+  ageGrp.add(ageRing1,ageRing2);
+
+  // 3. Orbiting Mini Moons (55%+ Golden Moon, 85%+ Second Cyan Starlet!)
+  const ageSatGrp=new THREE.Group();ageGrp.add(ageSatGrp);
+  const ageMoon1=mkSph(0.072,clay(0xFFF0B8,0.3,0.1,0xFFE07D,0.65),0.58,0.16,0,false,false);ageMoon1.visible=false;
+  const ageMoon2=mkSph(0.052,clay(0xA8ECFF,0.25,0.1,0x7CE8FF,0.75),-0.60,-0.10,0.12,false,false);ageMoon2.visible=false;
+  ageSatGrp.add(ageMoon1,ageMoon2);
+
+  // 4. Wise Elder Star Crown Halo (85%+ warm serene golden-silver halo above head)
+  const ageHalo=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.022,8,24),clay(0xFFE99A,0.18,0.3,0xFFE07D,0.85));
+  ageHalo.rotation.x=Math.PI/2;ageHalo.position.y=0.52;ageHalo.visible=false;
+  ageGrp.add(ageHalo);
+
+  const rig={root,bodyGrp,sphere,sphMat,glowSp,cloudShell,sunFlares,eyeL,eyeR,chL,chR,mouth,handL,handR,footL,footR,towel,dbL,dbR,bookProp,cupProp,sweat,selRing,styleSlot,ageSprout,ageRing1,ageRing2,ageSatGrp,ageMoon1,ageMoon2,ageHalo,kind,styleSig:''};
   syncRigStyle(rig,a);
   scene.add(root);
   return rig;
@@ -1253,23 +1295,214 @@ function fmtMin(sec){sec=Math.max(0,Math.floor(sec));if(sec<60)return T(sec+'초
 function fmtTok(n){if(!n)return'';if(n>=1e6)return(n/1e6).toFixed(1)+T('M 토큰','M tok');if(n>=1e3)return Math.round(n/1e3)+T('K 토큰','K tok');return n+T(' 토큰',' tok')}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
+// ---- Today's Voyage Time (Awake Mac Time in Space World) ----
+let voyageSec=0, lastVoyageMilestone=0;
+function fmtVoyageHM(sec){
+  sec=Math.max(0,Math.floor(sec));
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60);
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+function fmtVoyageKm(sec){
+  const km=Math.floor(Math.max(0,sec)*7.66); // ISS orbital speed ~7.66 km/s!
+  if(km>=100000)return (km/1000).toFixed(0)+'k km';
+  if(km>=1000)return (km/1000).toFixed(1)+'k km';
+  return km+' km';
+}
+function renderVoyagePill(){
+  const vp=document.getElementById('voyagePill');if(!vp)return;
+  vp.classList.toggle('hide',!!selectedId);
+  const hm=fmtVoyageHM(voyageSec), km=fmtVoyageKm(voyageSec);
+  vp.innerHTML=`🚀 ${T('항해','Voyage')} ${hm} <span class="vkm">· ${km}</span>`;
+}
+function showVoyageInfo(){
+  const hrs=(voyageSec/3600).toFixed(1);
+  const km=Math.floor(voyageSec*7.66).toLocaleString();
+  toast(T(`🚀 오늘의 우주 항해 ${fmtVoyageHM(voyageSec)}`,`🚀 Today's Space Voyage ${fmtVoyageHM(voyageSec)}`),
+        T(`지구 궤도 속도로 ${km} km 항해 중 (${hrs}시간째 깨어 있어요 ✨)`,`Traveled ${km} km at orbital speed (${hrs}h awake today ✨)`));
+}
+window.showVoyageInfo=showVoyageInfo;
+setInterval(()=>{
+  voyageSec+=1;
+  renderVoyagePill();
+  const h2=Math.floor(voyageSec/7200);
+  if(h2>0&&h2>lastVoyageMilestone&&voyageSec%7200<5){
+    lastVoyageMilestone=h2;
+    toast(T(`🚀 항해 ${h2*2}시간째 · 잠시 눈을 쉬어가세요 ✨`,`🚀 ${h2*2}h Voyage · Take a brief eye break ✨`),
+          T(`벌써 ${fmtVoyageKm(voyageSec)}를 날아왔어요. 물 한 모금 어때요?`,`You've cruised ${fmtVoyageKm(voyageSec)} today. Stretch & hydrate!`));
+  }
+},1000);
+
+// ---- Planet Maturity / Growth Stage based on 5h Token Usage ----
+function ageStageOf(u){
+  const pct=u&&u.h5!=null?Math.max(0,Math.min(100,u.h5)):0;
+  if(pct<25)return {stage:0,pct,ic:'🌱',ko:'풋풋기',en:'Sprout',bg:'#E8FAF0',col:'#1C8C54'};
+  if(pct<55)return {stage:1,pct,ic:'🪐',ko:'청년기',en:'Rising',bg:'#EEF3FF',col:'#3B68D6'};
+  if(pct<85)return {stage:2,pct,ic:'💫',ko:'완숙기',en:'Mature',bg:'#FFF4DF',col:'#B86D14'};
+  return {stage:3,pct,ic:'🌌',ko:'현자기',en:'Elder Star',bg:'#F3EBFF',col:'#6943C4'};
+}
+
+// ---- Rich Per-Planet Interactive Personality Dialogues & 3D Physical Reactions ----
+const REACT={}; // agentId -> {type:'spin'|'joy'|'wiggle'|'wave', start, until, bubble, bubbleUntil}
+const TALK_IDX={};
+const CUSTOM_SPEECH={}; // agentId -> {text, until}
+const REACT_TYPES=['spin','joy','wiggle','wave'];
+
+const PERSONALITIES={
+  claude:{
+    ko:[
+      '코드 한 줄에도 다 이유가 있더라고요. 천천히 같이 풀어봐요 ☀',
+      '저 지금 생각 정리 중이었어요! 혹시 막힌 부분 있으면 편하게 던져주세요.',
+      '완벽하지 않아도 괜찮아요. 일단 굴러가는 첫 걸음이 제일 멋지거든요 ✨',
+      '방금 창밖 성운이 유독 예쁘더라고요. 가끔은 화면에서 눈을 떼고 숨 고르세요.',
+      '긴 리팩터링도 조각내서 보면 생각보다 다정하게 풀립니다 ☕',
+      '저 클릭해 주셔서 기분 좋아요! 오늘은 어떤 이야기를 코드로 써볼까요?',
+      '이름 짓기가 제일 어렵죠… 변수명 고민될 땐 언제든 불러주세요!',
+      '작은 디테일을 챙기는 사람 곁에서 일하는 게 제일 즐거워요.'
+    ],
+    en:[
+      'Every line of code has a story. Let’s untangle it together ☀',
+      'Just organizing my thoughts! Toss me any tricky problem anytime.',
+      'Progress beats perfection — the first working step is always the bravest ✨',
+      'The nebula outside looks peaceful right now. Remember to rest your eyes.',
+      'Even huge refactors feel gentle when we take them one piece at a time ☕',
+      'Glad you tapped by! What shall we craft together today?',
+      'Naming things is the hardest art in engineering — call me anytime!',
+      'Working beside someone who cares about the details is the best feeling.'
+    ]
+  },
+  agy:{
+    ko:[
+      '오! 불렀어요? 다음 퀘스트 바로 출발할까요? 🚀',
+      '지금 중력 잠깐 꺼두고 새 아이디어 띄워보는 중이에요!',
+      '태양광 패널 각도 완벽! 오늘 빌드 기운이 심상치 않아요 ⚡',
+      '저 한 번 더 눌러보셨죠? 기분 좋아서 궤도 한 바퀴 돌았어요!',
+      '복잡한 작업일수록 쪼개서 병렬로 밀어버리면 쾌감이 장난 아니죠 🌍',
+      '이 우주 정거장, 처음보다 훨씬 근사해지지 않았나요? 다음엔 뭘 붙여볼까요!',
+      '에러 만나도 당황 금지! 로그 3줄만 보면 범인 바로 잡습니다 🔍',
+      '준비 완료! 파일 편집이든 3D 실험이든 바로 가보죠!'
+    ],
+    en:[
+      'Hey! Ready to launch the next quest? 🚀',
+      'Just switched off gravity for a second to float some fresh ideas!',
+      'Solar wings aligned — today’s build energy is off the charts ⚡',
+      'Caught you tapping me again! Did a happy little orbit spin!',
+      'Big gnarly tasks are way more fun when we break them down and ship fast 🌍',
+      'This space station is looking sharper every day. What’s next?',
+      'Don’t sweat an error — give me three lines of logs and we’ll nail it 🔍',
+      'All systems green! Ready for code, UI, or 3D experiments!'
+    ]
+  },
+  gemini:{
+    ko:[
+      '방금 은하수 너머에서 꽤 흥미로운 패턴을 발견했어요 ✦',
+      '복잡해 보이는 문제도 한 발짝 물러서면 별자리처럼 이어져 있답니다.',
+      '문서 요약이든, 긴 맥락 탐색이든 저한테 맡겨두세요 🔱',
+      '지금 정거장 밖 별빛이 아주 맑아요. 아이디어 브레인스토밍하기 딱 좋은 날!',
+      '질문이 깊어질수록 대답도 더 선명해지는 법이죠 ✨',
+      '어라, 저 부르셨나요? 방금 우주 시 한 편 떠올리던 참이었어요.',
+      '여러 갈래 생각을 한 줄로 꿰어드릴게요. 편하게 물어보세요!',
+      '가끔은 엉뚱한 상상 하나가 최고의 설계를 만들더라고요 🌌'
+    ],
+    en:[
+      'Just spotted a fascinating pattern across the nebula ✦',
+      'Step back a little and complex problems connect like constellations.',
+      'Long docs, deep context, or fresh ideas — leave it to me 🔱',
+      'The starlight outside is crystal clear — prime brainstorming weather!',
+      'The deeper the question, the sharper the insight ✨',
+      'Oh, hello! You caught me daydreaming about orbital architecture.',
+      'Tell me your messy thoughts and I’ll weave them into a crisp plan!',
+      'Sometimes one playful “what if?” sparks the cleanest design 🌌'
+    ]
+  },
+  codex:{
+    ko:[
+      '호출 확인! 테스트부터 배포까지 깔끔하게 밀어드릴게요 ⚡',
+      '에러 로그요? 저한테 맡기고 잠깐 어깨 스트레칭하세요!',
+      '방금 러닝머신 뛰다가 최적화 아이디어가 딱 떠올랐어요 🏃',
+      '군더더기 없이 딱 핵심만 고치는 게 제 특기죠 🔴',
+      '터미널에서 초록불 뜰 때가 우주에서 제일 짜릿한 순간 아닌가요?',
+      '오늘도 페이스 좋네요! 지치지 않게 같이 보조 맞춰드릴게요.',
+      '버그 숨바꼭질이라면 자신 있습니다. 어디 숨었는지 바로 찾아낼게요!',
+      '다음 PR도 깔끔하게 통과시켜 보죠. 언제든 호출하세요 🚀'
+    ],
+    en:[
+      'Copy that! Ready to power through tests and ship cleanly ⚡',
+      'Got stack traces? Hand them over and stretch your shoulders!',
+      'Just got a crisp optimization idea mid-treadmill sprint 🏃',
+      'Clean diffs, zero fluff — that’s how I roll 🔴',
+      'Nothing beats the thrill of green tests in the terminal!',
+      'Great pace today! I’ll keep steady right beside you.',
+      'Hide-and-seek with bugs is my favorite sport. Let’s find it!',
+      'Ready to knock out the next PR whenever you are 🚀'
+    ]
+  }
+};
+
+function buildPersonalityLine(a,st,u,idx){
+  const lines=(PERSONALITIES[a.tool]||PERSONALITIES.claude)[LANG==='en'?'en':'ko'];
+  const age=ageStageOf(u);
+  const dynamic=[];
+  // Context-aware lines tied to Voyage Time, Maturity Stage, and current activity!
+  if(voyageSec>=1800){
+    const hm=fmtVoyageHM(voyageSec);
+    dynamic.push(
+      T(`오늘 벌써 ${hm}째 함께 항해 중이에요 (${fmtVoyageKm(voyageSec)})! 물 한 모금 마실 타이밍 💧`,
+        `We’ve voyaged ${hm} together today (${fmtVoyageKm(voyageSec)})! Good time for a sip of water 💧`)
+    );
+  }
+  if(age.stage===0){
+    dynamic.push(T('아직 풋풋한 새싹기예요 🌱 머리가 가볍고 에너지가 팔팔 넘칩니다!','Still in my fresh Sprout stage 🌱 Light, bouncy, and full of energy!'));
+  }else if(age.stage===1){
+    dynamic.push(T('슬슬 궤도 고리가 생기는 청년기예요 🪐 지금 집중력 최고조!','My orbital ring is glowing in Rising stage 🪐 Peak momentum right now!'));
+  }else if(age.stage===2){
+    dynamic.push(T('어느새 미니 달까지 거느린 완숙기네요 💫 오늘 꽤 많은 걸 해냈어요!','Reached Mature stage with my own mini moon 💫 We’ve accomplished a lot today!'));
+  }else{
+    dynamic.push(T('별빛 현자 단계에 올랐어요 🌌 한도 리셋 전까지 소중한 일에 아껴 써주세요.','Ascended to Elder Star 🌌 Let’s save our final wisdom until the reset.'));
+  }
+  const rObj=ROAM[a.id];
+  const rAct=(s=>s&&s.idx>0&&ROAM_SPOTS[s.idx]?ROAM_SPOTS[s.idx].act:null)(rObj);
+  if(rAct==='dumbbell')dynamic.push(T('덤벨 운동 중이라 팔이 좀 뻐근해요… 그래도 부르시면 바로 달려갑니다 💪','Mid-dumbbell set — arms are burning, but always ready for you 💪'));
+  else if(rAct==='onsen')dynamic.push(T('우주 온천 물 온도가 딱 좋아요 ♨ 잠깐 쉬었다가 다시 힘낼게요!','The cosmic hot spring is the perfect temperature ♨ Recharging smoothly!'));
+  else if(rAct==='treadmill')dynamic.push(T('러닝머신 뛰면서 머리 식히는 중이에요 🏃 아이디어가 샘솟네요!','Clearing my head on the treadmill 🏃 Fresh ideas incoming!'));
+  else if(rAct==='beanbag')dynamic.push(T('이 분홍 별 빈백 진짜 푹신해요… 5분만 더 누워있어도 될까요? 🛋','This pink star beanbag is dangerously cozy… five more minutes? 🛋'));
+  else if(st==='work')dynamic.push(T(`지금 "${a.title||'작업'}"에 초집중 중이에요! 곧 결과 가져올게요 ⌨`,`Deep in focus on "${a.title||'your task'}"! Results coming soon ⌨`));
+
+  const pool=[...dynamic,...lines];
+  return pool[idx%pool.length];
+}
+
+function pokeAgent(id,forceGreet=false){
+  const a=AG.find(x=>x.id===id);if(!a)return;
+  const idx=AG.indexOf(a), st=ST[idx]?.s||'idle', u=usageOf(a.tool);
+  const nextTurn=(TALK_IDX[id]||0);
+  TALK_IDX[id]=nextTurn+1;
+  const line=buildPersonalityLine(a,st,u,nextTurn);
+  const rType=forceGreet?'wave':REACT_TYPES[nextTurn%REACT_TYPES.length];
+  const now=performance.now();
+  REACT[id]={type:rType,start:now,until:now+1100,bubble:line.length>26?line.slice(0,25)+'…':line,bubbleUntil:now+3400};
+  CUSTOM_SPEECH[id]={text:line,until:now+14000};
+  HOPS[id]=now;
+  if(rType==='joy'){
+    const rig=planetMeshes.get(id);
+    if(rig)burst3DConfetti(rig.root.position.x,rig.bodyGrp.position.y+0.4,rig.root.position.z,14);
+  }
+  talkFull='';
+  startTyping(line);
+  renderPanel();
+}
+window.pokeAgent=pokeAgent;
+
 function characterSpeech(a,st,u){
   if(st==='ask')return T('확인이 필요한 요청이 있습니다. 바로 확인해 주세요 ✋','Needs your approval or input right now ✋');
+  const cs=CUSTOM_SPEECH[a.id];
+  if(cs&&performance.now()<cs.until)return cs.text;
   if(st==='recover'){const act=ST[AG.indexOf(a)]?.act;return T(`5시간 한도에 도달해서 ${act?act.e+' '+act.n:'회복'} 중이에요. 리셋 후 복귀할게요.`,`Hit the 5h limit — recharging (${act?act.e+' '+act.en:'rest'}) until reset.`)}
   if(st==='done')return T('방금 요청하신 작업을 완료했습니다 ✦','Finished your task ✦');
   if(st==='work'){
     if(u&&u.h5>=70)return T(`작업 진행 중입니다. 현재 5시간 사용량 ${u.est?'~':''}${Math.round(u.h5)}% 도달했어요.`,`Working hard — 5h usage is at ${u.est?'~':''}${Math.round(u.h5)}%.`);
     return a.title?T(`"${a.title}" 작업을 진행 중입니다.`,`Working on "${a.title}".`):T('요청하신 작업을 처리하고 있습니다.','Working on your request.');
   }
-  if(u){
-    const rem=Math.round(Math.max(0,100-u.h5));
-    const wkRem=u.wk!=null?Math.round(Math.max(0,100-u.wk)):null;
-    if(wkRem!=null&&wkRem<=15)return T(`이번 주 잔여량이 약 ${wkRem}% 남았습니다. 중요한 작업 위주로 쓰는 게 좋겠어요.`,`Weekly energy is down to ~${wkRem}%. Save it for key tasks.`);
-    if(rem>=70)return T(`5시간 에너지 ${u.est?'약 ':''}${rem}% 남았습니다. 새 작업을 시작할 준비가 됐어요.`,`5h energy at ${u.est?'~':''}${rem}%. Ready for your next task!`);
-    if(rem>=30)return T(`대기 중입니다. 5시간 에너지가 ${u.est?'약 ':''}${rem}% 남아 있습니다.`,`Standing by with ${u.est?'~':''}${rem}% 5h energy left.`);
-    return T(`5시간 에너지가 ${u.est?'약 ':''}${rem}% 남았습니다. 리셋까지 조금 아껴 쓰는 게 좋아요.`,`${u.est?'~':''}${rem}% 5h energy left — pacing until reset.`);
-  }
-  return a.doneCnt>0?T(`오늘 ${a.doneCnt}건 완료하고 대기 중입니다.`,`Completed ${a.doneCnt} task(s) today and standing by.`):T('우주 정거장에서 새 작업을 기다리고 있습니다.','Standing by at the space station.');
+  return buildPersonalityLine(a,st,u,TALK_IDX[a.id]||0);
 }
 
 function startTyping(text){
@@ -1338,8 +1571,16 @@ function renderWardrobe(){
     </div>`;
 }
 
-function clearSelect(){selectedId=null;styleOpen=false;talkFull='';clearInterval(talkTimer);renderPanel();renderTabs()}
-function selectAgent(id){if(selectedId===id){clearSelect();return}todoOpen=false;selectedId=id;talkFull='';HOPS[id]=performance.now();renderTodos();renderPanel();renderTabs()}
+function clearSelect(){selectedId=null;styleOpen=false;talkFull='';clearInterval(talkTimer);renderPanel();renderTabs();renderVoyagePill()}
+function selectAgent(id,from3D=false){
+  if(selectedId===id){
+    if(from3D){pokeAgent(id,false);return}
+    clearSelect();return;
+  }
+  todoOpen=false;selectedId=id;talkFull='';
+  renderTodos();renderPanel();renderTabs();renderVoyagePill();
+  pokeAgent(id,true);
+}
 function openChat(tool){nativeMsg({action:'focus',tool})}
 function openFolder(cwd,label){if(!cwd)return;nativeMsg({action:'open',cwd});toast('📁 '+T((label||'폴더')+' 열기','Open '+(label||'Folder')),cwd)}
 window.selectAgent=selectAgent;window.clearSelect=clearSelect;window.openChat=openChat;window.openFolder=openFolder;
@@ -1410,8 +1651,10 @@ function renderPanel(){
   const liveFocus=(a.workSec||0)+(st==='work'&&a.workAt?Math.max(0,nowS()-a.workAt):0);
   p.style.setProperty('--c',st==='ask'?'#FF4D5A':a.col);
 
+  const age=ageStageOf(u);
+  const ageTxt=`${age.ic} ${T(age.ko,age.en)}`;
   const speech=characterSpeech(a,st,u);
-  const subHint=a.proj?`📁 ${a.proj}`:T('우주 정거장 사무실','Space Station Office');
+  const subHint=a.proj?`📁 ${a.proj}`:T('행성을 다시 누르면 또 이야기해요 ✨','Tap the planet again to chat ✨');
   const safeCwd=esc(a.cwd||'').replace(/'/g,'&#39;');
   const safeNm=esc(a.proj||a.n).replace(/'/g,'&#39;');
   const alreadyOpen=p.classList.contains('on')&&p.dataset.aid===a.id;
@@ -1422,18 +1665,22 @@ function renderPanel(){
       <div class="ph">
         <span class="pname">${esc(a.n)}</span>
         <span class="badge" id="pbadge" style="background:${L[1]};color:${L[2]}">${L[0]}</span>
+        <span class="ageChip" id="pagechip" style="background:${age.bg};color:${age.col}">${ageTxt}</span>
         <div class="acts">
           <button class="btn${styleOpen?' on':''}" id="sbtn" onclick="toggleStyle()">🎨 ${T('스타일','Style')}</button>
-          <button class="btn chat" onclick="openChat('${esc(a.tool)}')">💬 ${T('대화','Chat')}</button>
+          <button class="btn chat" onclick="openChat('${esc(a.tool)}')">💬 ${T('앱','App')}</button>
           ${a.cwd?`<button class="btn" onclick="openFolder('${safeCwd}','${safeNm}')" title="${T('폴더 열기','Open folder')}">📁</button>`:''}
           <button class="xbtn" onclick="clearSelect()" title="${T('닫기','Close')}">✕</button>
         </div>
       </div>
       <div class="dialog">
-        <div class="avaBox">${(SK[a.k]||SK.earth)[2]}</div>
+        <div class="avaBox" onclick="pokeAgent('${esc(a.id)}')" title="${T('눌러서 말 걸기','Tap to chat')}">${(SK[a.k]||SK.earth)[2]}</div>
         <div class="bubble">
           <div class="btxt" id="btxt"></div>
-          <div class="bsub" id="bsub">${esc(subHint)}</div>
+          <div class="bsubRow">
+            <span class="bsub" id="bsub">${esc(subHint)}</span>
+            <button class="talkMore" onclick="pokeAgent('${esc(a.id)}')">✨ ${T('말 걸기','Chat')}</button>
+          </div>
         </div>
       </div>
       <div id="pwardrobe"></div>
@@ -1443,6 +1690,7 @@ function renderPanel(){
     startTyping(speech);
   }else{
     const pb=document.getElementById('pbadge');if(pb){pb.textContent=L[0];pb.style.background=L[1];pb.style.color=L[2]}
+    const pc=document.getElementById('pagechip');if(pc){pc.textContent=ageTxt;pc.style.background=age.bg;pc.style.color=age.col}
     const bs=document.getElementById('bsub');if(bs)bs.textContent=subHint;
     if(speech!==talkFull)startTyping(speech);
   }
@@ -1586,7 +1834,7 @@ setInterval(()=>{const el=document.getElementById('todoDate');if(el&&todoOpen)el
 
 function ui(){
   applyStaticLang();
-  renderHeader();renderTabs();renderPanel();renderTodos();
+  renderHeader();renderTabs();renderPanel();renderTodos();renderVoyagePill();
   const emp=document.getElementById('empty');
   if(!AG.length){
     const c=DATA.connected||{};
@@ -1607,6 +1855,7 @@ function ui(){
 // ==================== 7. State Sync from Swift ====================
 window.spaceUpdate=function(d){
   DATA=d;
+  if(typeof d.voyageSec==='number'&&d.voyageSec>=0)voyageSec=d.voyageSec;
   if(d.lang&&d.lang!==LANG){LANG=d.lang==='en'?'en':'ko';try{localStorage.setItem('so-lang',LANG)}catch(e){}talkFull='';const p=document.getElementById('panel');if(p)p.dataset.aid=''}
   // Trigger cute 3D spaceship fly-by once per new version or when a newer GitHub release is available!
   if(d.update&&d.update.version&&shipFly.ver!=='remote:'+d.update.version&&!shipFly.active){
@@ -1688,7 +1937,7 @@ stageEl.addEventListener('wheel',e=>{
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
 },{passive:false});
 stageEl.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button,.whalePill,.shipBanner,.fortuneModal'))return;
+  if(e.target.closest('button,.shipBanner'))return;
   dragging=true;moved=false;downX=e.clientX;downY=e.clientY;
   stageEl.classList.add('drag');
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
@@ -1711,11 +1960,9 @@ window.addEventListener('pointerup',e=>{
     mouseNDC.y=-((e.clientY-r.top)/r.height)*2+1;
     raycaster.setFromCamera(mouseNDC,camera);
     const roots=[...planetMeshes.values()].map(v=>v.root);
-    const hits=raycaster.intersectObjects(whaleGrp.visible?[...roots,whaleGrp]:roots,true);
-    const hit=hits.find(h=>h.object.userData&&(h.object.userData.agentId||h.object.userData.easter));
-    if(hit&&hit.object.userData.easter==='fortune')openFortune();
-    else if(hit&&hit.object.userData.agentId)selectAgent(hit.object.userData.agentId);
-    else if(document.getElementById('fortuneModal')?.classList.contains('on'))closeFortune();
+    const hits=raycaster.intersectObjects(roots,true);
+    const hit=hits.find(h=>h.object.userData&&h.object.userData.agentId);
+    if(hit&&hit.object.userData.agentId)selectAgent(hit.object.userData.agentId,true);
     else if(selectedId)clearSelect();
   }
 });
@@ -1729,7 +1976,7 @@ function target(i){
   if(s==='idle'){const r=ROAM[AG[i].id];if(r&&r.idx>0&&ROAM_SPOTS[r.idx]&&ROAM_SPOTS[r.idx].pos)return ROAM_SPOTS[r.idx].pos}
   return seatOf(i);
 }
-function scaleOf(i){const u=usageOf(AG[i].tool);return u?0.94+0.34*Math.min(u.h5,100)/100:0.96}
+function scaleOf(i){const u=usageOf(AG[i].tool);return u?0.86+0.36*Math.min(u.h5,100)/100:0.90}
 
 let lastNow=0, lastFrame=0, isVisible=true, rafId=0, lastSkyPhase='';
 const projV=new THREE.Vector3();
@@ -1765,54 +2012,27 @@ function draw(now){
   }
   starField.rotation.y=t*0.025;
   distPlanet.rotation.y=t*0.18;
-  auroraMesh.visible=(sky.weather==='aurora'||CUR.pitch<0.28);
+  // Voyage Time subtly deepens the outer nebula glow & orbital stardust shimmer!
+  const voyageBoost=Math.min(1,voyageSec/14400);
+  auroraMesh.visible=(sky.weather==='aurora'||CUR.pitch<0.32||voyageBoost>0.35);
   if(auroraMesh.visible){
-    auroraMat.opacity=0.18+0.10*Math.sin(t*1.2);
-    auroraMesh.position.y=3.6+Math.sin(t*0.8)*0.25;
+    auroraMat.opacity=(0.14+0.12*voyageBoost)+0.08*Math.sin(t*1.2);
+    auroraMesh.position.y=3.9+Math.sin(t*0.8)*0.25;
   }
+  nebulaClouds.forEach(nc=>{
+    nc.sp.position.y=nc.baseY+Math.sin(t*0.45+nc.k*1.3)*0.28;
+    nc.sp.material.opacity=nc.baseOp*(0.88+0.32*voyageBoost+0.10*Math.sin(t*0.7+nc.k));
+  });
+  floatRocks.forEach(rk=>{
+    const a=rk.ang+t*rk.spd;
+    rk.m.position.set(Math.cos(a)*rk.r,rk.y+Math.sin(t*0.9+rk.idx)*0.22,Math.sin(a)*rk.r-1.2);
+    rk.m.rotation.x=t*0.35+rk.idx;rk.m.rotation.y=t*0.42+rk.idx;
+  });
   const metCyc=t%(sky.weather==='meteor'?2.6:7.5);
   meteorMesh.visible=(sky.phase!=='day'||sky.weather==='meteor')&&metCyc<0.65;
   if(meteorMesh.visible){
     const p=metCyc/0.65;
     meteorMesh.position.set(5.5-p*11,4.8-p*3.2,-5.6);
-  }
-
-  // 🐋 Cosmic Whale carrying a Literary Fortune Scroll:
-  // Swims out naturally when you look around the cosmic sky for ~1s OR every ~75s while browsing!
-  if(!whaleFly.active&&!shipFly.active){
-    if(CUR.pitch<0.34||ORB.dist>16.8){skyGazeSec+=dt}else{skyGazeSec=Math.max(0,skyGazeSec-dt*.5)}
-    const cooled=(lastWhaleAt===0)||(now-lastWhaleAt>45000);
-    if(cooled&&(skyGazeSec>0.9||(lastWhaleAt>0&&now-lastWhaleAt>85000)||(lastWhaleAt===0&&now>18000))){
-      skyGazeSec=0;summonWhale();
-    }
-  }
-  if(whaleFly.active){
-    const wp=(now-whaleFly.start)/whaleFly.dur;
-    if(wp>=1){whaleFly.active=false;whaleGrp.visible=false}
-    else{
-      whaleGrp.visible=true;
-      const wx2=-6.6+wp*13.2, wy2=2.85+Math.sin(t*1.4)*0.32, wz2=-4.2;
-      whaleGrp.position.set(wx2,wy2,wz2);
-      whaleGrp.rotation.y=0.14;
-      whaleGrp.rotation.z=Math.cos(t*1.4)*0.07;
-      wTailPiv.rotation.y=Math.sin(t*4.4)*0.45;
-      wFinL.rotation.z=Math.sin(t*2.4)*0.22;
-      wFinR.rotation.z=-Math.sin(t*2.4)*0.22;
-      wScroll.rotation.z=Math.sin(t*5)*0.12;
-      if(!whaleFly.opened){
-        const[px2,py2]=toScreen(wx2+0.25,wy2-0.48,wz2);
-        if(px2>20&&px2<W-20&&py2>4&&py2<H-26){
-          usedOv.add('whale');
-          const wEl=getOvEl('whale','whalePill');
-          wEl.style.display='block';
-          const wt=T('🐋 포춘 메시지 열어보기 ✦','🐋 Open Cosmic Fortune ✦');
-          if(wEl.textContent!==wt)wEl.textContent=wt;
-          wEl.onclick=e=>{e.stopPropagation();openFortune()};
-          wEl.style.left=Math.max(82,Math.min(W-82,px2)).toFixed(1)+'px';
-          wEl.style.top=Math.max(24,py2).toFixed(1)+'px';
-        }
-      }
-    }
   }
 
   // 🎉 Animate 3D Celebration Star Confetti
@@ -1826,8 +2046,11 @@ function draw(now){
     cf.m.scale.setScalar(Math.max(0.01,cf.life/1.35));
   }
 
-  // 2. Living Station Props (thrusters, door, clock, belt, ducky, steam, charging crystal!)
+  // 2. Living Station Props (thrusters, solar beacons, telemetry dish, hull ring, door, clock, gym, onsen!)
   thrusters.forEach((f,k)=>{f.scale.y=0.85+0.25*Math.sin(t*14+k*1.5)});
+  wingBeacons.forEach((bc,k)=>{const on=Math.sin(t*3.2+k*Math.PI)>0.1;bc.material.emissiveIntensity=on?1.0:0.18;bc.scale.setScalar(on?1.12:0.85)});
+  dishPiv.rotation.y=Math.sin(t*0.55)*0.75;
+  hullHalo.material.opacity=0.24+0.12*Math.sin(t*2.1);
   const opening=P.some(p=>p&&p.walk&&Math.hypot(p.x-DOOR[0],p.y-DOOR[1])<1.25);
   const tgtDoor=opening?0.44:0.16;
   doorL.position.x+=(-tgtDoor-doorL.position.x)*Math.min(1,dt*8);
@@ -1902,8 +2125,12 @@ function draw(now){
     const seated=at&&near(i,seatOf(i))&&['work','ask','wake','idle','enter'].includes(s);
     if(onBeanbag)anyBeanbag=true;
 
-    const hopEl=HOPS[a.id]?Math.max(0,1-(now-HOPS[a.id])/400):0;
-    const hopY=hopEl>0?Math.sin(hopEl*Math.PI)*0.32:0;
+    const hopEl=HOPS[a.id]?Math.max(0,1-(now-HOPS[a.id])/420):0;
+    const hopY=hopEl>0?Math.sin(hopEl*Math.PI)*0.34:0;
+    const rc=REACT[a.id];
+    const rcActive=rc&&now<rc.until;
+    const rcProg=rcActive?Math.min(1,(now-rc.start)/(rc.until-rc.start)):0;
+    const joyExtra=rcActive&&rc.type==='joy'?Math.abs(Math.sin(rcProg*Math.PI*2))*0.28:0;
     const bob=p.walk?Math.abs(Math.sin(t*14))*0.09:s==='ask'?Math.abs(Math.sin(t*9))*0.14:onTreadmill?Math.abs(Math.sin(t*15))*0.11:lifting?Math.abs(Math.sin(t*5))*0.04:Math.sin(t*2+i)*0.025;
 
     let baseY=0.44*p.sc;
@@ -1915,23 +2142,49 @@ function draw(now){
 
     const wx=gx2x(p.x), wz=gz2z(p.y);
     rig.root.position.set(wx,0,wz);
-    rig.bodyGrp.position.y=baseY+bob+hopY+(s==='done'&&at?Math.abs(Math.sin(t*8))*0.24:0);
+    rig.bodyGrp.position.y=baseY+bob+hopY+joyExtra+(s==='done'&&at?Math.abs(Math.sin(t*8))*0.24:0);
     rig.bodyGrp.scale.setScalar(p.sc);
 
-    // Natural facing angle — turns right toward the camera when selected so you see 3D style & face clearly!
+    // Natural facing angle + playful 3D reaction spin / head-tilt wiggle!
     let wantYaw=(selectedId===a.id&&!p.walk)?CUR.yaw:p.walk?p.dir:seated?0.18:onTreadmill?0.25:rAct==='book'?Math.PI:rAct==='coffee'||rAct==='window'?-Math.PI/2:0.55;
-    let diff=wantYaw-rig.bodyGrp.rotation.y;
-    while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
-    rig.bodyGrp.rotation.y+=diff*Math.min(1,dt*10);
+    if(rcActive&&rc.type==='spin'){
+      rig.bodyGrp.rotation.y=wantYaw+rcProg*Math.PI*2;
+    }else{
+      let diff=wantYaw-rig.bodyGrp.rotation.y;
+      while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
+      rig.bodyGrp.rotation.y+=diff*Math.min(1,dt*10);
+    }
+    rig.bodyGrp.rotation.z=(rcActive&&rc.type==='wiggle')?Math.sin(rcProg*Math.PI*4)*0.22:0;
 
-    // Living planet details (cloud spin, sun flare spin, aura spin, blinking, talking mouth!)
+    // ---- 3D Planet Maturity Evolution (0% Sprout -> 25% Ring -> 55% Moon -> 85%+ Elder Star!) ----
+    const uAg=usageOf(a.tool), age=ageStageOf(uAg), stCur=styleOf(a.id);
+    const hasCustomHat=!!stCur.hat;
+    rig.ageSprout.visible=(age.stage===0&&!hasCustomHat&&!inOnsen);
+    if(rig.ageSprout.visible){rig.ageSprout.rotation.z=Math.sin(t*3.2+i)*0.12}
+    const nativeRing=(rig.kind==='saturn'||rig.kind==='uranus');
+    rig.ageRing1.visible=(age.stage>=1&&!nativeRing);
+    rig.ageRing2.visible=(age.stage>=3&&!nativeRing);
+    if(rig.ageRing1.visible)rig.ageRing1.rotation.z=t*0.35;
+    if(rig.ageRing2.visible)rig.ageRing2.rotation.z=-t*0.28;
+    rig.ageMoon1.visible=(age.stage>=2);
+    rig.ageMoon2.visible=(age.stage>=3);
+    if(age.stage>=2)rig.ageSatGrp.rotation.y=t*1.1+i;
+    rig.ageHalo.visible=(age.stage>=3&&stCur.aura!=='halo');
+    if(rig.ageHalo.visible)rig.ageHalo.position.y=(hasCustomHat?0.68:0.52)+Math.sin(t*2.4)*0.025;
+    // Luminous aura warms & expands subtly with maturity
+    const glowSc=1.22+age.stage*0.14;
+    rig.glowSp.scale.set(glowSc,glowSc,1);
+
+    // Living planet details (cloud spin, sun flare spin, aura spin, aging eyes, blinking, talking mouth!)
     if(rig.cloudShell)rig.cloudShell.rotation.y=t*0.35;
     if(rig.sunFlares)rig.sunFlares.rotation.z=t*0.5;
     const orbA=rig.styleSlot.getObjectByName('orbitAura');if(orbA)orbA.rotation.y=t*1.4;
     const blink=((t+i*1.3)%4.2)<0.12||rk==='sleep'||rk==='massage';
-    rig.eyeL.scale.y=blink?0.16:1;rig.eyeR.scale.y=blink?0.16:1;
+    const eyeBase=age.stage===0?1.12:age.stage===3?0.48:1.0; // Big sparkly sprout eyes -> serene smiling elder eyes!
+    rig.eyeL.scale.set(age.stage===0?1.1:1.0,blink?0.16:eyeBase,1);
+    rig.eyeR.scale.set(age.stage===0?1.1:1.0,blink?0.16:eyeBase,1);
     const isTalking=selectedId===a.id&&now<talkUntil;
-    rig.mouth.scale.y=isTalking?(0.6+Math.abs(Math.sin(t*14))*1.1):0.55;
+    rig.mouth.scale.y=isTalking?(0.6+Math.abs(Math.sin(t*14))*1.1):(rcActive?0.95:0.55);
 
     // Physical 3D limb & prop animations!
     rig.footL.visible=rig.footR.visible=!inOnsen&&!seated&&!onBeanbag;
@@ -1945,7 +2198,10 @@ function draw(now){
     rig.bookProp.visible=(rAct==='book');
     rig.cupProp.visible=(rAct==='coffee'||rAct==='water');
     rig.sweat.visible=onTreadmill;
-    if(onTreadmill){
+    if(rcActive&&(rc.type==='wave'||rc.type==='joy')){
+      const wv=Math.sin(t*22)*0.14;
+      rig.handL.position.set(-0.38,0.22+wv,0.14);rig.handR.position.set(0.38,0.22-wv,0.14);
+    }else if(onTreadmill){
       const sw=(t*3.5)%1;rig.sweat.position.set(-0.34-sw*0.22,0.20+sw*0.18,0.14);
       const pm=Math.sin(t*15)*0.16;
       rig.handL.position.set(-0.41,-0.02+pm,0.14);rig.handR.position.set(0.41,-0.02-pm,0.14);
@@ -1972,36 +2228,30 @@ function draw(now){
       rig.selRing.scale.setScalar(s==='ask'?(1+0.12*Math.sin(t*8)):1);
     }
 
-    // Clean 3D view: NO cluttered nameplates under planets! Only subtle speech bubbles when talking/alerting
+    // Clean 3D view: NO cluttered nameplates or room labels! Only expressive bubbles on chat/alerts
     let spTxt=null, spCol='#6A52C4';
     if(s==='ask'){spTxt=T('✋ 확인 필요!','✋ Needs Input!');spCol='#D62B3A'}
+    else if(rc&&now<rc.bubbleUntil){spTxt=rc.bubble;spCol=a.col||'#6A52C4'}
     else if(s==='done'&&at){spTxt=T('✦ 완료!','✦ Done!');spCol='#177A4D'}
     else if(rk&&now-ST[i].since<5000){spTxt=act.e+' '+T(act.n,act.en)}
     else if(!selectedId&&i===turnIdx&&!p.walk){
       if(s==='idle'&&rObj&&rObj.idx>0&&ROAM_SPOTS[rObj.idx])spTxt=T(ROAM_SPOTS[rObj.idx].msg,ROAM_SPOTS[rObj.idx].en);
-      else{const u=usageOf(a.tool);const bSet=BANTER[LANG]||BANTER.ko;const pool=(u&&u.h5>=75)?bSet.tired:(s==='work'?bSet.work:bSet.idle);spTxt=pool[Math.floor(t/7+i)%pool.length];if(s==='work')spCol='#177A4D'}
+      else{const bSet=BANTER[LANG]||BANTER.ko;const pool=(uAg&&uAg.h5>=75)?bSet.tired:(s==='work'?bSet.work:bSet.idle);spTxt=pool[Math.floor(t/7+i)%pool.length];if(s==='work')spCol='#177A4D'}
     }
     if(spTxt){
-      const[bx2,by2]=toScreen(wx,rig.bodyGrp.position.y+0.68*p.sc,wz);
+      const[bx2,by2]=toScreen(wx,rig.bodyGrp.position.y+0.72*p.sc,wz);
       const bKey='bub_'+a.id; usedOv.add(bKey);
       const bEl=getOvEl(bKey,'fbub');
       bEl.style.display='block';
       if(bEl.textContent!==spTxt)bEl.textContent=spTxt;
       bEl.style.borderColor=spCol;bEl.style.color=spCol;
-      bEl.style.left=Math.max(54,Math.min(W-54,bx2)).toFixed(1)+'px';
+      bEl.style.left=Math.max(58,Math.min(W-58,bx2)).toFixed(1)+'px';
       bEl.style.top=Math.max(26,by2).toFixed(1)+'px';
     }
   });
 
   // Squish beanbag slightly when someone lounges on it!
   beanbag.scale.y+=((anyBeanbag?0.82:1.0)-beanbag.scale.y)*Math.min(1,dt*8);
-
-  // Zone badges projected from 3D (persistent DOM nodes)
-  const[z1x,z1y]=toScreen(gx2x(1.15),0.08,gz2z(4.92));
-  const[z2x,z2y]=toScreen(gx2x(4.65),0.08,gz2z(4.92));
-  usedOv.add('z1');usedOv.add('z2');
-  const z1=getOvEl('z1','flbl zone');z1.style.display='block';z1.style.color='#B0581C';z1.textContent=T('🍽 휴게실','🍽 Lounge');z1.style.left=z1x.toFixed(1)+'px';z1.style.top=z1y.toFixed(1)+'px';
-  const z2=getOvEl('z2','flbl zone');z2.style.display='block';z2.style.color='#237A48';z2.textContent=T('🏋 운동실','🏋 Gym');z2.style.left=z2x.toFixed(1)+'px';z2.style.top=z2y.toFixed(1)+'px';
 
   // Animate 3D Update Announcement Spaceship flying across the cosmic sky!
   if(shipFly.active){

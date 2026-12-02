@@ -141,7 +141,67 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var bannerTimer: Timer?
     var latestRelease: [String: Any]?
     var hasUpdate: Bool = false
-    var appVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.3.3" }
+    var appVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.4.0" }
+    // Today's Voyage Time (active awake time of your Mac in Space World, persisted per day)
+    var voyageDate: String = ""
+    var voyageSec: Double = 0
+    var lastVoyageTick: Double = Date().timeIntervalSince1970
+    var lastVoyageSave: Double = 0
+    var isSleeping: Bool = false
+
+    func todayDayKey() -> String {
+        let df = DateFormatter()
+        df.dateFormat = "yyyy-MM-dd"
+        return df.string(from: Date())
+    }
+    func loadVoyage() {
+        let today = todayDayKey()
+        voyageDate = today
+        if let j = readJSON(DATA.appendingPathComponent("voyage.json")),
+           (j["date"] as? String) == today,
+           let s = num(j["sec"]), s >= 0 {
+            voyageSec = s
+        } else {
+            voyageSec = 0
+        }
+        lastVoyageTick = Date().timeIntervalSince1970
+    }
+    func saveVoyage() {
+        let obj: [String: Any] = ["date": voyageDate, "sec": Int(voyageSec)]
+        if let d = try? JSONSerialization.data(withJSONObject: obj) {
+            try? d.write(to: DATA.appendingPathComponent("voyage.json"))
+        }
+        lastVoyageSave = Date().timeIntervalSince1970
+    }
+    func updateVoyage(_ now: Double) {
+        let today = todayDayKey()
+        if today != voyageDate {
+            voyageDate = today
+            voyageSec = 0
+            lastVoyageTick = now
+            saveVoyage()
+            return
+        }
+        if !isSleeping {
+            let delta = max(0, min(5.0, now - lastVoyageTick))
+            voyageSec += delta
+        }
+        lastVoyageTick = now
+        if now - lastVoyageSave > 25 { saveVoyage() }
+    }
+    @objc func onWillSleep(_ n: Notification) {
+        updateVoyage(Date().timeIntervalSince1970)
+        isSleeping = true
+        saveVoyage()
+    }
+    @objc func onDidWake(_ n: Notification) {
+        isSleeping = false
+        lastVoyageTick = Date().timeIntervalSince1970
+    }
+    func applicationWillTerminate(_ notification: Notification) {
+        updateVoyage(Date().timeIntervalSince1970)
+        saveVoyage()
+    }
 
     func refreshConnected() {
         connectedCache = [
@@ -157,6 +217,10 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         try? FM.createDirectory(at: DATA.appendingPathComponent("usage"), withIntermediateDirectories: true)
         installScripts()
         config = readJSON(DATA.appendingPathComponent("config.json")) ?? [:]
+        loadVoyage()
+        let wnc = NSWorkspace.shared.notificationCenter
+        wnc.addObserver(self, selector: #selector(onWillSleep), name: NSWorkspace.willSleepNotification, object: nil)
+        wnc.addObserver(self, selector: #selector(onDidWake), name: NSWorkspace.didWakeNotification, object: nil)
         refreshConnected()
         item = NSStatusBar.system.statusItem(withLength: 30)
         item.button?.target = self
@@ -277,6 +341,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     // MARK: data — track all sessions, aggregate into 1 clean planet per tool
     func tick() {
         let now = Date().timeIntervalSince1970
+        updateVoyage(now)
         let liveClaude = readLiveClaudeSessions()
         let dir = DATA.appendingPathComponent("agents")
         let files = (try? FM.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
@@ -711,6 +776,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             if asking.isEmpty && working.isEmpty { tip += "\n☕ 대기 중: " + agents.map { shortName($0.tool) }.joined(separator: ", ") }
         }
         if let u = usage["claude"], let h = u.h5 { tip += "\n🔋 Claude 5시간 \(Int(h))% 사용" }
+        let vh = Int(voyageSec) / 3600, vm = (Int(voyageSec) % 3600) / 60
+        tip += String(format: "\n🚀 오늘 항해 %02d:%02d", vh, vm)
         item.button?.toolTip = tip
 
         // Skip expensive WKWebView IPC when popover is closed!
@@ -749,6 +816,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             "agents": arr, "usage": us, "connected": connectedCache,
             "lang": appLang(), "appVersion": appVersion,
             "seenVersion": (config["seenVersion"] as? String ?? ""),
+            "voyageSec": Int(voyageSec),
             "now": Date().timeIntervalSince1970
         ]
         if hasUpdate, let rel = latestRelease { payload["update"] = rel }

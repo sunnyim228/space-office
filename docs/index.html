@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Space Office — 맥 메뉴 막대 속 3D AI 우주 사무실</title>
-<meta name="description" content="Claude Code·Antigravity·Gemini·GPT(Codex) 4대 AI의 작업 상태·승인 알림·사용량을 맥 메뉴 막대 속 Stylized 3D 우주 정거장에서 토큰 0원으로 한눈에.">
+<title>Space Office v0.4 — 맥 메뉴 막대 속 3D AI 우주 정거장</title>
+<meta name="description" content="Claude Code·Antigravity·Gemini·GPT(Codex) 4대 AI의 작업 상태·승인 알림·사용량·성장 진화·오늘의 항해 시간을 맥 메뉴 막대 속 Stylized 3D 우주 정거장에서 토큰 0원으로 한눈에.">
 <style>
-:root{--ink:#221D42;--muted:#585180;--v:#7A5CD6;--glass:#ffffff9c;--line:#ffffffcc}
+:root{--ink:#221D42;--muted:#585180;--v:#7A5CD6;--glass:#ffffffa6;--line:#ffffffd4}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Pretendard",system-ui,sans-serif;line-height:1.6;background:#ECE6FF;overflow-x:hidden}
 .sky{position:fixed;inset:0;z-index:-2;background:radial-gradient(1100px 680px at 14% 8%,#D5C4FF 0,transparent 60%),radial-gradient(900px 600px at 90% 18%,#FFD3EA 0,transparent 60%),radial-gradient(1000px 760px at 55% 96%,#BFF0E8 0,transparent 60%),linear-gradient(160deg,#E6DCFF,#F5ECFF 42%,#E8F5FF)}
@@ -13,16 +13,15 @@ canvas#stars{position:fixed;inset:0;z-index:-1;pointer-events:none}
 .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
 nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
 nav b{font-size:18px;letter-spacing:.01em}
-nav .navr{display:flex;gap:10px}
+nav .navr{display:flex;gap:10px;flex-wrap:wrap}
 nav a{color:var(--ink);text-decoration:none;font-weight:700;font-size:13.5px;background:var(--glass);border:1px solid var(--line);padding:7px 14px;border-radius:99px;backdrop-filter:blur(10px)}
 nav a:hover{background:#fff}
 
-/* Hero: Why-Use Value Prop + Interactive MacBook -> Menu Bar -> 3D Zoom Stage */
-.hero{display:grid;grid-template-columns:.92fr 1.08fr;gap:34px;align-items:center;padding:24px 0 64px}
-.eyebrow{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:#ffffffb8;border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--v);margin-bottom:14px}
+/* Hero: Value Prop + Live Interactive MacBook -> Menu Bar -> 3D Zoom Stage */
+.hero{display:grid;grid-template-columns:.92fr 1.08fr;gap:34px;align-items:center;padding:20px 0 60px}
+.eyebrow{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:#ffffffc4;border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--v);margin-bottom:14px}
 .hero h1{font-size:clamp(30px,4.2vw,48px);line-height:1.15;margin:0 0 14px;letter-spacing:-.025em;background:linear-gradient(100deg,#3D2796,#8E44AD 55%,#2D8DA8);-webkit-background-clip:text;color:transparent}
 .hero p{font-size:16.5px;color:var(--muted);margin:0 0 10px;word-break:keep-all}
-.hero .en{font-size:13.5px;opacity:.78}
 .pill{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}
 .pill span{background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:700;backdrop-filter:blur(10px)}
 .ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -65,7 +64,7 @@ nav a:hover{background:#fff}
 .mac-ctrl button:hover{background:#342E63}
 .mac-ctrl button.lit{background:#7A5CD6;border-color:#9C82F0}
 
-/* Why-Use Pain-Point Cards */
+/* Sections */
 section.sec{padding:56px 0;border-top:1px solid #ffffff78}
 .k{font-size:12.5px;font-weight:800;letter-spacing:.1em;color:var(--v);text-transform:uppercase}
 .sec h2{font-size:clamp(24px,3.2vw,34px);margin:6px 0 10px;line-height:1.22}
@@ -77,7 +76,15 @@ section.sec{padding:56px 0;border-top:1px solid #ffffff78}
 .rcard h3{margin:0 0 8px;font-size:19px;line-height:1.3}
 .rcard p{margin:0;color:var(--muted);font-size:14.5px;word-break:keep-all}
 
-/* Visual GIF Showcase Grid */
+/* 4-Stage Planet Maturity Strip */
+.aging{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.acard{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center;backdrop-filter:blur(10px)}
+.acard .aico{font-size:28px;line-height:1.2;margin-bottom:6px}
+.acard .apct{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#F1EAFF;color:var(--v);margin-bottom:6px}
+.acard h4{margin:0 0 4px;font-size:15.5px}
+.acard p{margin:0;font-size:12.5px;color:var(--muted);word-break:keep-all}
+
+/* Visual Showcase Grid */
 .showgrid{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:center}
 .gcard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:12px;box-shadow:0 20px 55px #4C35A822}
 .gcard img{display:block;width:100%;height:auto;border-radius:12px}
@@ -88,7 +95,7 @@ section.sec{padding:56px 0;border-top:1px solid #ffffff78}
 .steps b{font-size:26px;display:block;color:var(--v);margin-bottom:4px}
 pre{background:#201C3B;color:#E6E1FF;border-radius:12px;padding:11px 13px;overflow:auto;font-size:12.5px;margin:10px 0 0}
 footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
-@media (max-width:860px){.hero,.reasons,.showgrid,.steps{grid-template-columns:1fr}}
+@media (max-width:860px){.hero,.reasons,.showgrid,.steps,.aging{grid-template-columns:1fr}}
 </style></head><body>
 <div class="sky"></div><div class="aurora"></div><canvas id="stars"></canvas>
 <div class="wrap">
@@ -96,6 +103,7 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
   <b>🛰 Space Office</b>
   <div class="navr">
     <a href="#why" data-ko="왜 쓰나요?" data-en="Why?">왜 쓰나요?</a>
+    <a href="#aging" data-ko="성장 진화" data-en="Growth">성장 진화</a>
     <a href="#install" data-ko="설치하기" data-en="Install">설치하기</a>
     <a href="#" id="langBtn" onclick="togglePageLang();return false">🌐 EN</a>
     <a href="https://github.com/sunnyim228/space-office">GitHub ↗</a>
@@ -104,14 +112,14 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
 
 <header class="hero">
   <div>
-    <div class="eyebrow" data-ko="✨ v0.3 · Stylized 3D · 토큰 0원 · macOS 메뉴바" data-en="✨ v0.3 · Stylized 3D · 0 Tokens · macOS Menu Bar">✨ v0.3 · Stylized 3D · 토큰 0원 · macOS 메뉴바</div>
+    <div class="eyebrow" data-ko="✨ v0.4.0 · 3D 성운 우주 정거장 · 토큰 0원 · macOS" data-en="✨ v0.4.0 · 3D Nebula Orbital Station · 0 Tokens · macOS">✨ v0.4.0 · 3D 성운 우주 정거장 · 토큰 0원 · macOS</div>
     <h1 data-ko="AI 4개 켜놓고 창마다<br>확인하느라 지쳤다면" data-en="Tired of tab-switching<br>across 4 AI windows?">AI 4개 켜놓고 창마다<br>확인하느라 지쳤다면</h1>
-    <p data-ko="맥북 작업하다가 <b>메뉴 막대 ☀ 아이콘 한 번만 누르세요.</b><br>Claude · Antigravity · Gemini · GPT가 지금 일하는지, 승인을 기다리는지, 한도가 얼마나 남았는지 3D 우주 정거장에서 한눈에 끝납니다." data-en="Just click <b>☀ in your Mac menu bar.</b><br>See whether Claude, Antigravity, Gemini &amp; GPT are working, waiting for approval, or running low — inside a live 3D space station.">맥북 작업하다가 <b>메뉴 막대 ☀ 아이콘 한 번만 누르세요.</b><br>Claude · Antigravity · Gemini · GPT가 지금 일하는지, 승인을 기다리는지, 한도가 얼마나 남았는지 3D 우주 정거장에서 한눈에 끝납니다.</p>
+    <p data-ko="맥북 작업하다가 <b>메뉴 막대 ☀ 아이콘 한 번만 누르세요.</b><br>Claude · Antigravity · Gemini · GPT의 실시간 상태와 한도, 오늘의 우주 항해 시간까지 3D 정거장에서 한눈에 끝납니다." data-en="Just click <b>☀ in your Mac menu bar.</b><br>See Claude, Antigravity, Gemini &amp; GPT status, limits, maturity growth, and today's space voyage inside a live 3D orbital station.">맥북 작업하다가 <b>메뉴 막대 ☀ 아이콘 한 번만 누르세요.</b><br>Claude · Antigravity · Gemini · GPT의 실시간 상태와 한도, 오늘의 우주 항해 시간까지 3D 정거장에서 한눈에 끝납니다.</p>
     <div class="pill">
-      <span data-ko="✋ 승인·완료 바로 아래 알림" data-en="✋ Drop-down alerts below ☀">✋ 승인·완료 바로 아래 알림</span>
-      <span data-ko="📊 4대 AI 사용량 한눈에" data-en="📊 All 4 AI usage bars">📊 4대 AI 사용량 한눈에</span>
-      <span data-ko="🪙 API 토큰 0원" data-en="🪙 Zero AI tokens">🪙 API 토큰 0원</span>
-      <span data-ko="🔒 100% 내 맥 전용" data-en="🔒 100% local on Mac">🔒 100% 내 맥 전용</span>
+      <span data-ko="🌌 3D 성운·태양광 정거장" data-en="🌌 3D Nebula &amp; Solar Wings">🌌 3D 성운·태양광 정거장</span>
+      <span data-ko="🌱→🌌 행성 성장 진화" data-en="🌱→🌌 Planet Aging">🌱→🌌 행성 성장 진화</span>
+      <span data-ko="🚀 오늘의 항해 시간" data-en="🚀 Today's Voyage Time">🚀 오늘의 항해 시간</span>
+      <span data-ko="🪙 API 토큰 0원" data-en="🪙 Zero AI Tokens">🪙 API 토큰 0원</span>
     </div>
     <div class="ctas">
       <a class="cta" href="#install" data-ko="무료로 시작하기 →" data-en="Get Started Free →">무료로 시작하기 →</a>
@@ -126,14 +134,14 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
           <div class="ide-bar"><i style="background:#FF5F56"></i><i style="background:#FFBD2E"></i><i style="background:#27C93F"></i><span>space-office — MacBook Pro</span></div>
           <div class="ide-code">
             <div><span class="cm">// Coding with Claude, AGY, Gemini &amp; GPT</span></div>
-            <div><span class="kw">async function</span> <span class="fn">buildProduct</span>() {</div>
+            <div><span class="kw">async function</span> <span class="fn">launchStation</span>() {</div>
             <div>&nbsp;&nbsp;<span class="kw">const</span> team = [<span class="str">'Claude'</span>, <span class="str">'AGY'</span>, <span class="str">'Gemini'</span>, <span class="str">'GPT'</span>];</div>
-            <div>&nbsp;&nbsp;<span class="kw">return await</span> <span class="fn">runInBackground</span>(team);</div>
+            <div>&nbsp;&nbsp;<span class="kw">return await</span> <span class="fn">voyageTogether</span>(team, { tokens: 0 });</div>
             <div>}</div>
           </div>
           <div class="ide-term">
-            <div>$ claude "기능 구현해줘"</div>
-            <div style="color:#7880A8">✓ 4 agents active in background...</div>
+            <div>$ claude "3D 성운이랑 행성 대화 리액션 넣어줘"</div>
+            <div style="color:#7880A8">✓ 4 agents active · 🚀 Voyage 01:24 · 38.6k km</div>
             <div>✦ 메뉴 막대 ☀ 아이콘을 눌러 확인하세요</div>
           </div>
         </div>
@@ -154,9 +162,9 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
       </div>
     </div>
     <div class="mac-ctrl">
-      <span id="macHint">👆 3D 정거장 드래그 회전 · 행성 클릭 시 줌인 &amp; 3D 옷장!</span>
+      <span id="macHint" data-ko="👆 드래그 회전 · 행성을 여러 번 눌러 개성 대화 &amp; 3D 리액션을 체험해보세요!" data-en="👆 Drag to orbit · Tap planets repeatedly for personality chat &amp; 3D reactions!">👆 드래그 회전 · 행성을 여러 번 눌러 개성 대화 &amp; 3D 리액션을 체험해보세요!</span>
       <div style="display:flex;gap:6px">
-        <button onclick="togglePop()">☀ 메뉴바 토글</button>
+        <button onclick="togglePop()" data-ko="☀ 메뉴바 토글" data-en="☀ Toggle Bar">☀ 메뉴바 토글</button>
         <button class="lit" id="zoomBtn" onclick="toggleZoom()">🔍 정거장 줌인</button>
       </div>
     </div>
@@ -165,72 +173,104 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
 
 <section class="sec" id="why">
   <div class="k">Why Space Office?</div>
-  <h2>예쁘기만 한 앱이 아닙니다.<br>AI로 일할 때 진짜 필요한 4가지 이유</h2>
-  <p class="sub">에이전트 여러 개를 동시에 돌릴수록 생기는 짜증나는 순간들을 메뉴 막대 하나로 해결합니다.</p>
+  <h2 data-ko="예쁘기만 한 앱이 아닙니다.<br>AI로 일할 때 진짜 필요한 4가지 이유" data-en="Not just eye candy.<br>4 real reasons to run Space Office">예쁘기만 한 앱이 아닙니다.<br>AI로 일할 때 진짜 필요한 4가지 이유</h2>
+  <p class="sub" data-ko="에이전트 여러 개를 동시에 돌릴수록 생기는 짜증나는 순간들을 메뉴 막대 하나로 해결합니다." data-en="Solve the everyday friction of running multiple AI coding agents from one tiny menu bar icon.">에이전트 여러 개를 동시에 돌릴수록 생기는 짜증나는 순간들을 메뉴 막대 하나로 해결합니다.</p>
   <div class="reasons">
     <div class="rcard">
-      <span class="pain">😫 승인 창 뜬 줄도 모르고 20분 기다린 적 있다면</span>
-      <h3>끝나면 반짝, 승인이 필요하면 아이콘 바로 아래 알림</h3>
-      <p>브라우저나 다른 창을 보다가도 Claude·Antigravity가 권한 승인을 기다리면 빨간 ✋ 배지와 함께 <b>메뉴바 ☀ 아이콘 바로 아래</b>로 부드러운 유리 알림이 내려옵니다. 끝났을 땐 태양이 15초간 밝게 빛나요.</p>
+      <span class="pain" data-ko="😫 승인 창 뜬 줄도 모르고 20분 기다린 적 있다면" data-en="😫 Ever missed an approval prompt for 20 minutes?">😫 승인 창 뜬 줄도 모르고 20분 기다린 적 있다면</span>
+      <h3 data-ko="끝나면 반짝, 승인이 필요하면 아이콘 바로 아래 알림" data-en="Drops a Liquid-Glass alert right beneath ☀">끝나면 반짝, 승인이 필요하면 아이콘 바로 아래 알림</h3>
+      <p data-ko="다른 창을 보다가도 권한 승인이 필요하면 빨간 ✋ 배지와 함께 <b>메뉴바 ☀ 아이콘 바로 아래</b>로 부드러운 유리 알림이 내려옵니다. 끝났을 땐 태양이 15초간 밝게 빛나요." data-en="Whenever an agent needs input, a translucent glass pill drops smoothly beneath your ☀ icon without stealing window focus. Finished tasks make the sun glow bright for 15 seconds.">다른 창을 보다가도 권한 승인이 필요하면 빨간 ✋ 배지와 함께 <b>메뉴바 ☀ 아이콘 바로 아래</b>로 부드러운 유리 알림이 내려옵니다. 끝났을 땐 태양이 15초간 밝게 빛나요.</p>
     </div>
     <div class="rcard">
-      <span class="pain">📉 작업 한창인데 갑자기 한도 초과로 끊긴 적 있다면</span>
-      <h3>Claude · Antigravity · Gemini · GPT 사용량을 한곳에</h3>
-      <p>각 앱을 따로 들어가 확인하지 않아도, 상단 바 하나에서 4대 AI의 <b>5시간·주간 잔여 에너지</b>와 리셋까지 남은 시간을 실시간으로 보고 여유 있는 AI에게 바로 작업을 넘길 수 있습니다.</p>
+      <span class="pain" data-ko="📉 작업 한창인데 갑자기 한도 초과로 끊긴 적 있다면" data-en="📉 Hit a sudden rate limit mid-flow?">📉 작업 한창인데 갑자기 한도 초과로 끊긴 적 있다면</span>
+      <h3 data-ko="Claude · Antigravity · Gemini · GPT 사용량을 한곳에" data-en="All 4 AI limits visible in one compact header">Claude · Antigravity · Gemini · GPT 사용량을 한곳에</h3>
+      <p data-ko="상단 바 하나에서 4대 AI의 <b>5시간·주간 잔여 에너지</b>를 실시간으로 확인하고, 행성이 풋풋한 새싹에서 성숙한 별빛 현자로 자라는 모습으로 한도 흐름을 직관적으로 느낍니다." data-en="Track 5-hour &amp; weekly remaining energy for all 4 tools at a glance, while each planet visibly matures from a fresh sprout to a ringed elder star as usage climbs.">상단 바 하나에서 4대 AI의 <b>5시간·주간 잔여 에너지</b>를 실시간으로 확인하고, 행성이 풋풋한 새싹에서 성숙한 별빛 현자로 자라는 모습으로 한도 흐름을 직관적으로 느낍니다.</p>
     </div>
     <div class="rcard">
-      <span class="pain">💸 지켜보는 툴이 토큰을 먹거나 코드를 외부로 보낸다면</span>
-      <h3>API 호출 0번 · 토큰 0원 · 100% 내 맥 로컬 전용</h3>
-      <p>Space Office는 AI 모델을 절대 호출하지 않습니다. 로컬 훅 신호(0.03초 종료)와 로컬 세션 로그만 읽기 때문에 추가 비용도, 외부 서버 유출 걱정도 전혀 없습니다.</p>
+      <span class="pain" data-ko="💸 지켜보는 툴이 토큰을 먹거나 코드를 외부로 보낸다면" data-en="💸 Worried about token cost or cloud telemetry?">💸 지켜보는 툴이 토큰을 먹거나 코드를 외부로 보낸다면</span>
+      <h3 data-ko="API 호출 0번 · 토큰 0원 · 100% 내 맥 로컬 전용" data-en="0 API Calls · 0 Tokens · 100% Local on Your Mac">API 호출 0번 · 토큰 0원 · 100% 내 맥 로컬 전용</h3>
+      <p data-ko="Space Office는 AI 모델을 절대 호출하지 않습니다. 0.03초 만에 끝나는 로컬 훅과 로컬 세션 로그만 읽기 때문에 추가 비용도, 외부 서버 유출 걱정도 전혀 없습니다." data-en="Space Office never calls an AI API or sends a single byte to external servers. It reads only local hooks and local session logs on your Mac.">Space Office는 AI 모델을 절대 호출하지 않습니다. 0.03초 만에 끝나는 로컬 훅과 로컬 세션 로그만 읽기 때문에 추가 비용도, 외부 서버 유출 걱정도 전혀 없습니다.</p>
     </div>
     <div class="rcard">
-      <span class="pain">😴 터미널 로그만 바라보며 기다리는 게 지루하다면</span>
-      <h3>기다림마저 즐거워지는 Stylized 3D 우주 정거장</h3>
-      <p>일할 땐 책상 앞에서 코딩하고, 쉴 땐 3D 우주 온천(오리 + 머리 수건!), 러닝머신, 덤벨, 에스프레소 바에서 쉬는 내 AI 동료들. <b>무료 3D 스타일 옷장</b>으로 왕관·우주 헬멧·안경까지 자유롭게 꾸며보세요.</p>
+      <span class="pain" data-ko="⏳ 작업 시간이 얼마나 흘렀는지 모르고 지칠 때가 있다면" data-en="⏳ Losing track of hours during deep coding?">⏳ 작업 시간이 얼마나 흘렀는지 모르고 지칠 때가 있다면</span>
+      <h3 data-ko="오늘의 우주 항해 시간 &amp; 살아있는 개성 대화 리액션" data-en="Today's Space Voyage Timer &amp; Interactive Planet Chat">오늘의 우주 항해 시간 &amp; 살아있는 개성 대화 리액션</h3>
+      <p data-ko="맥을 켜둔 오늘의 시간이 <b>🚀 항해 시간·궤도 거리</b>로 흐르며 2시간마다 부드러운 휴식을 챙겨줍니다. 행성을 클릭하면 각 AI만의 말투로 답하고 360° 점프·별빛 축포 리액션을 보여줘요." data-en="Your awake workday flows as Space Voyage Time &amp; orbital distance, gently nudging eye breaks every 2 hours. Tap any planet for unique personality banter and 3D spin/confetti reactions.">맥을 켜둔 오늘의 시간이 <b>🚀 항해 시간·궤도 거리</b>로 흐르며 2시간마다 부드러운 휴식을 챙겨줍니다. 행성을 클릭하면 각 AI만의 말투로 답하고 360° 점프·별빛 축포 리액션을 보여줘요.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="aging">
+  <div class="k">Planet Maturity · 행성 성장 진화</div>
+  <h2 data-ko="토큰을 함께 써갈수록 풋풋한 새싹에서 별빛 현자로" data-en="Planets visibly grow and mature with your token usage">토큰을 함께 써갈수록 풋풋한 새싹에서 별빛 현자로</h2>
+  <p class="sub" data-ko="단순한 숫자 게이지 대신, 5시간 에너지가 쌓일수록 행성의 크기·고리·위성·눈빛이 성숙해지고 리셋되면 다시 풋풋한 새싹으로 돌아옵니다." data-en="As 5-hour usage climbs, each planet evolves in scale, rings, moons, and aura — then regenerates back into a fresh sprout when your window resets.">단순한 숫자 게이지 대신, 5시간 에너지가 쌓일수록 행성의 크기·고리·위성·눈빛이 성숙해지고 리셋되면 다시 풋풋한 새싹으로 돌아옵니다.</p>
+  <div class="aging">
+    <div class="acard">
+      <div class="aico">🌱</div>
+      <span class="apct">0% – 24%</span>
+      <h4 data-ko="풋풋기 (새싹)" data-en="Sprout Stage">풋풋기 (새싹)</h4>
+      <p data-ko="작고 통통한 몸체, 초롱초롱 큰 눈, 머리 위에서 살랑이는 초록 새싹!" data-en="Compact bouncy silhouette, big sparkly eyes &amp; a swaying twin green sprout.">작고 통통한 몸체, 초롱초롱 큰 눈, 머리 위에서 살랑이는 초록 새싹!</p>
+    </div>
+    <div class="acard">
+      <div class="aico">🪐</div>
+      <span class="apct">25% – 54%</span>
+      <h4 data-ko="청년기 (궤도 링)" data-en="Rising Stage">청년기 (궤도 링)</h4>
+      <p data-ko="활기찬 체격으로 자라며 몸체 둘레에 은은한 진주·금빛 궤도 고리가 생겨요." data-en="Grows into full stride with a glowing pearl-gold orbital ring.">활기찬 체격으로 자라며 몸체 둘레에 은은한 진주·금빛 궤도 고리가 생겨요.</p>
+    </div>
+    <div class="acard">
+      <div class="aico">💫</div>
+      <span class="apct">55% – 84%</span>
+      <h4 data-ko="완숙기 (미니 달)" data-en="Mature Stage">완숙기 (미니 달)</h4>
+      <p data-ko="묵직해진 존재감과 함께 곁을 공전하는 따뜻한 황금빛 미니 달 위성이 합류합니다." data-en="Fuller presence joined by a warm orbiting golden mini moon.">묵직해진 존재감과 함께 곁을 공전하는 따뜻한 황금빛 미니 달 위성이 합류합니다.</p>
+    </div>
+    <div class="acard">
+      <div class="aico">🌌</div>
+      <span class="apct">85% – 100%</span>
+      <h4 data-ko="현자기 (별빛 원로)" data-en="Elder Star">현자기 (별빛 원로)</h4>
+      <p data-ko="이중 천체 고리·쌍둥이 위성·황금 광채와 지그시 웃는 온화한 눈빛!" data-en="Double celestial rings, twin moons, golden crown halo &amp; serene smiling eyes.">이중 천체 고리·쌍둥이 위성·황금 광채와 지그시 웃는 온화한 눈빛!</p>
     </div>
   </div>
 </section>
 
 <section class="sec" id="preview">
-  <div class="k">In Action · 실제 사용 흐름</div>
-  <h2>맥북 작업 → 메뉴바 클릭 → 3D 정거장 줌인까지</h2>
-  <p class="sub">일출·낮·노을·밤과 오로라·유성우가 맥 시계에 맞춰 자동으로 바뀌며, 클릭 한 번으로 실제 AI 앱으로 바로 이동합니다.</p>
+  <div class="k">In Action · v0.4.0 실제 화면</div>
+  <h2 data-ko="3D 성운 우주 정거장 &amp; 개성 넘치는 행성 대화" data-en="3D Nebula Orbital Station &amp; Interactive Planet Chat">3D 성운 우주 정거장 &amp; 개성 넘치는 행성 대화</h2>
+  <p class="sub" data-ko="태양광 패널 날개, 회전 위성 안테나, 부유 크리스탈 소행성이 떠 있는 우주 정거장에서 행성을 클릭해 말을 걸고 3D 스타일을 꾸며보세요." data-en="Explore solar panel wings, a sweeping telemetry dish, floating crystal asteroids, and tap planets for personality banter &amp; 3D wardrobe.">태양광 패널 날개, 회전 위성 안테나, 부유 크리스탈 소행성이 떠 있는 우주 정거장에서 행성을 클릭해 말을 걸고 3D 스타일을 꾸며보세요.</p>
   <div class="showgrid">
     <figure class="gcard" style="margin:0">
-      <img src="preview.gif" alt="맥북 메뉴바 클릭에서 3D 우주 정거장 줌인">
-      <figcaption>💻 맥북 메뉴바 ☀ 클릭 → 4대 AI 사용량 확인 → Stylized 3D 우주 정거장 줌인</figcaption>
+      <img src="preview.gif" alt="맥북 메뉴바 클릭에서 v0.4.0 3D 우주 정거장 줌인">
+      <figcaption data-ko="💻 맥북 메뉴바 ☀ 클릭 → 4대 AI 사용량 &amp; 오늘의 항해 시간 → 3D 정거장 줌인" data-en="💻 Click ☀ on Mac menu bar → 4-AI Usage &amp; Voyage Time → Zoom into 3D Station">💻 맥북 메뉴바 ☀ 클릭 → 4대 AI 사용량 &amp; 오늘의 항해 시간 → 3D 정거장 줌인</figcaption>
     </figure>
     <figure class="gcard" style="margin:0">
-      <img src="preview_style.gif" alt="행성 클릭 줌인 및 3D 스타일 옷장">
-      <figcaption>🎨 행성 클릭 3D 줌인 · 5시간/주간 에너지 · 3D 옷/모자/안경 코디</figcaption>
+      <img src="preview_chat.png" alt="행성 클릭 줌인, 성장 단계 배지, 개성 대화 및 3D 별빛 리액션">
+      <figcaption data-ko="💬 행성 클릭 줌인 · 성장 단계 배지 · 개성 대화 &amp; 3D 별빛 축포 리액션" data-en="💬 Click to zoom · Maturity badge · Personality chat &amp; 3D starlight reactions">💬 행성 클릭 줌인 · 성장 단계 배지 · 개성 대화 &amp; 3D 별빛 축포 리액션</figcaption>
     </figure>
   </div>
 </section>
 
 <section class="sec" id="install">
   <div class="k">Install · 1분 시작</div>
-  <h2>3단계면 내 AI 행성들이 출근해요</h2>
+  <h2 data-ko="3단계면 내 AI 행성들이 출근해요" data-en="3 steps to launch your AI crew">3단계면 내 AI 행성들이 출근해요</h2>
   <div class="steps">
     <div>
       <b>1</b>
-      맥에서 빌드 &amp; 실행 (macOS 13+)
+      <span data-ko="맥에서 빌드 &amp; 실행 (macOS 13+)" data-en="Build &amp; run on Mac (macOS 13+)">맥에서 빌드 &amp; 실행 (macOS 13+)</span>
       <pre>git clone https://github.com/sunnyim228/space-office
 cd space-office/app &amp;&amp; ./build.sh --run</pre>
     </div>
     <div>
       <b>2</b>
-      메뉴 막대 ☀ 우클릭 → <b>에이전트 연결</b>
-      <p style="font-size:13.5px;color:var(--muted);margin-top:8px">Claude Code · Antigravity · Gemini · Codex(GPT) 원클릭 연결 (기존 설정 자동 백업). Gemini.app / ChatGPT.app은 켜두기만 해도 자동 출근!</p>
+      <span data-ko="메뉴 막대 ☀ 우클릭 → <b>에이전트 연결</b>" data-en="Right-click ☀ → <b>Connect Agents</b>">메뉴 막대 ☀ 우클릭 → <b>에이전트 연결</b></span>
+      <p style="font-size:13.5px;color:var(--muted);margin-top:8px" data-ko="Claude Code · Antigravity · Gemini · Codex(GPT) 원클릭 연결 (기존 설정 자동 백업). Gemini.app / ChatGPT.app / Claude.app은 켜두기만 해도 자동 출근!" data-en="One-click connect for Claude Code, Antigravity, Gemini &amp; Codex (auto-backups existing configs). Desktop apps show up automatically!">Claude Code · Antigravity · Gemini · Codex(GPT) 원클릭 연결 (기존 설정 자동 백업). Gemini.app / ChatGPT.app / Claude.app은 켜두기만 해도 자동 출근!</p>
     </div>
     <div>
       <b>3</b>
-      클릭 한 번으로 3D 정거장 입장 🚪
-      <p style="font-size:13.5px;color:var(--muted);margin-top:8px">드래그로 3D 방을 돌려보고, 행성을 눌러 사용량 확인 · 3D 스타일 코디 · <code>💬 대화</code>로 바로 이동하세요.</p>
+      <span data-ko="클릭 한 번으로 3D 정거장 입장 🚪" data-en="Click ☀ to enter your 3D station 🚪">클릭 한 번으로 3D 정거장 입장 🚪</span>
+      <p style="font-size:13.5px;color:var(--muted);margin-top:8px" data-ko="드래그로 우주 성운을 둘러보고, 행성을 여러 번 눌러 말을 걸거나 <code>🎨 스타일</code> · <code>📌 오늘 할 일</code>을 써보세요." data-en="Drag to orbit the cosmic nebula, tap planets to chat &amp; trigger 3D reactions, style them, or pin Today's Must-Dos.">드래그로 우주 성운을 둘러보고, 행성을 여러 번 눌러 말을 걸거나 <code>🎨 스타일</code> · <code>📌 오늘 할 일</code>을 써보세요.</p>
     </div>
   </div>
 </section>
 
-<footer>🛰 Space Office · Zero Tokens · 100% Local on macOS · <a href="https://github.com/sunnyim228/space-office" style="color:var(--v);font-weight:700">GitHub</a></footer>
+<footer>🛰 Space Office v0.4.0 · Zero Tokens · 100% Local on macOS · <a href="https://github.com/sunnyim228/space-office" style="color:var(--v);font-weight:700">GitHub</a></footer>
 </div>
 <script>
 // Twinkling background stars
@@ -247,7 +287,7 @@ const soMbBtn=document.getElementById('soMbBtn');
 const soTip=document.getElementById('soTip');
 const zoomBtn=document.getElementById('zoomBtn');
 const heroZoomBtn=document.getElementById('heroZoomBtn');
-let popOpen=false, zoomed=false;
+let popOpen=false, zoomed=false, demoVoyage=5040;
 
 function fitPop(){
   const sw=document.getElementById('macScreen').clientWidth;
@@ -289,23 +329,26 @@ function togglePop(){setPop(!popOpen)}
 function toggleZoom(){setZoom(!zoomed)}
 window.togglePop=togglePop;window.toggleZoom=toggleZoom;
 
-// Feed vibrant 4-agent demo state into the live 3D iframe!
+// Feed vibrant 4-agent v0.4.0 demo state (4 maturity stages + live Voyage Time!)
 function feedDemo(){
   const f=document.getElementById('demo').contentWindow;if(!f)return;
   const n=Date.now()/1000;
   f.postMessage({spaceUpdate:{
     lang:pageLang,
+    voyageSec:demoVoyage,
+    appVersion:'0.4.0',
+    seenVersion:'0.4.0',
     agents:[
-      {id:'claude',tool:'claude',name:'Claude Code',short:'Claude',skin:'sun',state:'work',t:n-30,on:n-2400,workAt:n-300,workSec:3120,doneCnt:7,project:'space-office',title:'Stylized 3D 정거장'},
-      {id:'agy',tool:'agy',name:'Antigravity',short:'AGY',skin:'earth',state:'idle',t:n-10,on:n-1800,workAt:0,workSec:1440,doneCnt:4,project:'space-office',title:''},
+      {id:'claude',tool:'claude',name:'Claude Code',short:'Claude',skin:'sun',state:'work',t:n-30,on:n-2400,workAt:n-300,workSec:3120,doneCnt:7,project:'space-office',title:'3D 성운 업그레이드'},
+      {id:'agy',tool:'agy',name:'Antigravity',short:'Antigravity',skin:'earth',state:'idle',t:n-10,on:n-1800,workAt:0,workSec:1440,doneCnt:4,project:'space-office',title:''},
       {id:'gemini',tool:'gemini',name:'Gemini',short:'Gemini',skin:'neptune',state:'work',t:n-5,on:n-900,workAt:n-180,workSec:960,doneCnt:3,project:'Gemini 앱',title:'기획 정리'},
-      {id:'codex',tool:'codex',name:'Codex (GPT)',short:'GPT',skin:'mars',state:'idle',t:n-40,on:n-3200,workAt:0,workSec:2100,doneCnt:5,project:'api-worker',title:''}
+      {id:'codex',tool:'codex',name:'Codex (GPT)',short:'Codex',skin:'mars',state:'idle',t:n-40,on:n-3200,workAt:0,workSec:2100,doneCnt:5,project:'api-worker',title:''}
     ],
     usage:{
-      claude:{h5:42,r5:n+9800,wk:64,rw:n+260000,est:true,tokens:12400000},
-      agy:{h5:28,r5:n+14200,est:true,tokens:2800000},
-      gemini:{h5:18,r5:n+15000,est:true,tokens:1800000},
-      codex:{h5:35,r5:n+11000,wk:44,rw:n+320000,est:false}
+      claude:{h5:12,r5:n+15200,wk:24,rw:n+260000,est:true,tokens:2400000},
+      agy:{h5:42,r5:n+11200,est:true,tokens:5800000},
+      gemini:{h5:72,r5:n+6400,est:true,tokens:8800000},
+      codex:{h5:92,r5:n+3100,wk:78,rw:n+320000,est:false}
     },
     connected:{claude:true,agy:true,gemini:true,codex:true},
     now:n
@@ -313,8 +356,7 @@ function feedDemo(){
 }
 document.getElementById('demo').addEventListener('load',()=>{
   setTimeout(applyPageLang,300);
-  // Cinematic entrance: MacBook view -> auto-click menu bar -> drop open 3D Space Office!
   setTimeout(()=>setPop(true),900);
 });
-setInterval(feedDemo,8000);
+setInterval(()=>{demoVoyage+=8;feedDemo()},8000);
 </script></body></html>
