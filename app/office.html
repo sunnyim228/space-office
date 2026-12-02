@@ -191,6 +191,51 @@ function pickRoam(i,now){
   ROAM[a.id]={idx:arr[Math.floor(Math.random()*arr.length)],until:now+7000+Math.random()*6000};
 }
 function near(i,q,e=.08){return P[i]&&Math.hypot(P[i].x-q[0],P[i].y-q[1])<e}
+// Obstacle-free corridor waypoint planner (ZERO desk clipping, ZERO oscillation/jitter!)
+function buildPath(px,py,tx,ty){
+  const pts=[];
+  const inDeskRow=y=>y<1.25;
+  const push=(x,y)=>{
+    const last=pts.length?pts[pts.length-1]:[px,py];
+    if(Math.hypot(x-last[0],y-last[1])>0.06)pts.push([x,y]);
+  };
+  const fromDesk=inDeskRow(py), toDesk=inDeskRow(ty);
+  if(fromDesk&&toDesk){
+    push(tx,ty);
+  }else if(fromDesk&&!toDesk){
+    // Exit desk row cleanly via side aisle (left x=2.08 or right x=5.65 near door), NEVER through desks!
+    const aisleX=(tx>4.8&&ty<2.3)?5.65:2.08;
+    push(aisleX,0.92);
+    push(aisleX,2.04);
+    if(ty>2.25)push(tx,2.04);
+    push(tx,ty);
+  }else if(!fromDesk&&toDesk){
+    const aisleX=(px>4.8&&py<2.3)?5.65:2.08;
+    if(py>2.25)push(px,2.04);
+    push(aisleX,2.04);
+    push(aisleX,0.92);
+    push(tx,ty);
+  }else{
+    // Both outside desk row: hop via open center corridor y=2.04 when crossing zones
+    if((py>2.4&&ty>2.4&&Math.abs(px-tx)>1.4)||(py<1.8&&ty>2.2)||(py>2.2&&ty<1.8)){
+      push(px,2.04);
+      push(tx,2.04);
+    }
+    push(tx,ty);
+  }
+  return pts;
+}
+
+// Persistent overlay DOM elements (zero innerHTML thrashing per frame!)
+const ovMap=new Map();
+function getOvEl(key,cls){
+  let el=ovMap.get(key);
+  if(!el){el=document.createElement('div');el.className=cls;overlayEl.appendChild(el);ovMap.set(key,el)}
+  return el;
+}
+function hideUnusedOv(used){
+  for(const [k,el] of ovMap.entries()){if(!used.has(k))el.style.display='none'}
+}
 function nowS(){return Date.now()/1000}
 function usageOf(tool){const u=DATA.usage&&DATA.usage[tool];return u&&u.h5!=null?u:null}
 function nativeMsg(obj){try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.spaceAction&&window.webkit.messageHandlers.spaceAction.postMessage(obj)}catch(e){}}
@@ -1447,30 +1492,35 @@ function draw(now){
     }else dk.scrMat.emissiveIntensity=0;
   });
 
-  // 4. Update 3D Planets + Physical Furniture Interactions!
+  // 4. Update 3D Planets + Smooth Waypoint Pathfinding + Physical Furniture Interactions!
   let anyBeanbag=false;
-  const labelsHtml=[];
+  const usedOv=new Set();
   const turnIdx=Math.floor(t/7)%Math.max(1,AG.length);
 
   AG.forEach((a,i)=>{
     const p=P[i], s=ST[i].s, act=ST[i].act;
     const rig=planetMeshes.get(a.id);if(!rig)return;
     if(s==='off'&&!p.in){rig.root.visible=false;return}
-    if(!p.in&&s!=='off'&&s!=='leave'){p.in=true;p.x=DOOR[0];p.y=DOOR[1]}
+    if(!p.in&&s!=='off'&&s!=='leave'){p.in=true;p.x=DOOR[0];p.y=DOOR[1];p.path=[];p.tgKey=''}
     if(s==='idle'){if(!ROAM[a.id]||now>ROAM[a.id].until)pickRoam(i,now)}
     else if(ROAM[a.id])delete ROAM[a.id];
 
-    let tg=target(i);
-    const dx=tg[0]-p.x, dy=tg[1]-p.y, dd=Math.hypot(dx,dy), sp=(s==='idle'?1.2:2.2)*dt;
-    if(dd>sp){
-      let mx=dx,my=dy;const toSeat=tg===seatOf(i);
-      if(toSeat&&Math.abs(dx)>.15&&p.y<2.1){mx=0;my=2.1-p.y}
-      else if(!toSeat&&p.y<1.7&&Math.abs(dx)>.15){mx=0;my=2.1-p.y}
-      const m=Math.hypot(mx,my)||1;
-      p.x+=mx/m*sp;p.y+=my/m*sp;p.walk=true;
-      p.dir=Math.atan2(mx,my);
+    const tg=target(i);
+    const tgKey=tg[0].toFixed(2)+','+tg[1].toFixed(2);
+    if(p.tgKey!==tgKey){p.tgKey=tgKey;p.path=buildPath(p.x,p.y,tg[0],tg[1])}
+    const sp=(s==='idle'?1.25:2.25)*dt;
+    if(p.path&&p.path.length){
+      const wp=p.path[0];
+      const dx=wp[0]-p.x, dy=wp[1]-p.y, dd=Math.hypot(dx,dy);
+      if(dd>sp){
+        p.x+=dx/dd*sp;p.y+=dy/dd*sp;p.walk=true;p.dir=Math.atan2(dx,dy);
+      }else{
+        p.x=wp[0];p.y=wp[1];p.path.shift();
+        p.walk=p.path.length>0;
+        if(!p.walk&&(s==='off'||s==='leave')&&tg===DOOR){p.in=false;ST[i].s='off';rig.root.visible=false;return}
+      }
     }else{
-      p.x=tg[0];p.y=tg[1];p.walk=false;
+      p.walk=false;
       if((s==='off'||s==='leave')&&tg===DOOR){p.in=false;ST[i].s='off';rig.root.visible=false;return}
     }
     p.sc+=(scaleOf(i)-p.sc)*Math.min(1,dt*2.5);
@@ -1557,9 +1607,15 @@ function draw(now){
       rig.selRing.scale.setScalar(s==='ask'?(1+0.12*Math.sin(t*8)):1);
     }
 
-    // Project crisp Retina HTML nameplates & speech bubbles from 3D world coords!
+    // Project crisp Retina HTML nameplates & speech bubbles using persistent DOM nodes!
     const[lx,ly]=toScreen(wx,0.05,wz+0.44);
-    labelsHtml.push(`<div class="flbl${selectedId===a.id?' sel':''}" style="left:${lx.toFixed(1)}px;top:${ly.toFixed(1)}px">${esc(a.sh)}</div>`);
+    const lKey='lbl_'+a.id; usedOv.add(lKey);
+    const lEl=getOvEl(lKey,'flbl');
+    lEl.style.display='block';
+    lEl.className='flbl'+(selectedId===a.id?' sel':'');
+    if(lEl.textContent!==a.sh)lEl.textContent=a.sh;
+    lEl.style.left=lx.toFixed(1)+'px';lEl.style.top=ly.toFixed(1)+'px';
+
     let spTxt=null, spCol='#6A52C4';
     if(s==='ask'){spTxt='✋ 확인 필요!';spCol='#D62B3A'}
     else if(s==='done'&&at){spTxt='✦ 완료!';spCol='#177A4D'}
@@ -1570,19 +1626,26 @@ function draw(now){
     }
     if(spTxt){
       const[bx2,by2]=toScreen(wx,rig.bodyGrp.position.y+0.68*p.sc,wz);
-      labelsHtml.push(`<div class="fbub" style="left:${Math.max(54,Math.min(W-54,bx2)).toFixed(1)}px;top:${Math.max(26,by2).toFixed(1)}px;border-color:${spCol};color:${spCol}">${esc(spTxt)}</div>`);
+      const bKey='bub_'+a.id; usedOv.add(bKey);
+      const bEl=getOvEl(bKey,'fbub');
+      bEl.style.display='block';
+      if(bEl.textContent!==spTxt)bEl.textContent=spTxt;
+      bEl.style.borderColor=spCol;bEl.style.color=spCol;
+      bEl.style.left=Math.max(54,Math.min(W-54,bx2)).toFixed(1)+'px';
+      bEl.style.top=Math.max(26,by2).toFixed(1)+'px';
     }
   });
 
   // Squish beanbag slightly when someone lounges on it!
   beanbag.scale.y+=((anyBeanbag?0.82:1.0)-beanbag.scale.y)*Math.min(1,dt*8);
 
-  // Zone badges projected from 3D
+  // Zone badges projected from 3D (persistent DOM nodes)
   const[z1x,z1y]=toScreen(gx2x(1.15),0.08,gz2z(4.92));
   const[z2x,z2y]=toScreen(gx2x(4.65),0.08,gz2z(4.92));
-  labelsHtml.push(`<div class="flbl zone" style="left:${z1x.toFixed(1)}px;top:${z1y.toFixed(1)}px;color:#B0581C">🍽 휴게실</div>`);
-  labelsHtml.push(`<div class="flbl zone" style="left:${z2x.toFixed(1)}px;top:${z2y.toFixed(1)}px;color:#237A48">🏋 운동실</div>`);
-  overlayEl.innerHTML=labelsHtml.join('');
+  usedOv.add('z1');usedOv.add('z2');
+  const z1=getOvEl('z1','flbl zone');z1.style.display='block';z1.style.color='#B0581C';z1.textContent='🍽 휴게실';z1.style.left=z1x.toFixed(1)+'px';z1.style.top=z1y.toFixed(1)+'px';
+  const z2=getOvEl('z2','flbl zone');z2.style.display='block';z2.style.color='#237A48';z2.textContent='🏋 운동실';z2.style.left=z2x.toFixed(1)+'px';z2.style.top=z2y.toFixed(1)+'px';
+  hideUnusedOv(usedOv);
 
   // 5. Smooth 3D Camera Orbit & Unobstructed Zoom-In!
   let tDist=ORB.dist, tPitch=ORB.pitch, tx=ORB.tx, ty=ORB.ty, tz=ORB.tz;

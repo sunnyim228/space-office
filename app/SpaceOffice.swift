@@ -137,6 +137,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var doneGlowUntil: Double = 0
     var connectedCache: [String: Bool] = [:]
     var lastIconStaticKey: String = ""
+    var bannerPanel: NSPanel?
+    var bannerTimer: Timer?
 
     func refreshConnected() {
         connectedCache = [
@@ -730,9 +732,108 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         web.evaluateJavaScript("window.spaceUpdate&&window.spaceUpdate(\(s))")
     }
 
+    // Custom Liquid-Glass notification pill dropping directly beneath the ☀ menu bar icon!
+    func dismissBanner(animated: Bool = true) {
+        bannerTimer?.invalidate(); bannerTimer = nil
+        guard let panel = bannerPanel else { return }
+        if !animated { panel.orderOut(nil); bannerPanel = nil; return }
+        var endFrame = panel.frame; endFrame.origin.y += 10
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.22
+            panel.animator().alphaValue = 0
+            panel.animator().setFrame(endFrame, display: true)
+        }, completionHandler: { [weak self] in
+            if self?.bannerPanel === panel { panel.orderOut(nil); self?.bannerPanel = nil }
+        })
+    }
+
+    @objc func bannerClicked() {
+        dismissBanner(animated: false)
+        if !pop.isShown { click() }
+    }
+
     func notify(_ title: String, _ body: String) {
-        let c = UNMutableNotificationContent(); c.title = title; c.body = body; c.sound = .default
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.dismissBanner(animated: false)
+
+            let w: CGFloat = 310
+            let h: CGFloat = body.isEmpty ? 52 : 66
+            let btnWin = self.item.button?.window
+            let screenFrame = (btnWin?.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+            let anchorX = btnWin?.frame.midX ?? (screenFrame.maxX - 180)
+            let anchorTopY = btnWin?.frame.minY ?? screenFrame.maxY
+            let x = min(max(screenFrame.minX + 12, anchorX - w / 2), screenFrame.maxX - w - 12)
+            let targetY = anchorTopY - h - 7
+
+            let startRect = NSRect(x: x, y: targetY + 12, width: w, height: h)
+            let endRect = NSRect(x: x, y: targetY, width: w, height: h)
+
+            let panel = NSPanel(contentRect: startRect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            panel.level = .statusBar
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.hasShadow = true
+            panel.ignoresMouseEvents = false
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            panel.alphaValue = 0
+
+            let fx = NSVisualEffectView(frame: NSRect(x: 0, y: 0, width: w, height: h))
+            fx.material = .popover
+            fx.blendingMode = .behindWindow
+            fx.state = .active
+            fx.wantsLayer = true
+            fx.layer?.cornerRadius = 18
+            fx.layer?.masksToBounds = true
+            fx.layer?.borderWidth = 1
+            fx.layer?.borderColor = NSColor.white.withAlphaComponent(0.45).cgColor
+
+            let iconView = NSImageView(frame: NSRect(x: 12, y: (h - 38) / 2, width: 38, height: 38))
+            iconView.image = NSApp.applicationIconImage
+            iconView.imageScaling = .scaleProportionallyUpOrDown
+            iconView.wantsLayer = true
+            iconView.layer?.cornerRadius = 9
+            iconView.layer?.masksToBounds = true
+            fx.addSubview(iconView)
+
+            let tx: CGFloat = 60
+            let tw: CGFloat = w - tx - 14
+            let titleLbl = NSTextField(labelWithString: title)
+            titleLbl.font = NSFont.systemFont(ofSize: 12.5, weight: .bold)
+            titleLbl.textColor = NSColor.labelColor
+            titleLbl.lineBreakMode = .byTruncatingTail
+            titleLbl.frame = NSRect(x: tx, y: body.isEmpty ? (h - 18) / 2 : h - 27, width: tw, height: 18)
+            fx.addSubview(titleLbl)
+
+            if !body.isEmpty {
+                let bodyLbl = NSTextField(wrappingLabelWithString: body)
+                bodyLbl.font = NSFont.systemFont(ofSize: 11, weight: .regular)
+                bodyLbl.textColor = NSColor.secondaryLabelColor
+                bodyLbl.maximumNumberOfLines = 2
+                bodyLbl.lineBreakMode = .byTruncatingTail
+                bodyLbl.frame = NSRect(x: tx, y: 9, width: tw, height: 28)
+                fx.addSubview(bodyLbl)
+            }
+
+            let tap = NSClickGestureRecognizer(target: self, action: #selector(self.bannerClicked))
+            fx.addGestureRecognizer(tap)
+
+            panel.contentView = fx
+            panel.orderFrontRegardless()
+            self.bannerPanel = panel
+            NSSound(named: "Pop")?.play()
+
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.24
+                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().alphaValue = 1
+                panel.animator().setFrame(endRect, display: true)
+            }
+
+            self.bannerTimer = Timer.scheduledTimer(withTimeInterval: 4.8, repeats: false) { [weak self] _ in
+                self?.dismissBanner(animated: true)
+            }
+        }
     }
 
     func notifyChanges() {
@@ -912,6 +1013,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
 
     // MARK: menu
     @objc func click() {
+        dismissBanner(animated: false)
         doneGlowUntil = 0
         lastIconStaticKey = ""
         drawIcon()

@@ -1,95 +1,75 @@
 # 🛰 Space Office
 
-> **Your AI coding agents, living in a tiny luminous space-station office on your Mac menu bar.**
-> 내 AI 에이전트들이 맥 메뉴 막대 속 작은 우주 정거장 사무실에서 일하고, 운동하고, 온천욕하며 지내는 앱.
+> **AI 4개 켜놓고 창마다 확인하느라 지쳤다면 — 맥 메뉴 막대 ☀ 한 번 눌러 3D 우주 정거장으로 들어가세요.**
+> Click ☀ on your Mac menu bar to zoom straight into your AI agents' Stylized 3D space station (Claude · Antigravity · Gemini · GPT).
 
-**🌐 Live Demo & Landing Page:** https://sunnyim228.github.io/space-office/ · **🎬 Intro Video:** [docs/intro.mp4](docs/intro.mp4)
+**🌐 Interactive Landing Page (MacBook 3D 데모):** https://sunnyim228.github.io/space-office/
 
 <p align="center">
-  <img src="docs/preview.gif" width="380" alt="Space Office — Live Cosmic Station" />
+  <img src="docs/preview.gif" width="460" alt="MacBook Menu Bar Click -> Zoom into 3D Space Office" />
   &nbsp;&nbsp;
-  <img src="docs/preview_style.gif" width="215" alt="Space Office — Zoom & Style Wardrobe" />
+  <img src="docs/preview_style.gif" width="195" alt="Space Office — 3D Zoom & Style Wardrobe" />
 </p>
 
 <p align="center">
-  <sub>▲ 왼쪽: 실시간 우주 정거장 (업무 · 온천 반신욕 · 러닝머신 · 덤벨 · 자동 밤낮/오로라) &nbsp;|&nbsp; 오른쪽: 행성 클릭 줌인 · 5시간/주간 사용량 · 🎨 스타일 옷장</sub>
+  <sub>▲ 왼쪽: 맥북 작업 중 메뉴바 ☀ 클릭 → 4대 AI 사용량 &amp; Stylized 3D 우주 정거장 줌인 &nbsp;|&nbsp; 오른쪽: 행성 클릭 3D 줌인 · 3D 스타일 옷장</sub>
 </p>
 
 ---
 
-## ✨ Why Space Office?
+## 🤔 왜 Space Office를 써야 할까요? (4가지 이유)
 
-| Feature | Description |
+| 이런 불편함이 있었다면 | Space Office가 바로 해결합니다 |
 |---|---|
-| 🪙 **Zero AI Tokens** | 앱은 AI API를 한 번도 호출하지 않습니다. 로컬 훅 신호와 로컬 로그만 읽습니다. |
-| 🤖 **4-Agent Multi-Connect** | **Claude Code · Antigravity · Gemini (App & CLI) · Codex / GPT** 원클릭 연결 & 데스크톱 앱 자동 감지 |
-| 🌌 **Automatic Cosmos** | 맥 시계에 맞춰 **일출 · 낮 · 노을 · 밤**과 **맑음 · 오로라 · 유성우 · 별가루**가 자동 순환 |
-| 🛋 **Stylized 3D Station** | Three.js 기반 파스텔 클레이 3D · 마우스 드래그 회전 · 책상 타이핑, 러닝머신 질주, 3D 덤벨, 빈백 휴식, 오리 우주 온천 반신욕 |
-| 🎨 **3D Luminous Planets & Wardrobe** | 부드럽게 빛나는 3D 행성 + **옷 6종 · 모자 8종 · 안경 4종 · 소품 4종** 실시간 3D 자유 코디 (`🎨 스타일`) |
-| 💬 **4-Agent Usage & One-Click Jump** | Claude · Antigravity · Gemini · GPT(Codex) 4대 사용량 바 · 클릭 3D 줌인 & **`💬 대화`**로 실제 AI 앱 바로 열기 |
+| 😫 **승인 창 뜬 줄도 모르고 20분 날렸다** | 권한 승인 대기 시 빨간 `✋` 배지 + **메뉴바 ☀ 아이콘 바로 아래**로 유리 알림 팝업! 완료 시 태양이 15초간 밝게 반짝입니다. |
+| 📉 **어느 AI 한도가 얼마나 남았는지 모른다** | **Claude · Antigravity · Gemini · GPT(Codex)** 4대 AI의 **5시간 · 주간 잔여 에너지**를 상단 바 하나에서 실시간 확인합니다. |
+| 💸 **모니터링 앱이 토큰을 먹거나 외부 전송할까 걱정된다** | **AI API 호출 0번 · 토큰 0원 · 100% 내 맥 로컬 전용.** 로컬 훅(0.03초)과 로컬 세션 로그만 읽습니다. |
+| 😴 **터미널 로그만 기다리며 보는 게 지루하다** | **Stylized 3D 우주 정거장**(드래그 회전 지원)에서 일할 땐 코딩, 쉴 땐 3D 우주 온천·러닝머신·덤벨·에스프레소 바! 무료 **3D 옷장(`🎨 스타일`)** 포함. |
 
 ---
 
-## 🧭 How It Works (Zero Tokens, 100% Local)
+## 🧭 동작 방식 (토큰 0원 · 100% 로컬)
 
 ```mermaid
 flowchart LR
-  subgraph AI["🤖 Your Local AI Tools"]
+  subgraph AI["🤖 내 맥의 AI 도구들"]
     C["☀ Claude Code / Desktop"]
     A["🌍 Antigravity"]
     G["🔱 Gemini App / CLI"]
     X["🔴 Codex / GPT"]
   end
 
-  subgraph LOCAL["🔒 Local Signals on Mac (0 API Calls)"]
-    H["~/.space-office/agents/*.json<br/>(Hook Events & Desktop App Presence)"]
-    L["Local Session Logs<br/>(5h & 7d Token Usage Estimate)"]
+  subgraph LOCAL["🔒 로컬 신호만 읽기 (외부 전송 0 · 토큰 0)"]
+    H["~/.space-office/agents/*.json<br/>(로컬 훅 이벤트 &amp; 데스크톱 앱 실행 감지)"]
+    L["로컬 세션 로그<br/>(Claude · AGY · Gemini · Codex 사용량)"]
   end
 
-  subgraph APP["🛰 Space Office (macOS Menu Bar)"]
-    MB["☀ Sun Captain Icon<br/>(15s Supernova Glow on Done · Red ✋ on Approval)"]
-    ST["🌌 Isometric Cosmic Station<br/>(Luminous Planets · Furniture · 🎨 Wardrobe)"]
+  subgraph APP["🛰 Space Office (macOS 메뉴바)"]
+    MB["☀ 메뉴바 아이콘 + 바로 아래 유리 알림<br/>(완료 15초 반짝임 · 승인 빨간 ✋)"]
+    ST["🌌 Stylized 3D 우주 정거장 (Three.js)<br/>(드래그 회전 · 3D 가구 인터랙션 · 3D 옷장)"]
   end
 
-  C & A & G & X --> H
-  C & A --> L
+  C & A & G & X --> H & L
   H & L --> APP
   APP --> MB & ST
 ```
 
 ---
 
-## 🪐 Planet States & Activities
+## 🪐 행성 상태 & 3D 정거장 활동
 
-| State | Trigger | What happens in Space Office |
+| 상태 | 언제 바뀌나요? | 3D 우주 정거장 모습 |
 |---|---|---|
-| 🚪 **Off / 퇴근** | 세션 종료 / 앱 닫힘 | 에어락 자동문으로 퇴근, 책상에 `퇴근` 팻말, 노트북 닫힘 |
-| ☕ **Idle / 휴식·취미** | 세션 열림, 대기 중 | 정거장 자율 산책 — ☕ 에스프레소, 📚 책장 독서, 🛋 빈백 휴식, 🏃 러닝머신, 💪 덤벨, 🍜 라면, ♨ 오리 온천 반신욕 |
-| ⌨ **Working / 일하는 중** | 프롬프트 실행 중 | 책상 모니터 앞에서 타이핑(화면 빛 반사 + `{ }` 코드 스파크) · **5시간 사용량에 비례해 몸 크기 성장** |
-| ✋ **Needs Input / 확인 필요** | 권한 승인 / 입력 대기 | 빨간 `✋` 경고 파동 + 메뉴바 빨간 알림 배지 깜빡임 |
-| ✦ **Done / 완료** | 작업 완료 | 컨페티 축하 + **메뉴바 태양이 15초간 밝게 반짝임** (클릭 시 즉시 해제) |
-| 🔋 **Recovering / 회복 중** | 5시간 사용량 ≥ 90% | 리셋까지 휴게실·온천·수면 캡슐·운동실 회복 (게이지 = 리셋까지 남은 시간) |
-
-> 📖 처음 보는 회복 행동은 **회복 도감 (6종)** 에 자동 수집됩니다: 🍽 밥 · 🔌 에너지 충전 · 💤 수면 캡슐 · 🏋 운동 · 💆 마사지 의자 · ♨ 우주 온천(희귀).
+| 🚪 **퇴근** | 세션 종료 / 앱 닫힘 | 3D 에어락 자동문이 열리며 퇴근, 노트북 닫힘 |
+| ☕ **휴식·취미** | 세션 열림, 대기 중 | ♨ 3D 우주 온천(오리 + 머리 수건) · 🏃 3D 러닝머신 질주 · 💪 3D 덤벨 · 🛋 별 빈백 · 📚 책장 독서 · ☕ 에스프레소 |
+| ⌨ **일하는 중** | 프롬프트 실행 중 | 회전의자에 앉아 빛나는 3D 모니터 앞에서 타이핑 · **사용량에 따라 행성 크기 성장** |
+| ✋ **확인 필요** | 권한 승인 / 입력 대기 | 빨간 `✋` 경고 링 + 메뉴바 ☀ 바로 아래 알림 팝업 |
+| ✦ **완료** | 작업 완료 | 메뉴바 ☀ 15초간 반짝임 + 바로 아래 완료 알림 (클릭 시 즉시 열기) |
+| 🔋 **회복 중** | 5시간 사용량 ≥ 90% | 리셋까지 랜덤 회복 6종 (📖 회복 도감 자동 수집) |
 
 ---
 
-## 🗺 Station Zone Map
-
-```text
-┌────────────────────────────────────────────────────────┐
-│  🔭 Portholes · 🚀 Space Poster · 🏆 Shelf · ⏰ Clock   │
-│  📚 Bookshelf      [ ⌨ Work Zone: 3~4 Desks + 🗺 Board ] │
-│  🛋 Star Beanbag                         🚪 Airlock     │
-│  💤 Sleep Pod   💆 Massage   ⚡ Charger   💧 Cooler     │
-│  ☕ Espresso    🍜 Table                               │
-│  🧊 Fridge      ♨ Hot Spring   🧘 Yoga+Dumbbells  🏃 Gym │
-└────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🚀 Install (macOS 13+)
+## 🚀 1분 설치 (macOS 13+)
 
 ```bash
 git clone https://github.com/sunnyim228/space-office
@@ -97,27 +77,17 @@ cd space-office/app && ./build.sh --run
 ```
 
 1. 메뉴 막대에 뜬 **☀ 태양이 아이콘**을 **우클릭**하세요.
-2. **Claude Code · Antigravity · Gemini · Codex / GPT**를 클릭해 원클릭 연결하세요. *(Gemini.app / ChatGPT.app / Claude.app 데스크톱 앱은 실행만 해도 자동 출근합니다!)*
-3. 행성을 클릭하면 **줌인 + 5시간/주간 잔여량 + `🎨 스타일` 옷장 + `💬 대화` 바로가기**를 쓸 수 있습니다.
+2. **Claude Code · Antigravity · Gemini · Codex / GPT**를 클릭해 원클릭 연결하세요. *(Gemini.app / ChatGPT.app / Claude.app은 실행만 해도 자동 출근!)*
+3. ☀ 아이콘을 클릭하면 **3D 우주 정거장**이 열립니다 — **마우스 드래그로 3D 회전**, **행성 클릭으로 줌인 & `🎨 스타일` 3D 코디 & `💬 대화` 바로가기**!
 
-> Requires Xcode Command Line Tools (`xcode-select --install`). 앱은 로컬 ad-hoc 서명되며, 처음 실행 시 macOS 보안 경고가 뜨면 앱 우클릭 → 열기를 눌러주세요.
-
----
-
-## 🔌 How Each Agent Connects
-
-- **Claude Code / Desktop**: `~/.claude/settings.json`에 훅(`SessionStart`, `UserPromptSubmit`, `PermissionRequest`, `Notification`, `PostToolUse`, `Stop`, `SessionEnd`)과 `statusLine`을 안전하게 백업 후 추가합니다. Claude Desktop처럼 CLI statusLine이 없는 환경에서도 `~/.claude/projects/*/*.jsonl`을 백그라운드 고속 스캔해 **5시간 & 주간(7일)** 잔여량을 표시합니다 (우클릭 → `📊 Claude 플랜 기준`에서 Pro / Max 5x / Max 20x 선택).
-- **Antigravity**: `~/.gemini/config/hooks.json`에 공식 라이프사이클 훅(`SessionStart`, `PreInvocation`, `PostToolUse`, `Stop`)을 연결하고 로컬 트랜스크립트 로그에서 5시간 토큰 활동량을 집계합니다.
-- **Gemini (App & CLI)**: `Gemini.app` 실행 시 자동 감지 + `~/.gemini/settings.json`에 CLI 훅 연결 (`hook.sh`는 Gemini JSON 훅 규격에 맞춰 `{}` 반환).
-- **Codex / GPT**: `Codex.app` / `ChatGPT.app` 자동 감지 + `~/.codex/hooks.json` 및 `~/.codex/config.toml` (`[features] hooks = true`) 연결.
-- 모든 상태 파일은 `~/.space-office/`에 저장됩니다 (`SPACE_OFFICE_HOME` 환경변수로 변경 가능).
+> Requires Xcode Command Line Tools (`xcode-select --install`). 앱은 로컬 ad-hoc 서명되며, 처음 실행 시 macOS 경고가 뜨면 앱 우클릭 → 열기를 눌러주세요.
 
 ---
 
 ## 📂 Repo Structure
 
-- [`app/`](app/) — macOS 메뉴바 앱 ([`SpaceOffice.swift`](app/SpaceOffice.swift), [`office.html`](app/office.html), [`hook.sh`](app/hook.sh), [`AppIcon.png`](app/AppIcon.png), [`build.sh`](app/build.sh))
-- [`docs/`](docs/) — GitHub Pages 랜딩 페이지 ([`index.html`](docs/index.html)), 웹 라이브 데모 ([`demo/office.html`](docs/demo/office.html)), 프리뷰 GIF ([`preview.gif`](docs/preview.gif), [`preview_style.gif`](docs/preview_style.gif)), 인트로 영상 ([`intro.mp4`](docs/intro.mp4)), PRD
+- [`app/`](app/) — macOS 메뉴바 앱 ([`SpaceOffice.swift`](app/SpaceOffice.swift), [`office.html`](app/office.html), [`three.min.js`](app/three.min.js), [`hook.sh`](app/hook.sh), [`AppIcon.png`](app/AppIcon.png), [`build.sh`](app/build.sh))
+- [`docs/`](docs/) — GitHub Pages 랜딩 페이지 ([`index.html`](docs/index.html)), 라이브 3D 웹 데모 ([`demo/office.html`](docs/demo/office.html)), 프리뷰 GIF ([`preview.gif`](docs/preview.gif), [`preview_style.gif`](docs/preview_style.gif))
 - [`prototype/`](prototype/) — 초기 디자인 프로토타입
 
 ## License
