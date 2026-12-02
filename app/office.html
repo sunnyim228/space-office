@@ -16,10 +16,12 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .hd .sep{width:1px;height:15px;background:#EAE2FB;flex-shrink:0}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 
-/* Stylized 3D Stage */
-.stage{position:relative;width:400px;height:282px;overflow:hidden;background:#121030;cursor:grab}
-.stage.drag{cursor:grabbing}
+/* Stylized 3D Stage + Sparkling Starlight Cursor */
+.stage{position:relative;width:400px;height:282px;overflow:hidden;background:#121030;cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 L14.4 9.2 L23 12 L14.4 14.8 L12 23 L9.6 14.8 L1 12 L9.6 9.2 Z' fill='%23FFF5B8' stroke='%237A5CD6' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") 11 11, grab}
+.stage.drag{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E%3Cpath d='M12 1 L14.4 9.2 L23 12 L14.4 14.8 L12 23 L9.6 14.8 L1 12 L9.6 9.2 Z' fill='%23FFD859' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 11 11, grabbing}
 .stage canvas{display:block;width:400px;height:282px}
+.sparkle{position:absolute;pointer-events:none;z-index:20;font-size:10px;line-height:1;animation:spFade .52s ease-out forwards;text-shadow:0 0 6px currentColor}
+@keyframes spFade{0%{opacity:.95;transform:translate(-50%,-50%) scale(1.1) rotate(0deg)}100%{opacity:0;transform:translate(-50%,-95%) scale(.25) rotate(65deg)}}
 .overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .flbl{position:absolute;transform:translate(-50%,-50%);padding:1.5px 6.5px;border-radius:99px;background:#FFFFFFe6;font-size:9.5px;font-weight:800;color:#4B3B94;box-shadow:0 2px 6px #18103824;white-space:nowrap;transition:background .15s,color .15s}
 .flbl.sel{background:#7A5CD6;color:#fff}
@@ -108,10 +110,9 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
     <div class="orbitHint" id="orbitHint">드래그 회전 · 클릭 줌</div>
   </div>
   <div class="panel" id="panel"></div>
-  <div class="ft"><div class="tabs" id="tabs"><span>출근 대기 중</span></div><b class="dexbtn" id="dexn">📖 0/6</b></div>
+  <div class="ft"><div class="tabs" id="tabs"><span>출근 대기 중</span></div></div>
   <div class="toast" id="toast"><b id="tt"></b><span id="tb"></span></div>
   <div class="empty" id="empty"></div>
-  <div class="dexPop" id="dexPop"></div>
 </div>
 <script src="three.min.js"></script>
 <script>
@@ -279,8 +280,8 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.14;
 stageEl.insertBefore(renderer.domElement,overlayEl);
 
-const camera=new THREE.PerspectiveCamera(27,W/H,0.1,100);
-const ORB={yaw:Math.PI*0.25, pitch:0.59, dist:13.2, tx:0.05, ty:0.58, tz:0.15};
+const camera=new THREE.PerspectiveCamera(28,W/H,0.1,100);
+const ORB={yaw:Math.PI*0.25, pitch:0.54, dist:14.0, tx:0.04, ty:0.72, tz:0.12};
 const CUR={yaw:ORB.yaw, pitch:ORB.pitch, dist:ORB.dist, tx:ORB.tx, ty:ORB.ty, tz:ORB.tz};
 
 // Soft Pastel Lighting Rig (dynamically tinted by sunrise/day/sunset/night!)
@@ -375,23 +376,23 @@ const starMat=new THREE.PointsMaterial({size:0.22,vertexColors:true,transparent:
 const starField=new THREE.Points(starGeo,starMat);
 cosmosGrp.add(starField);
 
-// Distant stylized 3D ringed planet floating in upper-left cosmos
+// Distant stylized 3D ringed planet floating in upper-left cosmos (clearly visible + gorgeous when tilting up!)
 const distPlanet=new THREE.Group();
-distPlanet.position.set(-6.2,4.4,-5.8);
-distPlanet.add(mkSph(0.82,clay(0xE89AC2,0.4,0.05,0x662858,0.35),0,0,0,false,false));
-const dRing=new THREE.Mesh(new THREE.TorusGeometry(1.38,0.11,10,36),clay(0xFFE4B5,0.4,0.05,0xFFD08A,0.3));
+distPlanet.position.set(-4.8,3.6,-5.2);
+distPlanet.add(mkSph(0.88,clay(0xE89AC2,0.4,0.05,0x662858,0.42),0,0,0,false,false));
+const dRing=new THREE.Mesh(new THREE.TorusGeometry(1.48,0.12,10,36),clay(0xFFE4B5,0.4,0.05,0xFFD08A,0.38));
 dRing.rotation.set(1.28,0.28,0.2);distPlanet.add(dRing);
 cosmosGrp.add(distPlanet);
 
-// Distant 3D Sun / Moon orb (upper-right)
-const skyOrb=mkSph(0.52,clay(0xFFE8A3,0.3,0,0xFFE8A3,0.9),5.8,4.6,-6.2,false,false);
+// Distant 3D Sun / Moon orb (upper-right sky)
+const skyOrb=mkSph(0.56,clay(0xFFE8A3,0.3,0,0xFFE8A3,0.95),4.6,3.8,-5.4,false,false);
 cosmosGrp.add(skyOrb);
 
-// Translucent 3D Aurora Ribbon (visible when weather==='aurora')
+// Translucent 3D Aurora Ribbon (visible when weather==='aurora' or looking up into the sky!)
 const auroraGeo=new THREE.PlaneGeometry(16,2.8,24,2);
-const auroraMat=new THREE.MeshBasicMaterial({color:0x62F5C8,transparent:true,opacity:0.18,side:THREE.DoubleSide,depthWrite:false});
+const auroraMat=new THREE.MeshBasicMaterial({color:0x62F5C8,transparent:true,opacity:0.22,side:THREE.DoubleSide,depthWrite:false});
 const auroraMesh=new THREE.Mesh(auroraGeo,auroraMat);
-auroraMesh.position.set(-1.5,4.2,-7.2);auroraMesh.rotation.y=0.35;
+auroraMesh.position.set(-0.8,3.6,-6.0);auroraMesh.rotation.y=0.35;
 cosmosGrp.add(auroraMesh);
 
 // Shooting star mesh
@@ -1087,7 +1088,7 @@ function syncRigStyle(rig,a){
 }
 
 // ==================== 6. UI, Panel, Header (All 4 Tools!) & Wardrobe ====================
-function pick(i){const tot=RC.reduce((a,b)=>a+b.w,0);let r=Math.random()*tot,act=RC[0];for(const x of RC){if((r-=x.w)<0){act=x;break}}ST[i].act=act;if(!GOT.has(act.k)){GOT.add(act.k);try{localStorage.setItem('so-dex',JSON.stringify([...GOT]))}catch(e){}toast(T('🎉 새 회복법 발견!','🎉 New recovery unlocked!'),act.e+' '+T(act.n,act.en)+' ('+GOT.size+'/'+RC.length+')')}}
+function pick(i){const tot=RC.reduce((a,b)=>a+b.w,0);let r=Math.random()*tot,act=RC[0];for(const x of RC){if((r-=x.w)<0){act=x;break}}ST[i].act=act}
 function toast(a,b){document.getElementById('tt').textContent=a;document.getElementById('tb').textContent=b;const t=document.getElementById('toast');t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
 function fmtReset(sec){sec=Math.max(0,Math.floor(sec));const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);if(d>0)return T(`${d}일 ${h}시간`,`${d}d ${h}h`);if(h>0)return T(`${h}시간 ${m}분`,`${h}h ${m}m`);return T(`${m}분`,`${m}m`)}
 function fmtMin(sec){sec=Math.max(0,Math.floor(sec));if(sec<60)return T(sec+'초',sec+'s');if(sec<3600)return T(Math.floor(sec/60)+'분',Math.floor(sec/60)+'m');return T(Math.floor(sec/3600)+'시간 '+Math.floor(sec%3600/60)+'분',Math.floor(sec/3600)+'h '+Math.floor(sec%3600/60)+'m')}
@@ -1324,7 +1325,6 @@ function renderTabs(){
 function ui(){
   applyStaticLang();
   renderHeader();renderTabs();renderPanel();
-  document.getElementById('dexn').textContent='📖 '+GOT.size+'/'+RC.length;
   const emp=document.getElementById('empty');
   if(!AG.length){
     const c=DATA.connected||{};
@@ -1341,13 +1341,6 @@ function ui(){
     emp.innerHTML=html;emp.style.display='block';
   }else emp.style.display='none';
 }
-
-document.getElementById('dexn').addEventListener('click',()=>{
-  const dp=document.getElementById('dexPop');
-  if(dp.classList.contains('on')){dp.classList.remove('on');return}
-  dp.innerHTML=`<div style="font-weight:700;color:#2A2550">📖 ${T('회복 도감','Recovery Dex')} (${GOT.size}/${RC.length})</div><div class="dg">`+RC.map(r=>GOT.has(r.k)?`<div class="di">${r.e} ${T(r.n,r.en)}</div>`:`<div class="di lock">🔒 ???</div>`).join('')+'</div>';
-  dp.classList.add('on');
-});
 
 // ==================== 7. State Sync from Swift ====================
 window.spaceUpdate=function(d){
@@ -1400,9 +1393,25 @@ window.spaceUpdate=function(d){
 };
 window.addEventListener('message',e=>{if(e.data&&e.data.spaceUpdate)window.spaceUpdate(e.data.spaceUpdate)});
 
-// ==================== 8. Drag Orbit + Raycast Click ====================
-let dragging=false, moved=false, downX=0, downY=0;
+// ==================== 8. Drag Orbit (Look Up into Cosmic Sky!) + Starlight Trail + Click ====================
+let dragging=false, moved=false, downX=0, downY=0, lastSpark=0;
 const raycaster=new THREE.Raycaster(), mouseNDC=new THREE.Vector2();
+const sparkCols=['#FFE885','#8FE8FF','#FFB3D9','#FFFFFF'];
+stageEl.addEventListener('pointermove',e=>{
+  const now=performance.now();
+  if(now-lastSpark>55){
+    lastSpark=now;
+    const r=stageEl.getBoundingClientRect();
+    const sp=document.createElement('span');
+    sp.className='sparkle';
+    sp.textContent=Math.random()<.5?'✦':'✧';
+    sp.style.left=(e.clientX-r.left+(Math.random()*6-3))+'px';
+    sp.style.top=(e.clientY-r.top+(Math.random()*6-3))+'px';
+    sp.style.color=sparkCols[Math.floor(Math.random()*sparkCols.length)];
+    stageEl.appendChild(sp);
+    setTimeout(()=>sp.remove(),530);
+  }
+});
 stageEl.addEventListener('pointerdown',e=>{
   if(e.target.closest('button'))return;
   dragging=true;moved=false;downX=e.clientX;downY=e.clientY;
@@ -1414,14 +1423,14 @@ window.addEventListener('pointermove',e=>{
   const dx=e.clientX-downX, dy=e.clientY-downY;
   if(Math.abs(dx)>3||Math.abs(dy)>3)moved=true;
   downX=e.clientX;downY=e.clientY;
-  ORB.yaw=Math.max(0.18,Math.min(1.42,ORB.yaw-dx*0.008));
-  ORB.pitch=Math.max(0.32,Math.min(0.95,ORB.pitch+dy*0.006));
+  // Wide orbit + low pitch unlocked so dragging lets you gaze straight up into the cosmic sky & aurora!
+  ORB.yaw=Math.max(-0.35,Math.min(1.95,ORB.yaw-dx*0.008));
+  ORB.pitch=Math.max(0.05,Math.min(0.98,ORB.pitch+dy*0.006));
 });
 window.addEventListener('pointerup',e=>{
   if(!dragging)return;
   dragging=false;stageEl.classList.remove('drag');
   if(!moved){
-    document.getElementById('dexPop').classList.remove('on');
     const r=renderer.domElement.getBoundingClientRect();
     mouseNDC.x=((e.clientX-r.left)/r.width)*2-1;
     mouseNDC.y=-((e.clientY-r.top)/r.height)*2+1;
@@ -1478,10 +1487,10 @@ function draw(now){
   }
   starField.rotation.y=t*0.025;
   distPlanet.rotation.y=t*0.18;
-  auroraMesh.visible=(sky.weather==='aurora');
+  auroraMesh.visible=(sky.weather==='aurora'||CUR.pitch<0.28);
   if(auroraMesh.visible){
-    auroraMat.opacity=0.14+0.08*Math.sin(t*1.2);
-    auroraMesh.position.y=4.1+Math.sin(t*0.8)*0.25;
+    auroraMat.opacity=0.18+0.10*Math.sin(t*1.2);
+    auroraMesh.position.y=3.6+Math.sin(t*0.8)*0.25;
   }
   const metCyc=t%(sky.weather==='meteor'?2.6:7.5);
   meteorMesh.visible=(sky.phase!=='day'||sky.weather==='meteor')&&metCyc<0.65;
