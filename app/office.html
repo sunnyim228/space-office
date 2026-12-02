@@ -30,6 +30,16 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .fbub:after{content:"";position:absolute;left:50%;bottom:-4.5px;width:6px;height:6px;background:#fff;border-right:1.2px solid inherit;border-bottom:1.2px solid inherit;transform:translateX(-50%) rotate(45deg)}
 .shipBanner{position:absolute;transform:translate(8px,-50%);padding:3.5px 9px;border-radius:99px;background:linear-gradient(95deg,#251E54ee,#4A3299ee);border:1.2px solid #FFE885cc;color:#FFF8D6;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px #18103855;pointer-events:auto;cursor:pointer;backdrop-filter:blur(6px)}
 .shipBanner:hover{background:linear-gradient(95deg,#342874,#5F41C2);border-color:#FFF}
+.whalePill{position:absolute;transform:translate(-50%,0);padding:3.5px 9px;border-radius:99px;background:linear-gradient(95deg,#182854eb,#2E5490eb);border:1.2px solid #8FE8FFcc;color:#EAF8FF;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px #0E1B3D66;pointer-events:auto;cursor:pointer;backdrop-filter:blur(6px);animation:pulse 1.8s infinite}
+.whalePill:hover{border-color:#FFE885;color:#FFF8D6}
+.fortuneModal{position:absolute;left:16px;right:16px;top:40px;background:linear-gradient(155deg,#1E1848f5,#2E2366f5);border:1.5px solid #FFE885aa;border-radius:16px;padding:15px 16px 13px;color:#FFF9EB;box-shadow:0 18px 46px #08041Ac8;z-index:25;display:none;text-align:center;backdrop-filter:blur(10px)}
+.fortuneModal.on{display:block;animation:fPop .28s ease-out}
+@keyframes fPop{0%{opacity:0;transform:translateY(8px) scale(.96)}100%{opacity:1;transform:none}}
+.fortuneModal .fk{font-size:10px;font-weight:800;letter-spacing:.08em;color:#FFE47D;margin-bottom:7px}
+.fortuneModal .fq{font-size:13px;font-weight:700;line-height:1.58;word-break:keep-all;color:#FFFFFF}
+.fortuneModal .fa{margin-top:8px;font-size:10.5px;color:#C8C2EB;font-weight:600}
+.fortuneModal button{margin-top:11px;border:1px solid #FFE88588;background:#FFFFFF18;color:#FFF7D6;border-radius:99px;padding:4px 14px;font-size:10.5px;font-weight:700;cursor:pointer}
+.fortuneModal button:hover{background:#FFFFFF2e}
 .zoomBadge{position:absolute;top:9px;left:10px;display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:#ffffffee;border:1px solid #E5DCFA;color:#5A43B0;font-size:10.5px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px #2A255024;z-index:6}
 .zoomBadge.on{display:inline-flex}
 .zoomBadge:hover{background:#fff}
@@ -133,6 +143,7 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
     <button class="zoomBadge" id="zoomBadge" onclick="clearSelect()">🔍 전체 보기</button>
     <div class="orbitHint" id="orbitHint">드래그 회전 · 클릭 줌</div>
     <button class="focusPill" id="focusPill" onclick="toggleTodos()"></button>
+    <div class="fortuneModal" id="fortuneModal"></div>
   </div>
   <div class="panel" id="panel"></div>
   <div class="todoBox" id="todoBox"></div>
@@ -402,19 +413,15 @@ const starMat=new THREE.PointsMaterial({size:0.22,vertexColors:true,transparent:
 const starField=new THREE.Points(starGeo,starMat);
 cosmosGrp.add(starField);
 
-// Distant stylized 3D ringed planet floating in upper-left cosmos (click it to summon the Cosmic Whale!)
+// Distant stylized 3D ringed planet & sun/moon orb in upper cosmos
 const distPlanet=new THREE.Group();
 distPlanet.position.set(-4.8,3.6,-5.2);
-const dpCore=mkSph(0.88,clay(0xE89AC2,0.4,0.05,0x662858,0.42),0,0,0,false,false);
-dpCore.userData.easter='whale';
-distPlanet.add(dpCore);
+distPlanet.add(mkSph(0.88,clay(0xE89AC2,0.4,0.05,0x662858,0.42),0,0,0,false,false));
 const dRing=new THREE.Mesh(new THREE.TorusGeometry(1.48,0.12,10,36),clay(0xFFE4B5,0.4,0.05,0xFFD08A,0.38));
-dRing.rotation.set(1.28,0.28,0.2);dRing.userData.easter='whale';distPlanet.add(dRing);
+dRing.rotation.set(1.28,0.28,0.2);distPlanet.add(dRing);
 cosmosGrp.add(distPlanet);
 
-// Distant 3D Sun / Moon orb (upper-right sky — also clickable for a shooting star wish!)
 const skyOrb=mkSph(0.56,clay(0xFFE8A3,0.3,0,0xFFE8A3,0.95),4.6,3.8,-5.4,false,false);
-skyOrb.userData.easter='wish';
 cosmosGrp.add(skyOrb);
 
 // Translucent 3D Aurora Ribbon (visible when weather==='aurora' or looking up into the sky!)
@@ -435,30 +442,76 @@ function makeGlowTex(hexStr){
   const tx=new THREE.CanvasTexture(c);glowTexCache[hexStr]=tx;return tx;
 }
 
-// 🐋 Secret Healing Easter Egg: Luminous 3D Cosmic Whale swimming across deep space!
+// 🐋 Literary Fortune Cookie Easter Egg: Luminous 3D Cosmic Whale carrying a golden Fortune Scroll!
+const FORTUNES=[
+  {ko:'중요한 건 눈에 보이지 않아. 마음으로 보아야 잘 보인단다.',ak:'생텍쥐페리, 『어린 왕자』',en:'What is essential is invisible to the eye.',ae:'Antoine de Saint-Exupéry, The Little Prince'},
+  {ko:'우리는 답을 찾을 것이다. 늘 그랬듯이.',ak:'영화 『인터스텔라』',en:'We will find a way. We always have.',ae:'Interstellar'},
+  {ko:'별을 보려면 어둠이 필요하다.',ak:'랄프 왈도 에머슨',en:'When it is dark enough, you can see the stars.',ae:'Ralph Waldo Emerson'},
+  {ko:'세상을 보는 것이 아니라, 세상을 느끼는 것이다.',ak:'영화 『월터의 상상은 현실이 된다』',en:'To see the world, to feel it — that is the purpose of life.',ae:'The Secret Life of Walter Mitty'},
+  {ko:'어디로 가야 할지 모를 땐, 어떤 길이든 너를 그곳으로 데려다 줄 거야.',ak:'루이스 캐럴, 『이상한 나라의 앨리스』',en:'If you don’t know where you’re going, any road will get you there.',ae:'Lewis Carroll, Alice in Wonderland'},
+  {ko:'우리 모두는 시궁창에 빠져 있지만, 누군가는 그곳에서 별을 바라본다.',ak:'오스카 와일드',en:'We are all in the gutter, but some of us are looking at the stars.',ae:'Oscar Wilde'},
+  {ko:'멈춰 서서 숨을 고르는 것도, 앞으로 나아가는 일의 일부다.',ak:'헤르만 헤세',en:'Pausing to catch your breath is also part of moving forward.',ae:'Hermann Hesse'},
+  {ko:'인생은 속도가 아니라 방향이다.',ak:'요한 볼프강 폰 괴테',en:'There is more to life than simply increasing its speed.',ae:'Johann Wolfgang von Goethe'},
+  {ko:'빛은 언제나 모든 것의 갈라진 틈 사이로 들어온다.',ak:'레너드 코언',en:'There is a crack in everything — that’s how the light gets in.',ae:'Leonard Cohen'},
+  {ko:'우리는 모두 별의 먼지로 이루어져 있다. 우주가 스스로를 알아가는 방식이다.',ak:'칼 세이건, 『코스모스』',en:'We are a way for the cosmos to know itself.',ae:'Carl Sagan, Cosmos'},
+  {ko:'완벽을 기다리면 영원히 시작할 수 없다. 지금의 서툼이 결국 작품이 된다.',ak:'레오나르도 다 빈치',en:'Art is never finished, only abandoned. Start before you feel ready.',ae:'Leonardo da Vinci'},
+  {ko:'내일은 또 내일의 태양이 뜬다.',ak:'영화 『바람과 함께 사라지다』',en:'After all, tomorrow is another day.',ae:'Gone with the Wind'},
+  {ko:'행복은 도착해야 할 목적지가 아니라, 여행하는 방식이다.',ak:'마거릿 리 런벡',en:'Happiness is not a station you arrive at, but a manner of traveling.',ae:'Margaret Lee Runbeck'},
+  {ko:'어둠 속에서 길을 잃었을 땐, 고개를 들어 빛을 찾아라.',ak:'영화 『코코』',en:'When life gets dark, look up and remember your light.',ae:'Coco'},
+  {ko:'생각하는 대로 살지 않으면, 결국 사는 대로 생각하게 된다.',ak:'폴 부르제',en:'One must live the way one thinks, or end up thinking the way one lives.',ae:'Paul Bourget'},
+  {ko:'어제보다 딱 한 걸음만 더 나아갔다면, 오늘은 충분히 멋진 날이다.',ak:'무라카미 하루키',en:'If you took even one step further than yesterday, today was a good day.',ae:'Haruki Murakami'},
+  {ko:'가장 어두운 밤도 결국 끝나고, 태양은 다시 떠오른다.',ak:'빅토르 위고, 『레 미제라블』',en:'Even the darkest night will end and the sun will rise.',ae:'Victor Hugo, Les Misérables'},
+  {ko:'지금 당신이 망설이며 적은 한 줄이, 내일의 가장 단단한 문장이 된다.',ak:'『우주 정거장 항해 일지』',en:'The quiet line you write today becomes tomorrow’s strongest chapter.',ae:'Space Station Logbook'}
+];
+
 const whaleGrp=new THREE.Group();
-const wMat=new THREE.MeshStandardMaterial({color:0x7CE0FF,roughness:0.25,metalness:0.1,emissive:0x6888FF,emissiveIntensity:0.55,transparent:true,opacity:0.9});
+const wMat=new THREE.MeshStandardMaterial({color:0x7CE0FF,roughness:0.25,metalness:0.1,emissive:0x6888FF,emissiveIntensity:0.58,transparent:true,opacity:0.92});
 const wBelly=clay(0xE8F8FF,0.3,0,0xA8ECFF,0.5);
 const wBody=mkSph(0.46,wMat,0,0,0,false,false);wBody.scale.set(2.15,0.82,0.88);whaleGrp.add(wBody);
 const wLow=mkSph(0.36,wBelly,0.18,-0.16,0,false,false);wLow.scale.set(1.75,0.45,0.72);whaleGrp.add(wLow);
 const wEye=mkSph(0.055,clay(0x1E1840,0.1,0),0.68,0.06,0.32,false,false);whaleGrp.add(wEye);
 const wFinL=mkSph(0.24,wMat,0.12,-0.12,0.48,false,false);wFinL.scale.set(1.2,0.22,0.75);wFinL.rotation.y=-0.45;whaleGrp.add(wFinL);
 const wFinR=mkSph(0.24,wMat,0.12,-0.12,-0.48,false,false);wFinR.scale.set(1.2,0.22,0.75);wFinR.rotation.y=0.45;whaleGrp.add(wFinR);
+// Golden glowing Fortune Scroll held in the whale's mouth!
+const wScroll=new THREE.Group();wScroll.position.set(1.06,-0.06,0);
+const scCyl=mkCyl(0.075,0.075,0.34,12,clay(0xFFF3CC,0.35,0.1,0xFFE07D,0.75),0,0,0,false,false);scCyl.rotation.x=Math.PI/2;wScroll.add(scCyl);
+const scRib=mkCyl(0.084,0.084,0.07,12,clay(0xFF6B8A,0.3,0,0xFF5277,0.55),0,0,0,false,false);scRib.rotation.x=Math.PI/2;wScroll.add(scRib);
+whaleGrp.add(wScroll);
 const wTailPiv=new THREE.Group();wTailPiv.position.set(-0.86,0,0);
 const wStem=mkSph(0.22,wMat,-0.22,0,0,false,false);wStem.scale.set(1.4,0.45,0.52);wTailPiv.add(wStem);
 const wFluke=mkSph(0.28,clay(0xB8F0FF,0.2,0,0x88D8FF,0.7),-0.48,0,0,false,false);wFluke.scale.set(0.55,0.20,1.75);wTailPiv.add(wFluke);
 whaleGrp.add(wTailPiv);
 const wGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:makeGlowTex('#7CE8FF'),transparent:true,depthWrite:false}));
 wGlow.scale.set(3.2,2.0,1);whaleGrp.add(wGlow);
+whaleGrp.traverse(o=>{if(o.isMesh)o.userData.easter='fortune'});
 whaleGrp.visible=false;
 cosmosGrp.add(whaleGrp);
 
-let whaleFly={active:false, start:0, dur:15000};
-let lastAutoWhaleMin=-1, manualWishUntil=0;
-function summonWhale(fromClick=false){
-  whaleFly={active:true, start:performance.now(), dur:15000};
-  if(fromClick)toast(T('🐋 우주 고래가 나타났어요!','🐋 Cosmic Whale appeared!'),T('잠깐 숨 고르며 밤하늘을 바라보세요','Take a breath and watch the sky ✨'));
+let whaleFly={active:false, start:0, dur:16000, opened:false};
+let lastWhaleAt=0, skyGazeSec=0, lastFortuneIdx=-1;
+function summonWhale(){
+  if(whaleFly.active)return;
+  whaleFly={active:true, start:performance.now(), dur:16000, opened:false};
+  lastWhaleAt=performance.now();
 }
+function openFortune(){
+  let idx=Math.floor(Math.random()*FORTUNES.length);
+  if(idx===lastFortuneIdx)idx=(idx+1)%FORTUNES.length;
+  lastFortuneIdx=idx;
+  const f=FORTUNES[idx];
+  whaleFly.opened=true;
+  burst3DConfetti(whaleGrp.position.x,whaleGrp.position.y,whaleGrp.position.z,16);
+  const fm=document.getElementById('fortuneModal');
+  if(!fm)return;
+  fm.innerHTML=`
+    <div class="fk">🐋 ${T('우주 고래가 물어온 오늘의 포춘','COSMIC WHALE FORTUNE')} ✦</div>
+    <div class="fq">“${esc(T(f.ko,f.en))}”</div>
+    <div class="fa">— ${esc(T(f.ak,f.ae))}</div>
+    <button onclick="closeFortune()">${T('마음에 담아두기','Keep this thought')}</button>`;
+  fm.classList.add('on');
+}
+function closeFortune(){const fm=document.getElementById('fortuneModal');if(fm)fm.classList.remove('on')}
+window.openFortune=openFortune;window.closeFortune=closeFortune;window.summonWhale=summonWhale;
 
 // 🎉 3D Star Confetti Pool (triggered when checking off Today's Must-Do or tapping crystal orb!)
 const confetti3D=[];
@@ -653,11 +706,9 @@ for(let row=0;row<3;row++){
     shelf.add(mkBox(0.14,bh,0.24,clay(bookCols[(j+row*2)%6],0.5,0),-0.52+j*0.21,ry-0.14+bh/2,0.09,true,true));
   }
 }
-// Crystal orb & mini succulent on top of bookshelf (click crystal orb for sparkle easter egg!)
+// Crystal orb & mini succulent on top of bookshelf
 shelf.add(mkCyl(0.1,0.12,0.06,12,clay(0x9A6B12,0.35,0.4),-0.38,1.45,0));
-const crystalOrb=mkSph(0.14,clay(0x9FE6FF,0.12,0.1,0x7CE8FF,0.55),-0.38,1.59,0);
-crystalOrb.userData.easter='crystal';
-shelf.add(crystalOrb);
+shelf.add(mkSph(0.14,clay(0x9FE6FF,0.12,0.1,0x7CE8FF,0.55),-0.38,1.59,0));
 shelf.add(mkCyl(0.11,0.09,0.12,12,clay(0xDC8460,0.65,0),0.36,1.48,0));
 shelf.add(mkSph(0.11,clay(0x66D692,0.55,0),0.36,1.59,0));
 stationGrp.add(shelf);
@@ -1637,7 +1688,7 @@ stageEl.addEventListener('wheel',e=>{
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
 },{passive:false});
 stageEl.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button'))return;
+  if(e.target.closest('button,.whalePill,.shipBanner,.fortuneModal'))return;
   dragging=true;moved=false;downX=e.clientX;downY=e.clientY;
   stageEl.classList.add('drag');
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
@@ -1660,12 +1711,11 @@ window.addEventListener('pointerup',e=>{
     mouseNDC.y=-((e.clientY-r.top)/r.height)*2+1;
     raycaster.setFromCamera(mouseNDC,camera);
     const roots=[...planetMeshes.values()].map(v=>v.root);
-    const hits=raycaster.intersectObjects([...roots,distPlanet,skyOrb,crystalOrb],true);
+    const hits=raycaster.intersectObjects(whaleGrp.visible?[...roots,whaleGrp]:roots,true);
     const hit=hits.find(h=>h.object.userData&&(h.object.userData.agentId||h.object.userData.easter));
-    if(hit&&hit.object.userData.agentId)selectAgent(hit.object.userData.agentId);
-    else if(hit&&hit.object.userData.easter==='whale')summonWhale(true);
-    else if(hit&&hit.object.userData.easter==='wish'){manualWishUntil=performance.now()+1800;toast(T('☄ 별똥별에 소원을!','☄ Make a wish!'),T('오늘의 목표가 술술 풀릴 거예요 ✨','Good vibes for your focus today ✨'))}
-    else if(hit&&hit.object.userData.easter==='crystal'){burst3DConfetti(gx2x(0.5),1.75,gz2z(0.32),16);toast(T('🔮 우주 수정구 반짝!','🔮 Crystal Orb Sparkle!'),T('숨겨진 이스터에그를 찾으셨네요 ✨','You found a hidden Easter Egg ✨'))}
+    if(hit&&hit.object.userData.easter==='fortune')openFortune();
+    else if(hit&&hit.object.userData.agentId)selectAgent(hit.object.userData.agentId);
+    else if(document.getElementById('fortuneModal')?.classList.contains('on'))closeFortune();
     else if(selectedId)clearSelect();
   }
 });
@@ -1700,6 +1750,7 @@ function draw(now){
   if(now-lastFrame<30)return;
   lastFrame=now;
   const t=now/1000, dt=lastNow?Math.min(.06,(now-lastNow)/1000):0.03;lastNow=now;
+  const usedOv=new Set();
 
   // 1. Update Automatic Cosmic Sky & Lighting
   const sky=window.currentSky();
@@ -1720,31 +1771,47 @@ function draw(now){
     auroraMesh.position.y=3.6+Math.sin(t*0.8)*0.25;
   }
   const metCyc=t%(sky.weather==='meteor'?2.6:7.5);
-  const wishOn=now<manualWishUntil;
-  meteorMesh.visible=wishOn||((sky.phase!=='day'||sky.weather==='meteor')&&metCyc<0.65);
+  meteorMesh.visible=(sky.phase!=='day'||sky.weather==='meteor')&&metCyc<0.65;
   if(meteorMesh.visible){
-    const p=wishOn?((1800-(manualWishUntil-now))/1800)%1:(metCyc/0.65);
+    const p=metCyc/0.65;
     meteorMesh.position.set(5.5-p*11,4.8-p*3.2,-5.6);
   }
 
-  // 🐋 Auto Cosmic Whale Easter Egg (top of every hour OR gently during late-night hours 22:00~04:59!)
-  const dNow=new Date();
-  const isLate=(dNow.getHours()>=22||dNow.getHours()<5);
-  const autoTrigger=(dNow.getMinutes()===0||(isLate&&dNow.getMinutes()%3===0));
-  if(autoTrigger&&dNow.getMinutes()!==lastAutoWhaleMin&&!whaleFly.active){
-    lastAutoWhaleMin=dNow.getMinutes();summonWhale(false);
+  // 🐋 Cosmic Whale carrying a Literary Fortune Scroll:
+  // Swims out naturally when you look around the cosmic sky for ~1s OR every ~75s while browsing!
+  if(!whaleFly.active&&!shipFly.active){
+    if(CUR.pitch<0.34||ORB.dist>16.8){skyGazeSec+=dt}else{skyGazeSec=Math.max(0,skyGazeSec-dt*.5)}
+    const cooled=(lastWhaleAt===0)||(now-lastWhaleAt>45000);
+    if(cooled&&(skyGazeSec>0.9||(lastWhaleAt>0&&now-lastWhaleAt>85000)||(lastWhaleAt===0&&now>18000))){
+      skyGazeSec=0;summonWhale();
+    }
   }
   if(whaleFly.active){
     const wp=(now-whaleFly.start)/whaleFly.dur;
     if(wp>=1){whaleFly.active=false;whaleGrp.visible=false}
     else{
       whaleGrp.visible=true;
-      whaleGrp.position.set(-7.2+wp*14.4, 3.2+Math.sin(t*1.4)*0.35, -5.0);
-      whaleGrp.rotation.y=0.12;
-      whaleGrp.rotation.z=Math.cos(t*1.4)*0.08;
-      wTailPiv.rotation.y=Math.sin(t*4.5)*0.45;
+      const wx2=-6.6+wp*13.2, wy2=2.85+Math.sin(t*1.4)*0.32, wz2=-4.2;
+      whaleGrp.position.set(wx2,wy2,wz2);
+      whaleGrp.rotation.y=0.14;
+      whaleGrp.rotation.z=Math.cos(t*1.4)*0.07;
+      wTailPiv.rotation.y=Math.sin(t*4.4)*0.45;
       wFinL.rotation.z=Math.sin(t*2.4)*0.22;
       wFinR.rotation.z=-Math.sin(t*2.4)*0.22;
+      wScroll.rotation.z=Math.sin(t*5)*0.12;
+      if(!whaleFly.opened){
+        const[px2,py2]=toScreen(wx2+0.25,wy2-0.48,wz2);
+        if(px2>20&&px2<W-20&&py2>4&&py2<H-26){
+          usedOv.add('whale');
+          const wEl=getOvEl('whale','whalePill');
+          wEl.style.display='block';
+          const wt=T('🐋 포춘 메시지 열어보기 ✦','🐋 Open Cosmic Fortune ✦');
+          if(wEl.textContent!==wt)wEl.textContent=wt;
+          wEl.onclick=e=>{e.stopPropagation();openFortune()};
+          wEl.style.left=Math.max(82,Math.min(W-82,px2)).toFixed(1)+'px';
+          wEl.style.top=Math.max(24,py2).toFixed(1)+'px';
+        }
+      }
     }
   }
 
@@ -1793,7 +1860,6 @@ function draw(now){
 
   // 4. Update 3D Planets + Smooth Waypoint Pathfinding + Physical Furniture Interactions!
   let anyBeanbag=false;
-  const usedOv=new Set();
   const turnIdx=Math.floor(t/7)%Math.max(1,AG.length);
 
   AG.forEach((a,i)=>{
