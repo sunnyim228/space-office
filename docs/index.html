@@ -95,26 +95,26 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
 <nav>
   <b>🛰 Space Office</b>
   <div class="navr">
-    <a href="#why">왜 쓰나요?</a>
-    <a href="#install">설치하기</a>
+    <a href="#why" data-ko="왜 쓰나요?" data-en="Why?">왜 쓰나요?</a>
+    <a href="#install" data-ko="설치하기" data-en="Install">설치하기</a>
+    <a href="#" id="langBtn" onclick="togglePageLang();return false">🌐 EN</a>
     <a href="https://github.com/sunnyim228/space-office">GitHub ↗</a>
   </div>
 </nav>
 
 <header class="hero">
   <div>
-    <div class="eyebrow">✨ v0.3 · Stylized 3D · 토큰 0원 · macOS 메뉴바</div>
-    <h1>AI 4개 켜놓고 창마다<br>확인하느라 지쳤다면</h1>
-    <p>맥북 작업하다가 <b>메뉴 막대 ☀ 아이콘 한 번만 누르세요.</b><br>Claude · Antigravity · Gemini · GPT가 지금 일하는지, 승인을 기다리는지, 한도가 얼마나 남았는지 3D 우주 정거장에서 한눈에 끝납니다.</p>
-    <p class="en">Click ☀ on your Mac menu bar and zoom straight into your AI agents' 3D space station — 0 tokens, 100% local.</p>
+    <div class="eyebrow" data-ko="✨ v0.3 · Stylized 3D · 토큰 0원 · macOS 메뉴바" data-en="✨ v0.3 · Stylized 3D · 0 Tokens · macOS Menu Bar">✨ v0.3 · Stylized 3D · 토큰 0원 · macOS 메뉴바</div>
+    <h1 data-ko="AI 4개 켜놓고 창마다<br>확인하느라 지쳤다면" data-en="Tired of tab-switching<br>across 4 AI windows?">AI 4개 켜놓고 창마다<br>확인하느라 지쳤다면</h1>
+    <p data-ko="맥북 작업하다가 <b>메뉴 막대 ☀ 아이콘 한 번만 누르세요.</b><br>Claude · Antigravity · Gemini · GPT가 지금 일하는지, 승인을 기다리는지, 한도가 얼마나 남았는지 3D 우주 정거장에서 한눈에 끝납니다." data-en="Just click <b>☀ in your Mac menu bar.</b><br>See whether Claude, Antigravity, Gemini &amp; GPT are working, waiting for approval, or running low — inside a live 3D space station.">맥북 작업하다가 <b>메뉴 막대 ☀ 아이콘 한 번만 누르세요.</b><br>Claude · Antigravity · Gemini · GPT가 지금 일하는지, 승인을 기다리는지, 한도가 얼마나 남았는지 3D 우주 정거장에서 한눈에 끝납니다.</p>
     <div class="pill">
-      <span>✋ 승인·완료 바로 아래 알림</span>
-      <span>📊 4대 AI 사용량 한눈에</span>
-      <span>🪙 API 토큰 0원</span>
-      <span>🔒 100% 내 맥 전용</span>
+      <span data-ko="✋ 승인·완료 바로 아래 알림" data-en="✋ Drop-down alerts below ☀">✋ 승인·완료 바로 아래 알림</span>
+      <span data-ko="📊 4대 AI 사용량 한눈에" data-en="📊 All 4 AI usage bars">📊 4대 AI 사용량 한눈에</span>
+      <span data-ko="🪙 API 토큰 0원" data-en="🪙 Zero AI tokens">🪙 API 토큰 0원</span>
+      <span data-ko="🔒 100% 내 맥 전용" data-en="🔒 100% local on Mac">🔒 100% 내 맥 전용</span>
     </div>
     <div class="ctas">
-      <a class="cta" href="#install">무료로 시작하기 →</a>
+      <a class="cta" href="#install" data-ko="무료로 시작하기 →" data-en="Get Started Free →">무료로 시작하기 →</a>
       <button class="cta sec" id="heroZoomBtn" onclick="toggleZoom()">🔍 3D 정거장 안으로 줌인</button>
     </div>
   </div>
@@ -263,12 +263,27 @@ function setPop(v){
   soTip.style.display=v?'none':'block';
   if(!v&&zoomed)setZoom(false);
 }
+let pageLang=(new URLSearchParams(location.search).get('lang'))||(localStorage.getItem('so-lang'))||'ko';
+function applyPageLang(){
+  document.documentElement.lang=pageLang;
+  document.querySelectorAll('[data-ko]').forEach(el=>{el.innerHTML=pageLang==='en'?el.dataset.en:el.dataset.ko});
+  const lb=document.getElementById('langBtn');if(lb)lb.textContent=pageLang==='en'?'🌐 한국어':'🌐 EN';
+  setZoom(zoomed);
+  feedDemo();
+}
+function togglePageLang(){
+  pageLang=pageLang==='en'?'ko':'en';
+  try{localStorage.setItem('so-lang',pageLang)}catch(e){}
+  applyPageLang();
+}
+window.togglePageLang=togglePageLang;
+
 function setZoom(v){
   if(v&&!popOpen)setPop(true);
   zoomed=v;
   macCam.classList.toggle('zoomed',v);
-  zoomBtn.textContent=v?'💻 맥북 전체 보기':'🔍 정거장 줌인';
-  heroZoomBtn.textContent=v?'💻 맥북 화면으로 돌아가기':'🔍 3D 정거장 안으로 줌인';
+  zoomBtn.textContent=v?(pageLang==='en'?'💻 Full MacBook':'💻 맥북 전체 보기'):(pageLang==='en'?'🔍 Zoom into 3D':'🔍 정거장 줌인');
+  heroZoomBtn.textContent=v?(pageLang==='en'?'💻 Back to MacBook':'💻 맥북 화면으로 돌아가기'):(pageLang==='en'?'🔍 Zoom into 3D Station':'🔍 3D 정거장 안으로 줌인');
 }
 function togglePop(){setPop(!popOpen)}
 function toggleZoom(){setZoom(!zoomed)}
@@ -279,6 +294,7 @@ function feedDemo(){
   const f=document.getElementById('demo').contentWindow;if(!f)return;
   const n=Date.now()/1000;
   f.postMessage({spaceUpdate:{
+    lang:pageLang,
     agents:[
       {id:'claude',tool:'claude',name:'Claude Code',short:'Claude',skin:'sun',state:'work',t:n-30,on:n-2400,workAt:n-300,workSec:3120,doneCnt:7,project:'space-office',title:'Stylized 3D 정거장'},
       {id:'agy',tool:'agy',name:'Antigravity',short:'AGY',skin:'earth',state:'idle',t:n-10,on:n-1800,workAt:0,workSec:1440,doneCnt:4,project:'space-office',title:''},
@@ -296,7 +312,7 @@ function feedDemo(){
   }},'*');
 }
 document.getElementById('demo').addEventListener('load',()=>{
-  setTimeout(feedDemo,300);
+  setTimeout(applyPageLang,300);
   // Cinematic entrance: MacBook view -> auto-click menu bar -> drop open 3D Space Office!
   setTimeout(()=>setPop(true),900);
 });

@@ -115,7 +115,22 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 </div>
 <script src="three.min.js"></script>
 <script>
-// ==================== 1. Data, State & Style Wardrobe ====================
+// ==================== 1. Data, i18n (KO/EN), State & Style Wardrobe ====================
+let LANG=(new URLSearchParams(location.search).get('lang'))||(localStorage.getItem('so-lang'))||'ko';
+const T=(ko,en)=>LANG==='en'?en:ko;
+function applyStaticLang(){
+  const zb=document.getElementById('zoomBadge');if(zb)zb.textContent=T('🔍 전체 보기','🔍 Overview');
+  const oh=document.getElementById('orbitHint');if(oh)oh.textContent=T('드래그 회전 · 클릭 줌','Drag to orbit · Click to zoom');
+}
+window.setLang=function(l){
+  const nl=(l==='en')?'en':'ko';
+  if(nl===LANG)return;
+  LANG=nl;try{localStorage.setItem('so-lang',LANG)}catch(e){}
+  applyStaticLang();talkFull='';
+  const p=document.getElementById('panel');if(p)p.dataset.aid='';
+  ui();
+};
+
 const SK={
   sun:['☀ 태양이','#FFAE3B','☀'],earth:['🌍 지구','#3F88F6','🌍'],jupiter:['🪐 목성','#E88A4C','🪐'],
   mercury:['☿ 수성','#ABA4B2','☿'],venus:['♀ 금성','#F2B862','♀'],mars:['🔴 화성','#E86F45','🔴'],
@@ -124,28 +139,30 @@ const SK={
 };
 const WARDROBE={
   outfit:[
-    {id:'',ic:'✨',n:'기본'},{id:'captain',ic:'🧥',n:'함장 코트'},{id:'hoodie',ic:'🟣',n:'우주 후드'},
-    {id:'suit',ic:'👔',n:'수트 타이'},{id:'scarf',ic:'🧣',n:'체크 머플러'},{id:'apron',ic:'☕',n:'바리스타'},{id:'space',ic:'👨‍🚀',n:'우주복'}
+    {id:'',ic:'✨',n:'기본',en:'Default'},{id:'captain',ic:'🧥',n:'함장 코트',en:'Captain'},{id:'hoodie',ic:'🟣',n:'우주 후드',en:'Hoodie'},
+    {id:'suit',ic:'👔',n:'수트 타이',en:'Suit'},{id:'scarf',ic:'🧣',n:'체크 머플러',en:'Scarf'},{id:'apron',ic:'☕',n:'바리스타',en:'Barista'},{id:'space',ic:'👨‍🚀',n:'우주복',en:'Spacesuit'}
   ],
   hat:[
-    {id:'',ic:'✨',n:'기본'},{id:'crown',ic:'👑',n:'보석 왕관'},{id:'visor',ic:'🪖',n:'우주 헬멧'},
-    {id:'beret',ic:'🎨',n:'베레모'},{id:'tophat',ic:'🎩',n:'실크햇'},{id:'headset',ic:'🎧',n:'헤드셋'},
-    {id:'beanie',ic:'🧶',n:'니트 비니'},{id:'sprout',ic:'🌱',n:'새싹 핀'},{id:'ribbon',ic:'🎀',n:'리본'}
+    {id:'',ic:'✨',n:'기본',en:'Default'},{id:'crown',ic:'👑',n:'보석 왕관',en:'Crown'},{id:'visor',ic:'🪖',n:'우주 헬멧',en:'Visor'},
+    {id:'beret',ic:'🎨',n:'베레모',en:'Beret'},{id:'tophat',ic:'🎩',n:'실크햇',en:'Top Hat'},{id:'headset',ic:'🎧',n:'헤드셋',en:'Headset'},
+    {id:'beanie',ic:'🧶',n:'니트 비니',en:'Beanie'},{id:'sprout',ic:'🌱',n:'새싹 핀',en:'Sprout'},{id:'ribbon',ic:'🎀',n:'리본',en:'Ribbon'}
   ],
   face:[
-    {id:'',ic:'✕',n:'없음'},{id:'shades',ic:'🕶',n:'선글라스'},{id:'glasses',ic:'👓',n:'코딩 안경'},
-    {id:'goggles',ic:'🥽',n:'파일럿 고글'},{id:'star_shades',ic:'🌟',n:'스타 안경'}
+    {id:'',ic:'✕',n:'없음',en:'None'},{id:'shades',ic:'🕶',n:'선글라스',en:'Shades'},{id:'glasses',ic:'👓',n:'코딩 안경',en:'Glasses'},
+    {id:'goggles',ic:'🥽',n:'파일럿 고글',en:'Goggles'},{id:'star_shades',ic:'🌟',n:'스타 안경',en:'Star Shades'}
   ],
   aura:[
-    {id:'',ic:'✕',n:'없음'},{id:'stars',ic:'✨',n:'별빛 오라'},{id:'halo',ic:'👼',n:'엔젤 링'},
-    {id:'mini_moon',ic:'🌙',n:'꼬마 위성'},{id:'coffee',ic:'☕',n:'손에 커피'}
+    {id:'',ic:'✕',n:'없음',en:'None'},{id:'stars',ic:'✨',n:'별빛 오라',en:'Star Aura'},{id:'halo',ic:'👼',n:'엔젤 링',en:'Halo'},
+    {id:'mini_moon',ic:'🌙',n:'꼬마 위성',en:'Mini Moon'},{id:'coffee',ic:'☕',n:'손에 커피',en:'Coffee'}
   ]
 };
-const RC=[{k:'eat',e:'🍽',n:'밥',w:3},{k:'charge',e:'🔌',n:'충전',w:3},{k:'sleep',e:'💤',n:'캡슐',w:3},{k:'gym',e:'🏋',n:'운동',w:3},{k:'massage',e:'💆',n:'마사지',w:3},{k:'onsen',e:'♨',n:'우주 온천',w:1}];
+const RC=[
+  {k:'eat',e:'🍽',n:'밥',en:'Snack',w:3},{k:'charge',e:'🔌',n:'충전',en:'Charge',w:3},{k:'sleep',e:'💤',n:'캡슐',en:'Sleep Pod',w:3},
+  {k:'gym',e:'🏋',n:'운동',en:'Gym',w:3},{k:'massage',e:'💆',n:'마사지',en:'Massage',w:3},{k:'onsen',e:'♨',n:'우주 온천',en:'Hot Spring',w:1}
+];
 const BANTER={
-  work:['코딩 집중 중 ⌨','코드 정리하는 중','작업 진행 중 ✨','거의 마무리 단계'],
-  idle:['에스프레소 한 잔 ☕','잠깐 숨 고르는 중','다음 작업 대기 중','정거장 산책 중'],
-  tired:['에너지 얼마 안 남음 💦','곧 회복하러 가야 할 듯']
+  ko:{work:['코딩 집중 중 ⌨','코드 정리하는 중','작업 진행 중 ✨','거의 마무리 단계'],idle:['에스프레소 한 잔 ☕','잠깐 숨 고르는 중','다음 작업 대기 중','정거장 산책 중'],tired:['에너지 얼마 안 남음 💦','곧 회복하러 가야 할 듯']},
+  en:{work:['Coding away ⌨','Polishing code','In the zone ✨','Almost done!'],idle:['Espresso break ☕','Catching a breath','Ready for next task','Strolling the station'],tired:['Running low 💦','Need a recharge soon']}
 };
 
 let STYLES={};try{STYLES=JSON.parse(localStorage.getItem('so-style')||'{}')}catch(e){}
@@ -168,16 +185,16 @@ const DOOR=[5.7,1.8];
 const SPOT={eat:[1.35,4.1],charge:[2.75,2.65],sleep:[0.58,2.75],gym:[5.14,3.96],massage:[1.85,2.75],onsen:[2.76,4.46]};
 const DONE=[3.0,3.2];
 const ROAM_SPOTS=[
-  {pos:null, act:null, msg:'자리에서 잠깐 휴식 ☕'},
-  {pos:[0.74,3.72], act:'coffee', msg:'에스프레소 한 잔 ☕'},
-  {pos:[0.92,0.78], act:'book', msg:'우주 도감 읽는 중 📚'},
-  {pos:[1.25,1.45], act:'beanbag', msg:'빈백에 폭 안겨 휴식 ♪'},
-  {pos:[0.56,2.22], act:'window', msg:'창밖 우주 구경 🪐'},
-  {pos:[5.32,2.24], act:'water', msg:'시원한 물 한 잔 💧'},
-  {pos:[5.14,3.96], act:'treadmill', msg:'러닝머신 달리는 중 🏃'},
-  {pos:[3.82,3.44], act:'dumbbell', msg:'덤벨 운동 중 💪'},
-  {pos:[1.42,4.22], act:'snack', msg:'휴게실 라면 타임 🍜'},
-  {pos:[2.76,4.46], act:'onsen', msg:'우주 온천 반신욕 ♨'}
+  {pos:null, act:null, msg:'자리에서 잠깐 휴식 ☕', en:'Quick desk break ☕'},
+  {pos:[0.74,3.72], act:'coffee', msg:'에스프레소 한 잔 ☕', en:'Fresh espresso ☕'},
+  {pos:[0.92,0.78], act:'book', msg:'우주 도감 읽는 중 📚', en:'Reading space docs 📚'},
+  {pos:[1.25,1.45], act:'beanbag', msg:'빈백에 폭 안겨 휴식 ♪', en:'Chilling on beanbag ♪'},
+  {pos:[0.56,2.22], act:'window', msg:'창밖 우주 구경 🪐', en:'Stargazing 🪐'},
+  {pos:[5.32,2.24], act:'water', msg:'시원한 물 한 잔 💧', en:'Hydrating 💧'},
+  {pos:[5.14,3.96], act:'treadmill', msg:'러닝머신 달리는 중 🏃', en:'Treadmill run 🏃'},
+  {pos:[3.82,3.44], act:'dumbbell', msg:'덤벨 운동 중 💪', en:'Lifting weights 💪'},
+  {pos:[1.42,4.22], act:'snack', msg:'휴게실 라면 타임 🍜', en:'Ramen break 🍜'},
+  {pos:[2.76,4.46], act:'onsen', msg:'우주 온천 반신욕 ♨', en:'Space hot spring ♨'}
 ];
 const ROAM={};
 function pickRoam(i,now){
@@ -1070,30 +1087,30 @@ function syncRigStyle(rig,a){
 }
 
 // ==================== 6. UI, Panel, Header (All 4 Tools!) & Wardrobe ====================
-function pick(i){const tot=RC.reduce((a,b)=>a+b.w,0);let r=Math.random()*tot,act=RC[0];for(const x of RC){if((r-=x.w)<0){act=x;break}}ST[i].act=act;if(!GOT.has(act.k)){GOT.add(act.k);try{localStorage.setItem('so-dex',JSON.stringify([...GOT]))}catch(e){}toast('🎉 새 회복법 발견!',act.e+' '+act.n+' ('+GOT.size+'/'+RC.length+')')}}
+function pick(i){const tot=RC.reduce((a,b)=>a+b.w,0);let r=Math.random()*tot,act=RC[0];for(const x of RC){if((r-=x.w)<0){act=x;break}}ST[i].act=act;if(!GOT.has(act.k)){GOT.add(act.k);try{localStorage.setItem('so-dex',JSON.stringify([...GOT]))}catch(e){}toast(T('🎉 새 회복법 발견!','🎉 New recovery unlocked!'),act.e+' '+T(act.n,act.en)+' ('+GOT.size+'/'+RC.length+')')}}
 function toast(a,b){document.getElementById('tt').textContent=a;document.getElementById('tb').textContent=b;const t=document.getElementById('toast');t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
-function fmtReset(sec){sec=Math.max(0,Math.floor(sec));const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);if(d>0)return`${d}일 ${h}시간`;if(h>0)return`${h}시간 ${m}분`;return`${m}분`}
-function fmtMin(sec){sec=Math.max(0,Math.floor(sec));if(sec<60)return sec+'초';if(sec<3600)return Math.floor(sec/60)+'분';return Math.floor(sec/3600)+'시간 '+Math.floor(sec%3600/60)+'분'}
-function fmtTok(n){if(!n)return'';if(n>=1e6)return(n/1e6).toFixed(1)+'M 토큰';if(n>=1e3)return Math.round(n/1e3)+'K 토큰';return n+' 토큰'}
+function fmtReset(sec){sec=Math.max(0,Math.floor(sec));const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);if(d>0)return T(`${d}일 ${h}시간`,`${d}d ${h}h`);if(h>0)return T(`${h}시간 ${m}분`,`${h}h ${m}m`);return T(`${m}분`,`${m}m`)}
+function fmtMin(sec){sec=Math.max(0,Math.floor(sec));if(sec<60)return T(sec+'초',sec+'s');if(sec<3600)return T(Math.floor(sec/60)+'분',Math.floor(sec/60)+'m');return T(Math.floor(sec/3600)+'시간 '+Math.floor(sec%3600/60)+'분',Math.floor(sec/3600)+'h '+Math.floor(sec%3600/60)+'m')}
+function fmtTok(n){if(!n)return'';if(n>=1e6)return(n/1e6).toFixed(1)+T('M 토큰','M tok');if(n>=1e3)return Math.round(n/1e3)+T('K 토큰','K tok');return n+T(' 토큰',' tok')}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 function characterSpeech(a,st,u){
-  if(st==='ask')return'확인이 필요한 요청이 있습니다. 바로 확인해 주세요 ✋';
-  if(st==='recover'){const act=ST[AG.indexOf(a)]?.act;return`5시간 한도에 도달해서 ${act?act.e+' '+act.n:'회복'} 중이에요. 리셋 후 복귀할게요.`}
-  if(st==='done')return'방금 요청하신 작업을 완료했습니다 ✦';
+  if(st==='ask')return T('확인이 필요한 요청이 있습니다. 바로 확인해 주세요 ✋','Needs your approval or input right now ✋');
+  if(st==='recover'){const act=ST[AG.indexOf(a)]?.act;return T(`5시간 한도에 도달해서 ${act?act.e+' '+act.n:'회복'} 중이에요. 리셋 후 복귀할게요.`,`Hit the 5h limit — recharging (${act?act.e+' '+act.en:'rest'}) until reset.`)}
+  if(st==='done')return T('방금 요청하신 작업을 완료했습니다 ✦','Finished your task ✦');
   if(st==='work'){
-    if(u&&u.h5>=70)return`작업 진행 중입니다. 현재 5시간 사용량 ${u.est?'~':''}${Math.round(u.h5)}% 도달했어요.`;
-    return a.title?`"${a.title}" 작업을 진행 중입니다.`:'요청하신 작업을 처리하고 있습니다.';
+    if(u&&u.h5>=70)return T(`작업 진행 중입니다. 현재 5시간 사용량 ${u.est?'~':''}${Math.round(u.h5)}% 도달했어요.`,`Working hard — 5h usage is at ${u.est?'~':''}${Math.round(u.h5)}%.`);
+    return a.title?T(`"${a.title}" 작업을 진행 중입니다.`,`Working on "${a.title}".`):T('요청하신 작업을 처리하고 있습니다.','Working on your request.');
   }
   if(u){
     const rem=Math.round(Math.max(0,100-u.h5));
     const wkRem=u.wk!=null?Math.round(Math.max(0,100-u.wk)):null;
-    if(wkRem!=null&&wkRem<=15)return`이번 주 잔여량이 약 ${wkRem}% 남았습니다. 중요한 작업 위주로 쓰는 게 좋겠어요.`;
-    if(rem>=70)return`5시간 에너지 ${u.est?'약 ':''}${rem}% 남았습니다. 새 작업을 시작할 준비가 됐어요.`;
-    if(rem>=30)return`대기 중입니다. 5시간 에너지가 ${u.est?'약 ':''}${rem}% 남아 있습니다.`;
-    return`5시간 에너지가 ${u.est?'약 ':''}${rem}% 남았습니다. 리셋까지 조금 아껴 쓰는 게 좋아요.`;
+    if(wkRem!=null&&wkRem<=15)return T(`이번 주 잔여량이 약 ${wkRem}% 남았습니다. 중요한 작업 위주로 쓰는 게 좋겠어요.`,`Weekly energy is down to ~${wkRem}%. Save it for key tasks.`);
+    if(rem>=70)return T(`5시간 에너지 ${u.est?'약 ':''}${rem}% 남았습니다. 새 작업을 시작할 준비가 됐어요.`,`5h energy at ${u.est?'~':''}${rem}%. Ready for your next task!`);
+    if(rem>=30)return T(`대기 중입니다. 5시간 에너지가 ${u.est?'약 ':''}${rem}% 남아 있습니다.`,`Standing by with ${u.est?'~':''}${rem}% 5h energy left.`);
+    return T(`5시간 에너지가 ${u.est?'약 ':''}${rem}% 남았습니다. 리셋까지 조금 아껴 쓰는 게 좋아요.`,`${u.est?'~':''}${rem}% 5h energy left — pacing until reset.`);
   }
-  return a.doneCnt>0?`오늘 ${a.doneCnt}건 완료하고 대기 중입니다.`:'우주 정거장에서 새 작업을 기다리고 있습니다.';
+  return a.doneCnt>0?T(`오늘 ${a.doneCnt}건 완료하고 대기 중입니다.`,`Completed ${a.doneCnt} task(s) today and standing by.`):T('우주 정거장에서 새 작업을 기다리고 있습니다.','Standing by at the space station.');
 }
 
 function startTyping(text){
@@ -1142,21 +1159,21 @@ function renderWardrobe(){
   const w=document.getElementById('pwardrobe');if(!w)return;
   if(!styleOpen||!selectedId){w.innerHTML='';return}
   const cur=styleOf(selectedId);
-  const cats=[['outfit','옷'],['hat','모자'],['face','안경'],['aura','소품']];
+  const cats=[['outfit',T('옷','Outfit')],['hat',T('모자','Hat')],['face',T('안경','Glasses')],['aura',T('소품','Aura')]];
   const items=WARDROBE[styleCat]||[];
   w.innerHTML=`
     <div class="wardrobe">
       <div class="whead">
         ${cats.map(([k,lb])=>`<button class="wcat${styleCat===k?' on':''}" onclick="setStyleCat('${k}')">${lb}</button>`).join('')}
         <div class="wact">
-          <button class="wmini" onclick="randomStyle()" title="랜덤 코디">🎲</button>
-          <button class="wmini" onclick="resetStyle()" title="초기화">초기화</button>
+          <button class="wmini" onclick="randomStyle()" title="${T('랜덤 코디','Random')}">🎲</button>
+          <button class="wmini" onclick="resetStyle()" title="${T('초기화','Reset')}">${T('초기화','Reset')}</button>
         </div>
       </div>
       <div class="wgrid">
         ${items.map(it=>{
           const eq=(cur[styleCat]||'')===it.id;
-          return `<button class="witem${eq?' on':''}" onclick="equipStyle('${styleCat}','${it.id}')"><span class="wi">${it.ic}</span><span class="wn">${it.n}</span></button>`;
+          return `<button class="witem${eq?' on':''}" onclick="equipStyle('${styleCat}','${it.id}')"><span class="wi">${it.ic}</span><span class="wn">${T(it.n,it.en)}</span></button>`;
         }).join('')}
       </div>
     </div>`;
@@ -1165,7 +1182,7 @@ function renderWardrobe(){
 function clearSelect(){selectedId=null;styleOpen=false;talkFull='';clearInterval(talkTimer);renderPanel();renderTabs()}
 function selectAgent(id){if(selectedId===id){clearSelect();return}selectedId=id;talkFull='';HOPS[id]=performance.now();renderPanel();renderTabs()}
 function openChat(tool){nativeMsg({action:'focus',tool})}
-function openFolder(cwd,label){if(!cwd)return;nativeMsg({action:'open',cwd});toast('📁 '+(label||'폴더')+' 열기',cwd)}
+function openFolder(cwd,label){if(!cwd)return;nativeMsg({action:'open',cwd});toast('📁 '+T((label||'폴더')+' 열기','Open '+(label||'Folder')),cwd)}
 window.selectAgent=selectAgent;window.clearSelect=clearSelect;window.openChat=openChat;window.openFolder=openFolder;
 window.toggleStyle=toggleStyle;window.setStyleCat=setStyleCat;window.equipStyle=equipStyle;window.randomStyle=randomStyle;window.resetStyle=resetStyle;
 
@@ -1176,12 +1193,11 @@ function renderHeader(){
   const ic={claude:'☀',agy:'🌍',gemini:'🔱',codex:'🔴'};
   const nm={claude:'Claude',agy:'AGY',gemini:'Gemini',codex:'GPT'};
   if(tools.length>=3){
-    // Compact 3~4 agent bar showing ALL tools (Claude, Antigravity, Gemini, GPT/Codex)!
     hd.innerHTML=(askN?`<span class="askpill">✋${askN}</span>`:'')+tools.map((t,idx)=>{
       const u=usageOf(t);
       const rem=Math.round(Math.max(0,100-u.h5));
       const col=u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
-      return (idx?'<div class="sep"></div>':'')+`<div class="ubox" onclick="selectAgent('${t}')" title="${nm[t]} 잔여 에너지 ${rem}%">
+      return (idx?'<div class="sep"></div>':'')+`<div class="ubox" onclick="selectAgent('${t}')" title="${nm[t]} ${rem}%">
         <span class="lbl">${ic[t]}</span>
         <div class="bb"><i style="width:${rem}%;background:${col}"></i></div>
         <span class="pct" style="color:${col}">${u.est?'~':''}${rem}%</span>
@@ -1194,8 +1210,8 @@ function renderHeader(){
       const col=u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
       const wkRem=u.wk!=null?Math.round(Math.max(0,100-u.wk)):null;
       const wkCol=u.wk>=90?'#E0473F':u.wk>=70?'#F0A020':'#2F9E8A';
-      const wkTag=wkRem!=null?`<span class="rst" style="color:${wkCol}">주${u.est?'~':''}${wkRem}%</span>`:'';
-      return (idx?'<div class="sep"></div>':'')+`<div class="ubox" onclick="selectAgent('${t}')" title="클릭해서 ${nm[t]} 보기">
+      const wkTag=wkRem!=null?`<span class="rst" style="color:${wkCol}">${T('주','W')}${u.est?'~':''}${wkRem}%</span>`:'';
+      return (idx?'<div class="sep"></div>':'')+`<div class="ubox" onclick="selectAgent('${t}')" title="${nm[t]}">
         <span class="lbl">${ic[t]}</span>
         <div class="bb"><i style="width:${rem}%;background:${col}"></i></div>
         <span class="pct" style="color:${col}">5h ${u.est?'~':''}${rem}%</span>
@@ -1206,12 +1222,12 @@ function renderHeader(){
     const t=tools[0], u=usageOf(t);
     const rem=Math.round(Math.max(0,100-u.h5));
     const col=u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
-    const rst=u.r5?'리셋 '+fmtReset(u.r5-nowS()):'';
-    hd.innerHTML=`${askN?`<span class="askpill">✋ 확인 ${askN}</span>`:''}<span class="lbl">${ic[t]} ${nm[t]} 남음</span><div class="bb"><i style="width:${rem}%;background:${col}"></i></div><span class="pct" style="color:${col}">${u.est?'~':''}${rem}%</span>${rst?`<span class="rst">· ${rst}</span>`:''}`;
+    const rst=u.r5?T('리셋 ','Reset ')+fmtReset(u.r5-nowS()):'';
+    hd.innerHTML=`${askN?`<span class="askpill">✋ ${T('확인','Ask')} ${askN}</span>`:''}<span class="lbl">${ic[t]} ${nm[t]} ${T('남음','left')}</span><div class="bb"><i style="width:${rem}%;background:${col}"></i></div><span class="pct" style="color:${col}">${u.est?'~':''}${rem}%</span>${rst?`<span class="rst">· ${rst}</span>`:''}`;
   }else{
     const wkN=ST.filter(x=>x&&x.s==='work').length;
     const onN=ST.filter(x=>x&&!['off','leave'].includes(x.s)).length;
-    hd.innerHTML=`${askN?`<span class="askpill">✋ 확인 ${askN}</span>`:''}<span class="lbl">🛰 Space Office 3D</span><span class="rst" style="margin-left:auto">${wkN?`⌨ ${wkN}명 작업 중`:onN?`☕ ${onN}명 출근`:'출근 대기 중'}</span>`;
+    hd.innerHTML=`${askN?`<span class="askpill">✋ ${T('확인','Ask')} ${askN}</span>`:''}<span class="lbl">🛰 Space Office 3D</span><span class="rst" style="margin-left:auto">${wkN?T(`⌨ ${wkN}명 작업 중`,`⌨ ${wkN} working`):onN?T(`☕ ${onN}명 출근`,`☕ ${onN} online`):T('출근 대기 중','Waiting...')}</span>`;
   }
 }
 
@@ -1222,12 +1238,21 @@ function renderPanel(){
   if(idx<0){p.classList.remove('on');p.innerHTML='';zb.classList.remove('on');syncHeight();return}
   zb.classList.add('on');
   const a=AG[idx],st=ST[idx].s,u=usageOf(a.tool);
-  const L={enter:['🚪 출근','#FFF6D8','#9A6B12'],idle:['☕ 대기','#F3F0FA','#6E6890'],ask:['✋ 확인 필요','#FFE8EA','#D62B3A'],recover:['🔋 회복 중','#EAF4FF','#3F66C8'],wake:['🌅 복귀','#FFF6D8','#9A6B12'],work:['⌨ 일하는 중','#E5FAF0','#177A4D'],done:['✦ 완료','#FFF5D6','#9A6B12'],leave:['🚪 퇴근 중','#F3F0FA','#8C86A6']}[st]||['','',''];
+  const L={
+    enter:[T('🚪 출근','🚪 Arriving'),'#FFF6D8','#9A6B12'],
+    idle:[T('☕ 대기','☕ Idle'),'#F3F0FA','#6E6890'],
+    ask:[T('✋ 확인 필요','✋ Needs Input'),'#FFE8EA','#D62B3A'],
+    recover:[T('🔋 회복 중','🔋 Recharging'),'#EAF4FF','#3F66C8'],
+    wake:[T('🌅 복귀','🌅 Back'),'#FFF6D8','#9A6B12'],
+    work:[T('⌨ 일하는 중','⌨ Working'),'#E5FAF0','#177A4D'],
+    done:[T('✦ 완료','✦ Done'),'#FFF5D6','#9A6B12'],
+    leave:[T('🚪 퇴근 중','🚪 Leaving'),'#F3F0FA','#8C86A6']
+  }[st]||['','',''];
   const liveFocus=(a.workSec||0)+(st==='work'&&a.workAt?Math.max(0,nowS()-a.workAt):0);
   p.style.setProperty('--c',st==='ask'?'#FF4D5A':a.col);
 
   const speech=characterSpeech(a,st,u);
-  const subHint=a.proj?`📁 ${a.proj}`:'우주 정거장 사무실';
+  const subHint=a.proj?`📁 ${a.proj}`:T('우주 정거장 사무실','Space Station Office');
   const safeCwd=esc(a.cwd||'').replace(/'/g,'&#39;');
   const safeNm=esc(a.proj||a.n).replace(/'/g,'&#39;');
   const alreadyOpen=p.classList.contains('on')&&p.dataset.aid===a.id;
@@ -1239,10 +1264,10 @@ function renderPanel(){
         <span class="pname">${esc(a.n)}</span>
         <span class="badge" id="pbadge" style="background:${L[1]};color:${L[2]}">${L[0]}</span>
         <div class="acts">
-          <button class="btn${styleOpen?' on':''}" id="sbtn" onclick="toggleStyle()">🎨 스타일</button>
-          <button class="btn chat" onclick="openChat('${esc(a.tool)}')">💬 대화</button>
-          ${a.cwd?`<button class="btn" onclick="openFolder('${safeCwd}','${safeNm}')" title="폴더 열기">📁</button>`:''}
-          <button class="xbtn" onclick="clearSelect()" title="닫기">✕</button>
+          <button class="btn${styleOpen?' on':''}" id="sbtn" onclick="toggleStyle()">🎨 ${T('스타일','Style')}</button>
+          <button class="btn chat" onclick="openChat('${esc(a.tool)}')">💬 ${T('대화','Chat')}</button>
+          ${a.cwd?`<button class="btn" onclick="openFolder('${safeCwd}','${safeNm}')" title="${T('폴더 열기','Open folder')}">📁</button>`:''}
+          <button class="xbtn" onclick="clearSelect()" title="${T('닫기','Close')}">✕</button>
         </div>
       </div>
       <div class="dialog">
@@ -1268,19 +1293,19 @@ function renderPanel(){
     if(u){
       const rem=Math.round(Math.max(0,100-u.h5));
       const col=u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
-      const rst=u.r5?`리셋까지 ${fmtReset(u.r5-nowS())}`:'리셋 대기';
-      const tokStr=u.tokens?`5시간 ${fmtTok(u.tokens)} · `:'';
-      const tag=u.est?(a.tool==='claude'?'로컬 로그 추정 · 우클릭 → 플랜 기준(Pro / Max) 변경':`${tokStr}로컬 로그 기반 추정`):'공식 로컬 리밋 기준';
+      const rst=u.r5?T(`리셋까지 ${fmtReset(u.r5-nowS())}`,`Resets in ${fmtReset(u.r5-nowS())}`):T('리셋 대기','Ready');
+      const tokStr=u.tokens?`5h ${fmtTok(u.tokens)} · `:'';
+      const tag=u.est?(a.tool==='claude'?T('로컬 로그 추정 · 우클릭 → 플랜 기준(Pro / Max) 변경','Local log estimate · Right-click → Plan (Pro / Max)'):`${tokStr}${T('로컬 로그 기반 추정','Local log estimate')}`):T('공식 로컬 리밋 기준','Official local limit');
       let wkBlock='';
       if(u.wk!=null){
         const wkRem=Math.round(Math.max(0,100-u.wk));
         const wkCol=u.wk>=90?'#E0473F':u.wk>=70?'#F0A020':'#2F9E8A';
-        const wkRst=u.rw?`리셋까지 ${fmtReset(u.rw-nowS())}`:'7일 롤링';
-        wkBlock=`<div class="er" style="margin-top:7px"><span>📅 주간(7일) 남음 <b style="color:${wkCol}">${u.est?'~':''}${wkRem}%</b></span><small>${wkRst}</small></div><div class="eb"><i style="width:${wkRem}%;background:${wkCol}"></i></div>`;
+        const wkRst=u.rw?T(`리셋까지 ${fmtReset(u.rw-nowS())}`,`Resets in ${fmtReset(u.rw-nowS())}`):T('7일 롤링','7d rolling');
+        wkBlock=`<div class="er" style="margin-top:7px"><span>📅 ${T('주간(7일) 남음','Weekly (7d) left')} <b style="color:${wkCol}">${u.est?'~':''}${wkRem}%</b></span><small>${wkRst}</small></div><div class="eb"><i style="width:${wkRem}%;background:${wkCol}"></i></div>`;
       }
-      pm.innerHTML=`<div class="energy"><div class="er"><span>🔋 5시간 남음 <b style="color:${col}">${u.est?'~':''}${rem}%</b></span><small>${rst}</small></div><div class="eb"><i style="width:${rem}%;background:${col}"></i></div>${wkBlock}<div style="margin-top:5px;font-size:9.5px;color:#9A94B2">${tag}</div></div>`;
+      pm.innerHTML=`<div class="energy"><div class="er"><span>🔋 ${T('5시간 남음','5h energy left')} <b style="color:${col}">${u.est?'~':''}${rem}%</b></span><small>${rst}</small></div><div class="eb"><i style="width:${rem}%;background:${col}"></i></div>${wkBlock}<div style="margin-top:5px;font-size:9.5px;color:#9A94B2">${tag}</div></div>`;
     }else{
-      pm.innerHTML=`<div class="summary"><div class="sc"><span>✨ 끝낸 일</span><b>${a.doneCnt}건</b></div><div class="sc"><span>🔥 집중 시간</span><b>${fmtMin(liveFocus)}</b></div></div>`;
+      pm.innerHTML=`<div class="summary"><div class="sc"><span>✨ ${T('끝낸 일','Done today')}</span><b>${a.doneCnt}${T('건','')}</b></div><div class="sc"><span>🔥 ${T('집중 시간','Focus time')}</span><b>${fmtMin(liveFocus)}</b></div></div>`;
     }
   }
   syncHeight();
@@ -1288,7 +1313,7 @@ function renderPanel(){
 
 function renderTabs(){
   const el=document.getElementById('tabs');
-  if(!AG.length){el.innerHTML='<span>행성을 눌러 3D로 가까이 보세요</span>';return}
+  if(!AG.length){el.innerHTML=`<span>${T('행성을 눌러 3D로 가까이 보세요','Click a planet to zoom in')}</span>`;return}
   el.innerHTML=AG.map((a,i)=>{
     const st=ST[i]?ST[i].s:'off';
     const dotCol=st==='ask'?'#FF4D5A':st==='work'?'#2FBF8A':st==='done'?'#F0A020':a.col;
@@ -1297,13 +1322,16 @@ function renderTabs(){
 }
 
 function ui(){
+  applyStaticLang();
   renderHeader();renderTabs();renderPanel();
   document.getElementById('dexn').textContent='📖 '+GOT.size+'/'+RC.length;
   const emp=document.getElementById('empty');
   if(!AG.length){
     const c=DATA.connected||{};
     const anyConn=c.claude||c.agy||c.gemini||c.codex;
-    let html=anyConn?'<b>🛰 출근 대기 중이에요</b><div style="margin-top:3px;font-size:11px;color:#6E6890">연결된 AI를 쓰면 3D 행성이 걸어 들어와요</div>':'<b>🛰 AI 에이전트를 연결해 보세요</b><div style="margin-top:3px;font-size:11px;color:#6E6890">Claude · Antigravity · Gemini · Codex</div>';
+    let html=anyConn
+      ?`<b>🛰 ${T('출근 대기 중이에요','Waiting for agents')}</b><div style="margin-top:3px;font-size:11px;color:#6E6890">${T('연결된 AI를 쓰면 3D 행성이 걸어 들어와요','Start using your AI and a 3D planet walks in')}</div>`
+      :`<b>🛰 ${T('AI 에이전트를 연결해 보세요','Connect your AI agents')}</b><div style="margin-top:3px;font-size:11px;color:#6E6890">Claude · Antigravity · Gemini · Codex</div>`;
     const btns=[];
     if(!c.claude)btns.push('<button onclick="nativeMsg({action:\'connect\',tool:\'claude\'})">☀ Claude</button>');
     if(!c.agy)btns.push('<button onclick="nativeMsg({action:\'connect\',tool:\'agy\'})">🌍 Antigravity</button>');
@@ -1317,13 +1345,14 @@ function ui(){
 document.getElementById('dexn').addEventListener('click',()=>{
   const dp=document.getElementById('dexPop');
   if(dp.classList.contains('on')){dp.classList.remove('on');return}
-  dp.innerHTML=`<div style="font-weight:700;color:#2A2550">📖 회복 도감 (${GOT.size}/${RC.length})</div><div class="dg">`+RC.map(r=>GOT.has(r.k)?`<div class="di">${r.e} ${r.n}</div>`:`<div class="di lock">🔒 ???</div>`).join('')+'</div>';
+  dp.innerHTML=`<div style="font-weight:700;color:#2A2550">📖 ${T('회복 도감','Recovery Dex')} (${GOT.size}/${RC.length})</div><div class="dg">`+RC.map(r=>GOT.has(r.k)?`<div class="di">${r.e} ${T(r.n,r.en)}</div>`:`<div class="di lock">🔒 ???</div>`).join('')+'</div>';
   dp.classList.add('on');
 });
 
 // ==================== 7. State Sync from Swift ====================
 window.spaceUpdate=function(d){
   DATA=d;
+  if(d.lang&&d.lang!==LANG){LANG=d.lang==='en'?'en':'ko';try{localStorage.setItem('so-lang',LANG)}catch(e){}talkFull='';const p=document.getElementById('panel');if(p)p.dataset.aid=''}
   const list=(d.agents||[]).slice(0,4);
   const oldById=new Map();
   AG.forEach((a,i)=>{if(a)oldById.set(a.id,{p:P[i],st:ST[i]})});
@@ -1607,22 +1636,14 @@ function draw(now){
       rig.selRing.scale.setScalar(s==='ask'?(1+0.12*Math.sin(t*8)):1);
     }
 
-    // Project crisp Retina HTML nameplates & speech bubbles using persistent DOM nodes!
-    const[lx,ly]=toScreen(wx,0.05,wz+0.44);
-    const lKey='lbl_'+a.id; usedOv.add(lKey);
-    const lEl=getOvEl(lKey,'flbl');
-    lEl.style.display='block';
-    lEl.className='flbl'+(selectedId===a.id?' sel':'');
-    if(lEl.textContent!==a.sh)lEl.textContent=a.sh;
-    lEl.style.left=lx.toFixed(1)+'px';lEl.style.top=ly.toFixed(1)+'px';
-
+    // Clean 3D view: NO cluttered nameplates under planets! Only subtle speech bubbles when talking/alerting
     let spTxt=null, spCol='#6A52C4';
-    if(s==='ask'){spTxt='✋ 확인 필요!';spCol='#D62B3A'}
-    else if(s==='done'&&at){spTxt='✦ 완료!';spCol='#177A4D'}
-    else if(rk&&now-ST[i].since<5000){spTxt=act.e+' '+act.n}
+    if(s==='ask'){spTxt=T('✋ 확인 필요!','✋ Needs Input!');spCol='#D62B3A'}
+    else if(s==='done'&&at){spTxt=T('✦ 완료!','✦ Done!');spCol='#177A4D'}
+    else if(rk&&now-ST[i].since<5000){spTxt=act.e+' '+T(act.n,act.en)}
     else if(!selectedId&&i===turnIdx&&!p.walk){
-      if(s==='idle'&&rObj&&rObj.idx>0&&ROAM_SPOTS[rObj.idx])spTxt=ROAM_SPOTS[rObj.idx].msg;
-      else{const u=usageOf(a.tool);const pool=(u&&u.h5>=75)?BANTER.tired:(s==='work'?BANTER.work:BANTER.idle);spTxt=pool[Math.floor(t/7+i)%pool.length];if(s==='work')spCol='#177A4D'}
+      if(s==='idle'&&rObj&&rObj.idx>0&&ROAM_SPOTS[rObj.idx])spTxt=T(ROAM_SPOTS[rObj.idx].msg,ROAM_SPOTS[rObj.idx].en);
+      else{const u=usageOf(a.tool);const bSet=BANTER[LANG]||BANTER.ko;const pool=(u&&u.h5>=75)?bSet.tired:(s==='work'?bSet.work:bSet.idle);spTxt=pool[Math.floor(t/7+i)%pool.length];if(s==='work')spCol='#177A4D'}
     }
     if(spTxt){
       const[bx2,by2]=toScreen(wx,rig.bodyGrp.position.y+0.68*p.sc,wz);
@@ -1643,8 +1664,8 @@ function draw(now){
   const[z1x,z1y]=toScreen(gx2x(1.15),0.08,gz2z(4.92));
   const[z2x,z2y]=toScreen(gx2x(4.65),0.08,gz2z(4.92));
   usedOv.add('z1');usedOv.add('z2');
-  const z1=getOvEl('z1','flbl zone');z1.style.display='block';z1.style.color='#B0581C';z1.textContent='🍽 휴게실';z1.style.left=z1x.toFixed(1)+'px';z1.style.top=z1y.toFixed(1)+'px';
-  const z2=getOvEl('z2','flbl zone');z2.style.display='block';z2.style.color='#237A48';z2.textContent='🏋 운동실';z2.style.left=z2x.toFixed(1)+'px';z2.style.top=z2y.toFixed(1)+'px';
+  const z1=getOvEl('z1','flbl zone');z1.style.display='block';z1.style.color='#B0581C';z1.textContent=T('🍽 휴게실','🍽 Lounge');z1.style.left=z1x.toFixed(1)+'px';z1.style.top=z1y.toFixed(1)+'px';
+  const z2=getOvEl('z2','flbl zone');z2.style.display='block';z2.style.color='#237A48';z2.textContent=T('🏋 운동실','🏋 Gym');z2.style.left=z2x.toFixed(1)+'px';z2.style.top=z2y.toFixed(1)+'px';
   hideUnusedOv(usedOv);
 
   // 5. Smooth 3D Camera Orbit & Unobstructed Zoom-In!

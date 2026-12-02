@@ -727,7 +727,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             if let tok = u.tokens { d["tokens"] = tok }
             if !d.isEmpty { us[k] = d }
         }
-        let payload: [String: Any] = ["agents": arr, "usage": us, "connected": connectedCache, "now": Date().timeIntervalSince1970]
+        let payload: [String: Any] = ["agents": arr, "usage": us, "connected": connectedCache, "lang": appLang(), "now": Date().timeIntervalSince1970]
         guard let d = try? JSONSerialization.data(withJSONObject: payload), let s = String(data: d, encoding: .utf8) else { return }
         web.evaluateJavaScript("window.spaceUpdate&&window.spaceUpdate(\(s))")
     }
@@ -836,25 +836,35 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         }
     }
 
+    func appLang() -> String { (config["lang"] as? String) == "en" ? "en" : "ko" }
+    func tr(_ ko: String, _ en: String) -> String { appLang() == "en" ? en : ko }
+
     func notifyChanges() {
         for a in agents {
             let p = prevState[a.id]
             if let p = p, p != a.state {
-                if a.state == "ask" { notify("✋ \(label(a)) 확인 필요!", a.ask.isEmpty ? "권한 승인 또는 답변을 기다리고 있어요" : a.ask) }
+                if a.state == "ask" {
+                    notify(tr("✋ \(label(a)) 확인 필요!", "✋ \(label(a)) needs input!"),
+                           a.ask.isEmpty ? tr("권한 승인 또는 답변을 기다리고 있어요", "Waiting for your approval or reply") : a.ask)
+                }
                 if a.state == "done" {
                     doneGlowUntil = Date().timeIntervalSince1970 + 15
-                    notify("✦ \(label(a)) 완료!", a.task.isEmpty ? "일이 끝났어요" : a.task)
+                    notify(tr("✦ \(label(a)) 완료!", "✦ \(label(a)) finished!"),
+                           a.task.isEmpty ? tr("일이 끝났어요", "Task completed") : a.task)
                 }
-                if p == "off" && a.state != "off" { notify("🚪 \(name(a.tool)) 출근", a.project.isEmpty ? "근무 타이머 시작" : "\(a.project) 근무 시작") }
+                if p == "off" && a.state != "off" {
+                    notify(tr("🚪 \(name(a.tool)) 출근", "🚪 \(name(a.tool)) arrived"),
+                           a.project.isEmpty ? tr("근무 타이머 시작", "Session started") : tr("\(a.project) 근무 시작", "Working in \(a.project)"))
+                }
             }
             prevState[a.id] = a.state
         }
         for (tool, u) in usage {
             guard let h = u.h5 else { continue }
             if let ph = prevH5[tool] {
-                if ph < 70 && h >= 70 && h < 90 { notify("🟡 \(name(tool)) \(Int(h))%", "무거운 일은 조심! 몸이 커지는 중") }
-                if ph < 90 && h >= 90 { notify("🔋 \(name(tool)) \(Int(h))% · 회복하러 갔어요", "리셋되면 다시 출근해요") }
-                if ph >= 90 && h < 50 { notify("🌅 \(name(tool)) 회복! 출근!", "사용량이 리셋됐어요") }
+                if ph < 70 && h >= 70 && h < 90 { notify("🟡 \(name(tool)) \(Int(h))%", tr("무거운 일은 조심! 몸이 커지는 중", "Approaching 5h limit")) }
+                if ph < 90 && h >= 90 { notify(tr("🔋 \(name(tool)) \(Int(h))% · 회복하러 갔어요", "🔋 \(name(tool)) \(Int(h))% · Recharging"), tr("리셋되면 다시 출근해요", "Will return after reset")) }
+                if ph >= 90 && h < 50 { notify(tr("🌅 \(name(tool)) 회복! 출근!", "🌅 \(name(tool)) recharged!"), tr("사용량이 리셋됐어요", "Usage limit reset")) }
             }
             prevH5[tool] = h
         }
@@ -1031,20 +1041,20 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     func showMenu() {
         let m = NSMenu()
         let cc = claudeConnected()
-        m.addItem(withTitle: cc ? "✓ Claude Code 연결됨 — 연결 끊기" : "Claude Code 연결…",
+        m.addItem(withTitle: cc ? tr("✓ Claude Code 연결됨 — 연결 끊기", "✓ Claude Code Connected — Disconnect") : tr("Claude Code 연결…", "Connect Claude Code…"),
                   action: cc ? #selector(disconnectClaude) : #selector(connectClaude), keyEquivalent: "").target = self
         let ac = agyConnected()
-        m.addItem(withTitle: ac ? "✓ Antigravity 연결됨 — 연결 끊기" : "Antigravity 연결…",
+        m.addItem(withTitle: ac ? tr("✓ Antigravity 연결됨 — 연결 끊기", "✓ Antigravity Connected — Disconnect") : tr("Antigravity 연결…", "Connect Antigravity…"),
                   action: ac ? #selector(disconnectAgy) : #selector(connectAgy), keyEquivalent: "").target = self
         let gc = geminiConnected()
-        m.addItem(withTitle: gc ? "✓ Gemini 연결됨 — 연결 끊기" : "Gemini 연결…",
+        m.addItem(withTitle: gc ? tr("✓ Gemini 연결됨 — 연결 끊기", "✓ Gemini Connected — Disconnect") : tr("Gemini 연결…", "Connect Gemini…"),
                   action: gc ? #selector(disconnectGemini) : #selector(connectGemini), keyEquivalent: "").target = self
         let xc = codexConnected()
-        m.addItem(withTitle: xc ? "✓ Codex / GPT 연결됨 — 연결 끊기" : "Codex / GPT 연결…",
+        m.addItem(withTitle: xc ? tr("✓ Codex / GPT 연결됨 — 연결 끊기", "✓ Codex / GPT Connected — Disconnect") : tr("Codex / GPT 연결…", "Connect Codex / GPT…"),
                   action: xc ? #selector(disconnectCodex) : #selector(connectCodex), keyEquivalent: "").target = self
         m.addItem(.separator())
 
-        let sk = NSMenuItem(title: "🪐 행성 모습", action: nil, keyEquivalent: ""); let sm = NSMenu()
+        let sk = NSMenuItem(title: tr("🪐 행성 모습", "🪐 Planet Skin"), action: nil, keyEquivalent: ""); let sm = NSMenu()
         for tool in TOOL_ORDER {
             let ai = NSMenuItem(title: name(tool), action: nil, keyEquivalent: ""); let am = NSMenu()
             for s in SKINS {
@@ -1057,7 +1067,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         }
         sk.submenu = sm; m.addItem(sk)
 
-        let pl = NSMenuItem(title: "📊 Claude 플랜 기준", action: nil, keyEquivalent: ""); let pm = NSMenu()
+        let pl = NSMenuItem(title: tr("📊 Claude 플랜 기준", "📊 Claude Plan Budget"), action: nil, keyEquivalent: ""); let pm = NSMenu()
         for (k, title, _, _) in PLAN_BUDGETS {
             let it = NSMenuItem(title: title, action: #selector(setPlan(_:)), keyEquivalent: "")
             it.target = self; it.representedObject = k
@@ -1066,16 +1076,35 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         }
         pl.submenu = pm; m.addItem(pl)
 
-        let li = NSMenuItem(title: "로그인할 때 열기", action: #selector(toggleLogin), keyEquivalent: ""); li.target = self
+        let lg = NSMenuItem(title: "🌐 언어 / Language", action: nil, keyEquivalent: ""); let lm = NSMenu()
+        for (k, title) in [("ko", "한국어"), ("en", "English")] {
+            let it = NSMenuItem(title: title, action: #selector(setLang(_:)), keyEquivalent: "")
+            it.target = self; it.representedObject = k
+            it.state = appLang() == k ? .on : .off
+            lm.addItem(it)
+        }
+        lg.submenu = lm; m.addItem(lg)
+
+        let li = NSMenuItem(title: tr("로그인할 때 열기", "Launch at Login"), action: #selector(toggleLogin), keyEquivalent: ""); li.target = self
         if #available(macOS 13.0, *) { li.state = SMAppService.mainApp.status == .enabled ? .on : .off }
         m.addItem(li)
         if agents.contains(where: { $0.state == "off" }) {
-            m.addItem(withTitle: "퇴근한 자리 비우기", action: #selector(clearOffline), keyEquivalent: "").target = self
+            m.addItem(withTitle: tr("퇴근한 자리 비우기", "Clear Offline Seats"), action: #selector(clearOffline), keyEquivalent: "").target = self
         }
-        m.addItem(withTitle: "데이터 폴더 열기", action: #selector(openData), keyEquivalent: "").target = self
+        m.addItem(withTitle: tr("데이터 폴더 열기", "Open Data Folder"), action: #selector(openData), keyEquivalent: "").target = self
         m.addItem(.separator())
-        m.addItem(withTitle: "Space Office 끄기", action: #selector(quit), keyEquivalent: "q").target = self
+        m.addItem(withTitle: tr("Space Office 끄기", "Quit Space Office"), action: #selector(quit), keyEquivalent: "q").target = self
         item.menu = m; item.button?.performClick(nil); item.menu = nil
+    }
+
+    @objc func setLang(_ s: NSMenuItem) {
+        guard let k = s.representedObject as? String else { return }
+        config["lang"] = k
+        if let d = try? JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .withoutEscapingSlashes]) {
+            try? d.write(to: DATA.appendingPathComponent("config.json"))
+        }
+        web.evaluateJavaScript("window.setLang&&window.setLang('\(k)')")
+        push(force: true)
     }
 
     @objc func setSkin(_ s: NSMenuItem) {
