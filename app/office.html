@@ -40,18 +40,18 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .orbitHint{position:absolute;right:9px;top:9px;padding:2.5px 7px;border-radius:99px;background:#1A153888;color:#FFFFFFcc;font-size:9.5px;font-weight:700;backdrop-filter:blur(4px);pointer-events:none;transition:opacity .4s}
 
 /* Bottom interactive panel */
-.panel{display:none;border-top:2px solid var(--c,#7A5CD6);background:linear-gradient(180deg,#FCFBFF 0%,#F6F1FF 100%);padding:10px 12px 11px;font-size:11.5px;box-sizing:border-box}
+.panel{display:none;border-top:2px solid var(--c,#7A5CD6);background:linear-gradient(180deg,#FCFBFF 0%,#F6F1FF 100%);padding:10px 10px 11px;font-size:11.5px;box-sizing:border-box}
 .panel.on{display:block}
-.panel .ph{display:flex;align-items:center;gap:6px}
-.panel .pname{font-size:13px;font-weight:800;color:#2A2550}
-.panel .badge{font-size:10px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap}
-.panel .acts{margin-left:auto;display:flex;align-items:center;gap:5px}
-.panel .btn{border:1px solid #E2D9F8;background:#fff;color:#5A43B0;border-radius:8px;padding:3px 8px;font-size:10.5px;font-weight:700;cursor:pointer}
+.panel .ph{display:flex;align-items:center;gap:4px;min-width:0}
+.panel .pname{font-size:12.5px;font-weight:800;color:#2A2550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.panel .badge{font-size:9.5px;font-weight:700;border-radius:99px;padding:2px 6px;white-space:nowrap;flex-shrink:0}
+.panel .acts{margin-left:auto;display:flex;align-items:center;gap:3.5px;flex-shrink:0}
+.panel .btn{border:1px solid #E2D9F8;background:#fff;color:#5A43B0;border-radius:8px;padding:3px 6.5px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0}
 .panel .btn:hover{background:#F2ECFF}
 .panel .btn.on{background:#EDE5FF;border-color:#7A5CD6;color:#4B32A8}
 .panel .btn.chat{background:#7A5CD6;color:#fff;border-color:#7A5CD6}
 .panel .btn.chat:hover{background:#684AC4}
-.panel .xbtn{border:none;background:transparent;color:#9A94B2;font-size:14px;line-height:1;padding:2px 5px;cursor:pointer;border-radius:6px}
+.panel .xbtn{border:none;background:transparent;color:#9A94B2;font-size:13.5px;line-height:1;padding:2px 4px;cursor:pointer;border-radius:6px;flex-shrink:0}
 .panel .xbtn:hover{background:#EFEAFE;color:#2A2550}
 
 /* Compact 3D Style Wardrobe */
@@ -74,14 +74,14 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .avaBox{width:50px;height:50px;border-radius:14px;background:radial-gradient(circle at 30% 30%,#FFF5FA,#E5DBFF);border:1.5px solid #E2D9F8;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px #2A255016;cursor:pointer;transition:transform .14s}
 .avaBox:hover{transform:scale(1.06)}
 .avaBox:active{transform:scale(.95)}
-.ageChip{font-size:9.5px;font-weight:800;border-radius:99px;padding:2px 7px;background:#F3ECFF;color:#5B41B8;white-space:nowrap}
-.bsubRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px}
-.talkMore{border:1px solid #E2D9F8;background:#FAF7FF;color:#6448C4;border-radius:99px;padding:1.5px 8px;font-size:9.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.ageChip{font-size:9.5px;font-weight:800;border-radius:99px;padding:2px 6px;background:#F3ECFF;color:#5B41B8;white-space:nowrap;flex-shrink:0}
+.bsubRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;min-width:0}
+.talkMore{border:1px solid #E2D9F8;background:#FAF7FF;color:#6448C4;border-radius:99px;padding:1.5px 8px;font-size:9.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}
 .talkMore:hover{background:#EDE4FF;border-color:#BFA8F5}
 .bubble{position:relative;flex:1;min-width:0;padding:8px 11px;background:#fff;border:1.5px solid #E5DCFA;border-radius:13px;color:#2A2550;font-size:11.5px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 3px 10px #2A25500e}
 .bubble:before{content:"";position:absolute;top:16px;left:-6px;width:9px;height:9px;background:#fff;border-left:1.5px solid #E5DCFA;border-bottom:1.5px solid #E5DCFA;transform:rotate(45deg)}
 .btxt{font-weight:700;min-height:16px}
-.bsub{margin-top:3px;font-size:10px;color:#8A84A3;font-weight:600}
+.bsub{margin-top:0;font-size:10px;color:#8A84A3;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .energy{margin-top:9px;background:#fff;border:1px solid #EAE2FA;border-radius:10px;padding:7px 10px}
 .energy .er{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;color:#2A2550}
@@ -1663,7 +1663,7 @@ function renderPanel(){
     p.dataset.aid=a.id;
     p.innerHTML=`
       <div class="ph">
-        <span class="pname">${esc(a.n)}</span>
+        <span class="pname" title="${esc(a.n)}">${esc(a.sh||a.n)}</span>
         <span class="badge" id="pbadge" style="background:${L[1]};color:${L[2]}">${L[0]}</span>
         <span class="ageChip" id="pagechip" style="background:${age.bg};color:${age.col}">${ageTxt}</span>
         <div class="acts">
