@@ -114,7 +114,7 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .tdel{border:none;background:transparent;color:#B0AAC8;font-size:12px;cursor:pointer;padding:0 3px;line-height:1}
 .tdel:hover{color:#E0473F}
 .todoAdd{display:flex;gap:5px;margin-top:7px}
-.todoAdd input{flex:1;border:1.5px solid #E2D9F8;border-radius:8px;padding:5px 8px;font-size:11px;font-family:inherit;color:#2A2550;background:#fff;outline:none}
+.todoAdd input{flex:1;border:1.5px solid #E2D9F8;border-radius:8px;padding:5px 8px;font-size:11px;font-family:inherit;color:#2A2550;background:#fff;outline:none;-webkit-user-select:text;user-select:text}
 .todoAdd input:focus{border-color:#7A5CD6}
 .todoAdd button{border:none;background:#7A5CD6;color:#fff;border-radius:8px;padding:0 10px;font-size:11px;font-weight:800;cursor:pointer}
 .todoAdd button:hover{background:#684AC4}
@@ -155,7 +155,7 @@ window.setLang=function(l){
   LANG=nl;try{localStorage.setItem('so-lang',LANG)}catch(e){}
   applyStaticLang();talkFull='';
   const p=document.getElementById('panel');if(p)p.dataset.aid='';
-  ui();
+  renderTodos(true);ui();
 };
 
 const SK={
@@ -423,6 +423,17 @@ const auroraMat=new THREE.MeshBasicMaterial({color:0x62F5C8,transparent:true,opa
 const auroraMesh=new THREE.Mesh(auroraGeo,auroraMat);
 auroraMesh.position.set(-0.8,3.6,-6.0);auroraMesh.rotation.y=0.35;
 cosmosGrp.add(auroraMesh);
+
+// Glow sprite texture helper (declared early so cosmos & planets can both use it!)
+const glowTexCache={};
+function makeGlowTex(hexStr){
+  if(glowTexCache[hexStr])return glowTexCache[hexStr];
+  const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');
+  const gr=x.createRadialGradient(64,64,12,64,64,62);
+  gr.addColorStop(0,hexStr+'cc');gr.addColorStop(.45,hexStr+'44');gr.addColorStop(1,hexStr+'00');
+  x.fillStyle=gr;x.fillRect(0,0,128,128);
+  const tx=new THREE.CanvasTexture(c);glowTexCache[hexStr]=tx;return tx;
+}
 
 // 🐋 Secret Healing Easter Egg: Luminous 3D Cosmic Whale swimming across deep space!
 const whaleGrp=new THREE.Group();
@@ -924,16 +935,6 @@ function makePlanetTex(kind){
   }
   const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;
   planetTexCache[kind]=tx;return tx;
-}
-
-const glowTexCache={};
-function makeGlowTex(hexStr){
-  if(glowTexCache[hexStr])return glowTexCache[hexStr];
-  const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');
-  const gr=x.createRadialGradient(64,64,12,64,64,62);
-  gr.addColorStop(0,hexStr+'cc');gr.addColorStop(.45,hexStr+'44');gr.addColorStop(1,hexStr+'00');
-  x.fillStyle=gr;x.fillRect(0,0,128,128);
-  const tx=new THREE.CanvasTexture(c);glowTexCache[hexStr]=tx;return tx;
 }
 
 const planetMeshes=new Map(); // agentId -> 3D rig
@@ -1457,13 +1458,18 @@ function fmtShortDate(){const d=new Date();return `${d.getMonth()+1}/${d.getDate
 function toggleTodos(){
   todoOpen=!todoOpen;
   if(todoOpen&&selectedId){selectedId=null;styleOpen=false;renderPanel();renderTabs()}
-  renderTodos();syncHeight();
+  renderTodos(true);syncHeight();
+  if(todoOpen){
+    nativeMsg({action:'focusInput'});
+    setTimeout(()=>{const inp=document.getElementById('todoInp');if(inp)inp.focus()},60);
+  }
 }
 function addTodoItem(){
   const inp=document.getElementById('todoInp');if(!inp)return;
   const txt=inp.value.trim();if(!txt||TODOS.length>=3)return;
   TODOS.push({id:Date.now().toString(36),t:txt,d:false});
-  saveTodos();renderTodos();syncHeight();
+  saveTodos();renderTodos(true);syncHeight();
+  setTimeout(()=>{const el=document.getElementById('todoInp');if(el)el.focus()},30);
 }
 function toggleTodoItem(id){
   const it=TODOS.find(x=>x.id===id);if(!it)return;
@@ -1475,15 +1481,15 @@ function toggleTodoItem(id){
     const allDone=TODOS.length>0&&TODOS.every(x=>x.d);
     toast(allDone?T('✦ 오늘 꼭 할 일 모두 완료!','✦ All today\'s must-dos done!'):T('✦ 할 일 완료!','✦ Task checked off!'),it.t);
   }
-  renderTodos();
+  renderTodos(true);
 }
 function delTodoItem(id){
   TODOS=TODOS.filter(x=>x.id!==id);
-  saveTodos();renderTodos();syncHeight();
+  saveTodos();renderTodos(true);syncHeight();
 }
 window.toggleTodos=toggleTodos;window.addTodoItem=addTodoItem;window.toggleTodoItem=toggleTodoItem;window.delTodoItem=delTodoItem;
 
-function renderTodos(){
+function renderTodos(rebuild=false){
   const btn=document.getElementById('todoBtn');
   const box=document.getElementById('todoBox');
   const pill=document.getElementById('focusPill');
@@ -1501,6 +1507,11 @@ function renderTodos(){
   if(!box)return;
   if(!todoOpen){box.classList.remove('on');box.innerHTML='';return}
   box.classList.add('on');
+  // Never wipe the input box while user is typing (periodic spaceUpdate calls renderTodos(false))!
+  if(!rebuild&&box.querySelector('#todoDate')){
+    const td=box.querySelector('#todoDate');if(td)td.textContent='📅 '+fmtTodayClock();
+    return;
+  }
   const rows=TODOS.length?TODOS.map(it=>`
     <div class="trow${it.d?' done':''}">
       <button class="tchk" onclick="toggleTodoItem('${it.id}')">${it.d?'✓':''}</button>
@@ -1509,7 +1520,7 @@ function renderTodos(){
     </div>`).join(''):`<div style="font-size:11px;color:#8E88A8;padding:4px 2px">${T('오늘 무조건 끝낼 핵심 할 일 1~2개만 적어두세요 ✨','Write 1–2 must-do goals for today ✨')}</div>`;
   const addBar=TODOS.length<3?`
     <div class="todoAdd">
-      <input id="todoInp" maxlength="42" placeholder="${T('오늘 꼭 할 일 입력 후 Enter…','Add a must-do & press Enter…')}" onkeydown="if(event.key==='Enter')addTodoItem()">
+      <input id="todoInp" type="text" maxlength="42" placeholder="${T('오늘 꼭 할 일 입력 후 Enter…','Add a must-do & press Enter…')}" onfocus="nativeMsg({action:'focusInput'})" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addTodoItem()}">
       <button onclick="addTodoItem()">+</button>
     </div>`:'';
   box.innerHTML=`

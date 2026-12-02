@@ -1,96 +1,100 @@
+<div align="center">
+
 # 🛰 Space Office
 
-> **AI 4개 켜놓고 창마다 확인하느라 지쳤다면 — 맥 메뉴 막대 ☀ 한 번 눌러 3D 우주 정거장으로 들어가세요.**
-> Click ☀ on your Mac menu bar to zoom straight into your AI agents' Stylized 3D space station (Claude · Antigravity · Gemini · GPT).
+**AI 4개 켜놓고 창마다 확인하느라 지쳤다면 — 맥 메뉴 막대 `☀` 한 번 눌러 3D 우주 정거장으로 들어가세요.**
+*Your AI agents, living in a Stylized 3D cosmic station on your Mac menu bar — 0 tokens, 100% local.*
 
-**🌐 Interactive Landing Page (MacBook 3D 데모):** https://sunnyim228.github.io/space-office/ · **📢 Release Notes:** [CHANGELOG.md](CHANGELOG.md) (`v0.3.4`)
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-2A2550?style=flat-square&logo=apple)](https://github.com/sunnyim228/space-office)
+[![Version](https://img.shields.io/badge/version-v0.3.4-7A5CD6?style=flat-square)](CHANGELOG.md)
+[![Tokens](https://img.shields.io/badge/AI%20Tokens-0%20(100%25%20Local)-2FBF8A?style=flat-square)](#how-it-works)
+[![Languages](https://img.shields.io/badge/Lang-한국어%20%7C%20English-4F7BE0?style=flat-square)](#features)
 
-> 🛸 **자동 업데이트 & 우주선 공지 내장:** 새 버전이 올라오면 메뉴바 우클릭 `🔄 업데이트 확인` 또는 우주 정거장 하늘을 지나가는 **3D 우주선 공지 배너** 클릭 한 번으로 자동 업데이트(`git pull && ./build.sh --run`)됩니다.
+**[🌐 라이브 3D 랜딩 페이지](https://sunnyim228.github.io/space-office/)** &nbsp;·&nbsp; **[🚀 1분 설치하기](#-install-macos-13)** &nbsp;·&nbsp; **[📢 업데이트 기록 (Changelog)](CHANGELOG.md)**
 
-<p align="center">
-  <img src="docs/preview.gif" width="460" alt="MacBook Menu Bar Click -> Zoom into 3D Space Office" />
-  &nbsp;&nbsp;
-  <img src="docs/preview_style.gif" width="195" alt="Space Office — 3D Zoom & Style Wardrobe" />
-</p>
+<br/>
 
-<p align="center">
-  <sub>▲ 왼쪽: 맥북 작업 중 메뉴바 ☀ 클릭 → 4대 AI 사용량 &amp; Stylized 3D 우주 정거장 줌인 &nbsp;|&nbsp; 오른쪽: 행성 클릭 3D 줌인 · 3D 스타일 옷장</sub>
-</p>
+<img src="docs/preview.gif" width="640" alt="Space Office — MacBook Menu Bar Click to Stylized 3D Space Station" />
+
+<sub>▲ 맥북 작업 중 메뉴바 <code>☀</code> 클릭 → 4대 AI 사용량 확인 → Stylized 3D 우주 정거장 줌인 &amp; 3D 우주 고래 이스터에그</sub>
+
+</div>
 
 ---
 
-## 🤔 왜 Space Office를 써야 할까요? (4가지 이유)
+## 🤔 왜 Space Office를 써야 할까요?
 
-| 이런 불편함이 있었다면 | Space Office가 바로 해결합니다 |
+> AI 에이전트를 여러 개 동시에 돌릴수록 생기는 **진짜 불편함 4가지**를 메뉴 막대 하나로 해결합니다.
+
+1. **😫 승인 창 뜬 줄도 모르고 20분 날리는 문제 해결**
+   - 다른 창을 보다가도 권한 승인이 필요하면 빨간 `✋` 배지와 함께 **메뉴바 `☀` 아이콘 바로 아래**로 반투명 유리 알림이 내려옵니다.
+   - 작업이 끝나면 태양이 15초간 밝게 반짝여서 창을 일일이 눌러볼 필요가 없습니다.
+
+2. **📉 Claude · Antigravity · Gemini · GPT 한도를 한곳에서 확인**
+   - 작업 한창일 때 갑자기 한도가 끊기지 않도록 **4대 AI의 5시간 · 주간 잔여 에너지**를 상단 바 하나에서 실시간으로 확인합니다.
+
+3. **🔒 지켜보는 데 API 토큰 0원 · 외부 서버 전송 0바이트**
+   - Space Office는 AI API를 단 한 번도 부르지 않습니다.
+   - 0.03초 만에 끝나는 로컬 훅과 내 맥의 로컬 세션 로그만 읽기 때문에 비용도, 코드 유출 걱정도 없습니다.
+
+4. **🐋 기다리는 시간까지 힐링이 되는 3D 우주 정거장 & 오늘 꼭 할 일**
+   - 일할 땐 책상 앞에서 코딩, 쉴 땐 3D 우주 온천(오리 + 머리 수건)·러닝머신·덤벨·빈백에서 쉬는 AI 동료들!
+   - 하단 **`📌 오늘 할 일`**에 핵심 목표 1~3개를 적어두고 체크하면 3D 별빛 축포가 터지고, 밤하늘의 먼 토성을 클릭하면 **빛나는 3D 우주 고래**가 헤엄쳐 지나갑니다.
+
+---
+
+## ✨ Features
+
+| 기능 | 설명 |
 |---|---|
-| 😫 **승인 창 뜬 줄도 모르고 20분 날렸다** | 권한 승인 대기 시 빨간 `✋` 배지 + **메뉴바 ☀ 아이콘 바로 아래**로 유리 알림 팝업! 완료 시 태양이 15초간 밝게 반짝입니다. |
-| 📉 **어느 AI 한도가 얼마나 남았는지 모른다** | **Claude · Antigravity · Gemini · GPT(Codex)** 4대 AI의 **5시간 · 주간 잔여 에너지**를 상단 바 하나에서 실시간 확인합니다. |
-| 💸 **모니터링 앱이 토큰을 먹거나 외부 전송할까 걱정된다** | **AI API 호출 0번 · 토큰 0원 · 100% 내 맥 로컬 전용.** 로컬 훅(0.03초)과 로컬 세션 로그만 읽습니다. |
-| 😴 **터미널 로그만 기다리며 보는 게 지루하다** | **Stylized 3D 우주 정거장**(드래그 회전 지원)에서 일할 땐 코딩, 쉴 땐 3D 우주 온천·러닝머신·덤벨·에스프레소 바! 무료 **3D 옷장(`🎨 스타일`)** 포함. |
+| **🌌 Stylized 3D 우주 정거장** | Three.js 기반 파스텔 클레이 3D · **드래그 회전**(우주 하늘·오로라 감상) · **트랙패드/휠 스크롤 줌** · 별빛 커서 트레일 |
+| **🤖 4대 AI 통합 지원** | **Claude Code/Desktop · Antigravity · Gemini (App & CLI) · Codex / GPT** 원클릭 연결 & 데스크톱 앱 자동 감지 |
+| **🔔 메뉴바 바로 아래 유리 알림** | 우측 구석 알림 센터 대신 `☀` 아이콘 바로 아래로 부드럽게 내려오는 Liquid-Glass 팝업 (포커스 방해 없음) |
+| **🎨 무료 3D 스타일 옷장** | 행성 클릭 3D 줌인 → 옷 6종 · 모자 8종 · 안경 4종 · 소품 4종 실시간 3D 코디 + `💬 대화` 앱 바로가기 |
+| **📌 오늘 꼭 할 일 & 이스터에그** | 오늘 날짜·실시간 시계 + 핵심 할 일 1~3개(완료 시 3D 축포) · 🐋 우주 고래 / ☄ 소원 별똥별 / 🔮 수정구 이스터에그 |
+| **🌐 한국어 / English & 자동 업데이트** | 우클릭 1클릭 언어 전환 · 새 버전 출시 시 **3D 우주선 플라이바이 공지** & 원클릭 자동 업데이트 |
+
+<details>
+<summary><b>🎨 3D 줌인 &amp; 스타일 옷장 미리보기 펼치기</b></summary>
+<p align="center">
+  <br/>
+  <img src="docs/preview_style.gif" width="320" alt="Space Office — 3D Zoom & Style Wardrobe" />
+</p>
+</details>
 
 ---
 
-## 🧭 동작 방식 (토큰 0원 · 100% 로컬)
+<a id="how-it-works"></a>
+## 🧭 How It Works (0 Tokens, 100% Local)
 
 ```mermaid
 flowchart LR
-  subgraph AI["🤖 내 맥의 AI 도구들"]
-    C["☀ Claude Code / Desktop"]
-    A["🌍 Antigravity"]
-    G["🔱 Gemini App / CLI"]
-    X["🔴 Codex / GPT"]
-  end
-
-  subgraph LOCAL["🔒 로컬 신호만 읽기 (외부 전송 0 · 토큰 0)"]
-    H["~/.space-office/agents/*.json<br/>(로컬 훅 이벤트 &amp; 데스크톱 앱 실행 감지)"]
-    L["로컬 세션 로그<br/>(Claude · AGY · Gemini · Codex 사용량)"]
-  end
-
-  subgraph APP["🛰 Space Office (macOS 메뉴바)"]
-    MB["☀ 메뉴바 아이콘 + 바로 아래 유리 알림<br/>(완료 15초 반짝임 · 승인 빨간 ✋)"]
-    ST["🌌 Stylized 3D 우주 정거장 (Three.js)<br/>(드래그 회전 · 3D 가구 인터랙션 · 3D 옷장)"]
-  end
-
-  C & A & G & X --> H & L
-  H & L --> APP
-  APP --> MB & ST
+  A["☀ Claude · 🌍 Antigravity<br/>🔱 Gemini · 🔴 Codex/GPT"] -->|로컬 훅 & 로컬 로그| B["🔒 ~/.space-office/<br/>(외부 전송 0 · 토큰 0)"]
+  B --> C["🛰 Space Office (macOS 메뉴바)<br/>☀ 바로 아래 유리 알림 · 3D 정거장 · 4대 사용량"]
 ```
 
 ---
 
-## 🪐 행성 상태 & 3D 정거장 활동
-
-| 상태 | 언제 바뀌나요? | 3D 우주 정거장 모습 |
-|---|---|---|
-| 🚪 **퇴근** | 세션 종료 / 앱 닫힘 | 3D 에어락 자동문이 열리며 퇴근, 노트북 닫힘 |
-| ☕ **휴식·취미** | 세션 열림, 대기 중 | ♨ 3D 우주 온천(오리 + 머리 수건) · 🏃 3D 러닝머신 질주 · 💪 3D 덤벨 · 🛋 별 빈백 · 📚 책장 독서 · ☕ 에스프레소 |
-| ⌨ **일하는 중** | 프롬프트 실행 중 | 회전의자에 앉아 빛나는 3D 모니터 앞에서 타이핑 · **사용량에 따라 행성 크기 성장** |
-| ✋ **확인 필요** | 권한 승인 / 입력 대기 | 빨간 `✋` 경고 링 + 메뉴바 ☀ 바로 아래 알림 팝업 |
-| ✦ **완료** | 작업 완료 | 메뉴바 ☀ 15초간 반짝임 + 바로 아래 완료 알림 (클릭 시 즉시 열기) |
-| 🔋 **회복 중** | 5시간 사용량 ≥ 90% | 리셋까지 랜덤 회복 6종 (📖 회복 도감 자동 수집) |
-
----
-
-## 🚀 1분 설치 (macOS 13+)
+## 🚀 Install (macOS 13+)
 
 ```bash
 git clone https://github.com/sunnyim228/space-office
 cd space-office/app && ./build.sh --run
 ```
 
-1. 메뉴 막대에 뜬 **☀ 태양이 아이콘**을 **우클릭**하세요.
-2. **Claude Code · Antigravity · Gemini · Codex / GPT**를 클릭해 원클릭 연결하세요. *(Gemini.app / ChatGPT.app / Claude.app은 실행만 해도 자동 출근!)*
-3. ☀ 아이콘을 클릭하면 **3D 우주 정거장**이 열립니다 — **마우스 드래그로 3D 회전**, **행성 클릭으로 줌인 & `🎨 스타일` 3D 코디 & `💬 대화` 바로가기**!
+1. 메뉴 막대에 뜬 **☀ 태양이 아이콘**을 **우클릭**해 원하는 AI를 연결하세요. *(기존 설정은 자동 백업되며, `Gemini.app` · `ChatGPT.app` · `Claude.app`은 켜두기만 해도 자동 출근합니다!)*
+2. 우클릭 메뉴의 **`🌐 언어 / Language`**에서 한국어 / English를 언제든 바꿀 수 있습니다.
+3. 새 버전이 올라오면 하늘을 지나가는 **3D 우주선 공지** 또는 우클릭 **`🔄 업데이트 확인`**으로 원클릭 업데이트됩니다.
 
-> Requires Xcode Command Line Tools (`xcode-select --install`). 앱은 로컬 ad-hoc 서명되며, 처음 실행 시 macOS 경고가 뜨면 앱 우클릭 → 열기를 눌러주세요.
+> Xcode Command Line Tools(`xcode-select --install`)가 필요합니다. 로컬 ad-hoc 서명 앱이므로 첫 실행 시 macOS 보안 경고가 뜨면 앱 우클릭 → 열기를 눌러주세요.
 
 ---
 
 ## 📂 Repo Structure
 
-- [`app/`](app/) — macOS 메뉴바 앱 ([`SpaceOffice.swift`](app/SpaceOffice.swift), [`office.html`](app/office.html), [`three.min.js`](app/three.min.js), [`hook.sh`](app/hook.sh), [`AppIcon.png`](app/AppIcon.png), [`build.sh`](app/build.sh))
-- [`docs/`](docs/) — GitHub Pages 랜딩 페이지 ([`index.html`](docs/index.html)), 라이브 3D 웹 데모 ([`demo/office.html`](docs/demo/office.html)), 프리뷰 GIF ([`preview.gif`](docs/preview.gif), [`preview_style.gif`](docs/preview_style.gif))
-- [`prototype/`](prototype/) — 초기 디자인 프로토타입
+- [`app/`](app/) — macOS 메뉴바 앱 ([`SpaceOffice.swift`](app/SpaceOffice.swift), [`office.html`](app/office.html), [`three.min.js`](app/three.min.js), [`hook.sh`](app/hook.sh), [`build.sh`](app/build.sh))
+- [`docs/`](docs/) — GitHub Pages 랜딩 페이지 ([`index.html`](docs/index.html)), 라이브 3D 데모 ([`demo/office.html`](docs/demo/office.html)), 프리뷰 GIF ([`preview.gif`](docs/preview.gif))
+- [`version.json`](version.json) · [`CHANGELOG.md`](CHANGELOG.md) — 자동 업데이트 메타데이터 및 릴리즈 노트
 
 ## License
 아직 정하지 않았어요 — 지금은 모든 권리 보유. · Not decided yet — all rights reserved for now.

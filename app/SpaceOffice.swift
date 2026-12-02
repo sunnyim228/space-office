@@ -251,6 +251,10 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             push(force: true)
         case "updateNow":
             performUpdate()
+        case "focusInput":
+            NSApp.activate(ignoringOtherApps: true)
+            web.window?.makeKeyAndOrderFront(nil)
+            web.window?.makeFirstResponder(web)
         default: break
         }
     }
@@ -1052,6 +1056,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         else if let b = item.button {
             pop.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
             NSApp.activate(ignoringOtherApps: true)
+            web.window?.makeKeyAndOrderFront(nil)
+            web.window?.makeFirstResponder(web)
             web.evaluateJavaScript("window.spaceVisible&&window.spaceVisible(true)")
             triggerUsageScan(now: Date().timeIntervalSince1970, needClaude: true, needAgy: true)
             push(force: true)
