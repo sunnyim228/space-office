@@ -1,0 +1,19 @@
+{
+  "version": "0.3.3",
+  "date": "2026-12-02",
+  "title_ko": "v0.3.3 — Stylized 3D 우주 정거장 & 별빛 커서",
+  "title_en": "v0.3.3 — Stylized 3D Station & Starlight Cursor",
+  "notes_ko": [
+    "Stylized 3D 우주 정거장 — 마우스 드래그로 우주 하늘·오로라·토성까지 자유 감상",
+    "Claude · Antigravity · Gemini · GPT(Codex) 4대 AI 사용량 실시간 통합 표시",
+    "메뉴바 ☀ 아이콘 바로 아래로 내려오는 Liquid-Glass 알림 + 한국어/English 전환",
+    "무료 3D 스타일 옷장 & 마우스 별빛 트레일 + 자동 업데이트 확인 기능"
+  ],
+  "notes_en": [
+    "Stylized 3D space station — drag to orbit & gaze up at the cosmos, aurora & ringed planet",
+    "Unified live usage bars for Claude, Antigravity, Gemini & GPT (Codex)",
+    "Liquid-Glass drop-down alerts right below the ☀ menu bar icon + KO/EN toggle",
+    "Free 3D style wardrobe, starlight cursor trail & built-in update checker"
+  ],
+  "url": "https://github.com/sunnyim228/space-office"
+}

@@ -139,6 +139,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var lastIconStaticKey: String = ""
     var bannerPanel: NSPanel?
     var bannerTimer: Timer?
+    var latestRelease: [String: Any]?
+    var hasUpdate: Bool = false
+    var appVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.3.3" }
 
     func refreshConnected() {
         connectedCache = [
@@ -175,6 +178,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         drawIcon()
         Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.tick() }
         anim = Timer.scheduledTimer(withTimeInterval: 0.14, repeats: true) { [weak self] _ in self?.drawIcon() }
+        // Check GitHub for new releases at launch + every 6 hours
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in self?.checkForUpdates(manual: false) }
+        Timer.scheduledTimer(withTimeInterval: 21600, repeats: true) { [weak self] _ in self?.checkForUpdates(manual: false) }
     }
 
     func popoverDidClose(_ notification: Notification) {
@@ -237,6 +243,14 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             }
         case "clearOff":
             clearOffline()
+        case "ackVersion":
+            config["seenVersion"] = appVersion
+            if let d = try? JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .withoutEscapingSlashes]) {
+                try? d.write(to: DATA.appendingPathComponent("config.json"))
+            }
+            push(force: true)
+        case "updateNow":
+            performUpdate()
         default: break
         }
     }
@@ -727,7 +741,13 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             if let tok = u.tokens { d["tokens"] = tok }
             if !d.isEmpty { us[k] = d }
         }
-        let payload: [String: Any] = ["agents": arr, "usage": us, "connected": connectedCache, "lang": appLang(), "now": Date().timeIntervalSince1970]
+        var payload: [String: Any] = [
+            "agents": arr, "usage": us, "connected": connectedCache,
+            "lang": appLang(), "appVersion": appVersion,
+            "seenVersion": (config["seenVersion"] as? String ?? ""),
+            "now": Date().timeIntervalSince1970
+        ]
+        if hasUpdate, let rel = latestRelease { payload["update"] = rel }
         guard let d = try? JSONSerialization.data(withJSONObject: payload), let s = String(data: d, encoding: .utf8) else { return }
         web.evaluateJavaScript("window.spaceUpdate&&window.spaceUpdate(\(s))")
     }
@@ -1040,6 +1060,11 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
 
     func showMenu() {
         let m = NSMenu()
+        if hasUpdate, let rel = latestRelease, let rv = rel["version"] as? String {
+            m.addItem(withTitle: tr("✨ 새 버전 v\(rv) 자동 업데이트…", "✨ Update to v\(rv) now…"),
+                      action: #selector(triggerUpdateMenu), keyEquivalent: "").target = self
+            m.addItem(.separator())
+        }
         let cc = claudeConnected()
         m.addItem(withTitle: cc ? tr("✓ Claude Code 연결됨 — 연결 끊기", "✓ Claude Code Connected — Disconnect") : tr("Claude Code 연결…", "Connect Claude Code…"),
                   action: cc ? #selector(disconnectClaude) : #selector(connectClaude), keyEquivalent: "").target = self
@@ -1091,10 +1116,99 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         if agents.contains(where: { $0.state == "off" }) {
             m.addItem(withTitle: tr("퇴근한 자리 비우기", "Clear Offline Seats"), action: #selector(clearOffline), keyEquivalent: "").target = self
         }
+        m.addItem(withTitle: tr("🔄 업데이트 확인… (v\(appVersion))", "🔄 Check for Updates… (v\(appVersion))"), action: #selector(checkUpdateManual), keyEquivalent: "").target = self
         m.addItem(withTitle: tr("데이터 폴더 열기", "Open Data Folder"), action: #selector(openData), keyEquivalent: "").target = self
         m.addItem(.separator())
         m.addItem(withTitle: tr("Space Office 끄기", "Quit Space Office"), action: #selector(quit), keyEquivalent: "q").target = self
         item.menu = m; item.button?.performClick(nil); item.menu = nil
+    }
+
+    // MARK: Auto-Update Checker & 1-Click Updater
+    func isNewerVersion(_ remote: String, than current: String) -> Bool {
+        let r = remote.split(separator: ".").compactMap { Int($0) }
+        let c = current.split(separator: ".").compactMap { Int($0) }
+        for i in 0..<max(r.count, c.count) {
+            let rv = i < r.count ? r[i] : 0
+            let cv = i < c.count ? c[i] : 0
+            if rv != cv { return rv > cv }
+        }
+        return false
+    }
+
+    @objc func checkUpdateManual() { checkForUpdates(manual: true) }
+    @objc func triggerUpdateMenu() { performUpdate() }
+
+    func checkForUpdates(manual: Bool) {
+        let urls = [
+            "https://sunnyim228.github.io/space-office/version.json?t=\(Int(Date().timeIntervalSince1970))",
+            "https://raw.githubusercontent.com/sunnyim228/space-office/main/version.json"
+        ]
+        fetchVersionJSON(urls: urls, idx: 0, manual: manual)
+    }
+
+    func fetchVersionJSON(urls: [String], idx: Int, manual: Bool) {
+        guard idx < urls.count, let u = URL(string: urls[idx]) else {
+            if manual {
+                notify(tr("업데이트 확인 실패", "Update check failed"), tr("네트워크 연결을 확인해 주세요", "Check your internet connection"))
+            }
+            return
+        }
+        var req = URLRequest(url: u)
+        req.timeoutInterval = 8
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        URLSession.shared.dataTask(with: req) { [weak self] data, resp, _ in
+            guard let self = self else { return }
+            let ok = (resp as? HTTPURLResponse)?.statusCode == 200
+            if ok, let d = data,
+               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+               let rv = obj["version"] as? String {
+                DispatchQueue.main.async {
+                    self.latestRelease = obj
+                    let newer = self.isNewerVersion(rv, than: self.appVersion)
+                    self.hasUpdate = newer
+                    self.push(force: true)
+                    if newer {
+                        let title = (self.appLang() == "en" ? obj["title_en"] : obj["title_ko"]) as? String ?? "v\(rv)"
+                        self.notify(self.tr("✨ 새 버전 v\(rv) 출시!", "✨ Space Office v\(rv) available!"), title)
+                    } else if manual {
+                        self.notify(self.tr("✓ 최신 버전입니다 (v\(self.appVersion))", "✓ You're up to date (v\(self.appVersion))"),
+                                    self.tr("이미 가장 최신 우주 정거장을 쓰고 있어요", "Running the latest Space Office"))
+                    }
+                }
+            } else {
+                self.fetchVersionJSON(urls: urls, idx: idx + 1, manual: manual)
+            }
+        }.resume()
+    }
+
+    func findRepoRoot() -> URL? {
+        let candidates = [
+            Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent(),
+            HOME.appendingPathComponent("space-office")
+        ]
+        for c in candidates {
+            if FM.fileExists(atPath: c.appendingPathComponent(".git").path) &&
+               FM.fileExists(atPath: c.appendingPathComponent("app/build.sh").path) {
+                return c
+            }
+        }
+        return nil
+    }
+
+    func performUpdate() {
+        if let repo = findRepoRoot() {
+            notify(tr("⏳ Space Office 업데이트 중…", "⏳ Updating Space Office…"),
+                   tr("최신 코드를 받아 자동으로 다시 실행할게요", "Pulling latest build & restarting…"))
+            let cmd = "cd '\(repo.path)' && git pull --ff-only origin main && cd app && ./build.sh --run"
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: "/bin/bash")
+            proc.arguments = ["-lc", cmd]
+            try? proc.run()
+        } else if let urlStr = latestRelease?["url"] as? String, let u = URL(string: urlStr) {
+            NSWorkspace.shared.open(u)
+        } else if let u = URL(string: "https://github.com/sunnyim228/space-office") {
+            NSWorkspace.shared.open(u)
+        }
     }
 
     @objc func setLang(_ s: NSMenuItem) {

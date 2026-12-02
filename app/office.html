@@ -28,6 +28,8 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .flbl.zone{font-size:9px;padding:1.5px 6px;background:#FFFFFFd9}
 .fbub{position:absolute;transform:translate(-50%,-100%);padding:3px 8px;border-radius:10px;background:#ffffffee;border:1.2px solid #7A5CD6;color:#4B3B94;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px #18103828}
 .fbub:after{content:"";position:absolute;left:50%;bottom:-4.5px;width:6px;height:6px;background:#fff;border-right:1.2px solid inherit;border-bottom:1.2px solid inherit;transform:translateX(-50%) rotate(45deg)}
+.shipBanner{position:absolute;transform:translate(8px,-50%);padding:3.5px 9px;border-radius:99px;background:linear-gradient(95deg,#251E54ee,#4A3299ee);border:1.2px solid #FFE885cc;color:#FFF8D6;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px #18103855;pointer-events:auto;cursor:pointer;backdrop-filter:blur(6px)}
+.shipBanner:hover{background:linear-gradient(95deg,#342874,#5F41C2);border-color:#FFF}
 .zoomBadge{position:absolute;top:9px;left:10px;display:none;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:#ffffffee;border:1px solid #E5DCFA;color:#5A43B0;font-size:10.5px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px #2A255024;z-index:6}
 .zoomBadge.on{display:inline-flex}
 .zoomBadge:hover{background:#fff}
@@ -399,6 +401,40 @@ cosmosGrp.add(auroraMesh);
 const meteorMesh=mkBox(1.8,0.045,0.045,new THREE.MeshBasicMaterial({color:0xFFF6C4,transparent:true,opacity:0.9}),0,5,-6,false,false);
 meteorMesh.rotation.z=-0.38;meteorMesh.visible=false;
 cosmosGrp.add(meteorMesh);
+
+// Cute 3D Update Announcement Spaceship (flies across the cosmic sky towing a release banner!)
+const ufoShip=new THREE.Group();
+const ufoDisc=mkCyl(0.32,0.42,0.12,18,clay(0xE8EEF8,0.25,0.45),0,0,0,false,false);
+const ufoDome=mkSph(0.22,glassMat(0x88EEFF,0.58),0,0.08,0,false,false);
+const ufoRing=new THREE.Mesh(new THREE.TorusGeometry(0.38,0.032,8,24),clay(0xFFE066,0.2,0.3,0xFFD030,0.85));
+ufoRing.rotation.x=Math.PI/2;
+const ufoJet=new THREE.Mesh(new THREE.ConeGeometry(0.10,0.42,10),new THREE.MeshBasicMaterial({color:0x7CE8FF,transparent:true,opacity:0.8}));
+ufoJet.rotation.z=Math.PI/2;ufoJet.position.set(-0.52,0,0);
+ufoShip.add(ufoDisc,ufoDome,ufoRing,ufoJet);
+ufoShip.visible=false;
+cosmosGrp.add(ufoShip);
+
+// Spaceship fly-by state: triggers once per new version OR when a newer GitHub release is available!
+const RELEASE_MSG={
+  ko:'🚀 v0.3.3 업데이트 · 3D 정거장 · 4대 AI 사용량 · 별빛 커서!',
+  en:'🚀 v0.3.3 Update · Stylized 3D · 4-AI Usage · Starlight Cursor!'
+};
+let shipFly={active:false, start:0, dur:12500, isRemote:false, text:'', ver:''};
+function triggerShipFly(text,isRemote,ver){
+  shipFly={active:true, start:performance.now(), dur:12500, isRemote, text, ver};
+}
+function clickShipBanner(){
+  if(shipFly.isRemote){
+    nativeMsg({action:'updateNow'});
+    toast(T('⏳ 업데이트 시작','⏳ Updating…'),T('최신 버전을 받아 다시 실행합니다','Downloading & restarting…'));
+  }else{
+    nativeMsg({action:'ackVersion'});
+    toast(T('✨ Space Office '+shipFly.ver,'✨ Space Office '+shipFly.ver),
+          T('드래그로 우주 하늘을 둘러보고, 우클릭에서 영문 전환도 해보세요!','Drag to gaze at the sky & right-click to switch language!'));
+  }
+  shipFly.active=false;ufoShip.visible=false;
+}
+window.clickShipBanner=clickShipBanner;
 
 // ==================== 3. Stylized 3D Floating Space Station ====================
 const stationGrp=new THREE.Group();scene.add(stationGrp);
@@ -1346,6 +1382,14 @@ function ui(){
 window.spaceUpdate=function(d){
   DATA=d;
   if(d.lang&&d.lang!==LANG){LANG=d.lang==='en'?'en':'ko';try{localStorage.setItem('so-lang',LANG)}catch(e){}talkFull='';const p=document.getElementById('panel');if(p)p.dataset.aid=''}
+  // Trigger cute 3D spaceship fly-by once per new version or when a newer GitHub release is available!
+  if(d.update&&d.update.version&&shipFly.ver!=='remote:'+d.update.version&&!shipFly.active){
+    const rv=d.update.version;
+    const rt=(LANG==='en'?d.update.title_en:d.update.title_ko)||('v'+rv);
+    triggerShipFly(T(`🛸 새 버전 ${rt} · 클릭해 업데이트 ↗`,`🛸 New ${rt} · Click to update ↗`),true,'remote:'+rv);
+  }else if(d.appVersion&&d.seenVersion!==d.appVersion&&shipFly.ver!==d.appVersion&&!shipFly.active){
+    triggerShipFly(LANG==='en'?RELEASE_MSG.en:RELEASE_MSG.ko,false,d.appVersion);
+  }
   const list=(d.agents||[]).slice(0,4);
   const oldById=new Map();
   AG.forEach((a,i)=>{if(a)oldById.set(a.id,{p:P[i],st:ST[i]})});
@@ -1675,6 +1719,31 @@ function draw(now){
   usedOv.add('z1');usedOv.add('z2');
   const z1=getOvEl('z1','flbl zone');z1.style.display='block';z1.style.color='#B0581C';z1.textContent=T('🍽 휴게실','🍽 Lounge');z1.style.left=z1x.toFixed(1)+'px';z1.style.top=z1y.toFixed(1)+'px';
   const z2=getOvEl('z2','flbl zone');z2.style.display='block';z2.style.color='#237A48';z2.textContent=T('🏋 운동실','🏋 Gym');z2.style.left=z2x.toFixed(1)+'px';z2.style.top=z2y.toFixed(1)+'px';
+
+  // Animate 3D Update Announcement Spaceship flying across the cosmic sky!
+  if(shipFly.active){
+    const pr=(now-shipFly.start)/shipFly.dur;
+    if(pr>=1){
+      shipFly.active=false;ufoShip.visible=false;
+      if(!shipFly.isRemote)nativeMsg({action:'ackVersion'});
+    }else{
+      ufoShip.visible=true;
+      const sx=-5.2+pr*10.4, sy=2.55+Math.sin(t*3.2)*0.18, sz=-2.1;
+      ufoShip.position.set(sx,sy,sz);
+      ufoShip.rotation.z=Math.cos(t*3.2)*0.08;
+      ufoJet.scale.y=0.75+0.35*Math.sin(t*22);
+      const[bx,by]=toScreen(sx,sy,sz);
+      if(bx>-80&&bx<W+60){
+        usedOv.add('ship');
+        const sEl=getOvEl('ship','shipBanner');
+        sEl.style.display='block';
+        if(sEl.textContent!==shipFly.text)sEl.textContent=shipFly.text;
+        sEl.onclick=clickShipBanner;
+        sEl.style.left=Math.max(10,Math.min(W-210,bx+12)).toFixed(1)+'px';
+        sEl.style.top=Math.max(18,Math.min(H-24,by)).toFixed(1)+'px';
+      }
+    }
+  }else ufoShip.visible=false;
   hideUnusedOv(usedOv);
 
   // 5. Smooth 3D Camera Orbit & Unobstructed Zoom-In!
