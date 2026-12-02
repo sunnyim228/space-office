@@ -128,6 +128,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var anim: Timer?
     var cachedLocalClaude: Usage?
     var cachedLocalAgy: Usage?
+    var cachedLocalGemini: Usage?
+    var cachedLocalCodex: Usage?
     var lastLocalUsageScan: Double = 0
     var isScanningUsage: Bool = false
     let usageQueue = DispatchQueue(label: "io.github.spaceoffice.usage", qos: .utility)
@@ -198,6 +200,11 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             }
         case "focus":
             let tool = body["tool"] as? String ?? "claude"
+            if let clip = body["text"] as? String, !clip.isEmpty {
+                let pb = NSPasteboard.general
+                pb.clearContents()
+                pb.setString(clip, forType: .string)
+            }
             let appPaths: [String] = {
                 switch tool {
                 case "agy": return ["/Applications/Antigravity.app"]
@@ -385,21 +392,31 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 if u.h5 != nil || u.wk != nil { usage[tool] = u }
             }
         }
-        // Background fast local 5h+7d token scan (every 8s or on-demand; < 5ms with per-file cache!)
+        // Background fast local 5h+7d token scan for all 4 tools (every 8s or on-demand)
         let needClaude = usage["claude"]?.h5 == nil
         let needAgy = usage["agy"]?.h5 == nil
-        if needClaude || needAgy {
+        let needGemini = usage["gemini"]?.h5 == nil
+        let needCodex = usage["codex"]?.h5 == nil
+        if needClaude || needAgy || needGemini || needCodex {
             if !isScanningUsage && now - lastLocalUsageScan >= 8 {
-                triggerUsageScan(now: now, needClaude: needClaude, needAgy: needAgy)
+                triggerUsageScan(now: now, needClaude: needClaude, needAgy: needAgy, needGemini: needGemini, needCodex: needCodex)
             }
             if needClaude, let c = cachedLocalClaude { usage["claude"] = c }
             if needAgy, let a = cachedLocalAgy { usage["agy"] = a }
+            if needGemini, let g = cachedLocalGemini { usage["gemini"] = g }
+            if needCodex, let x = cachedLocalCodex { usage["codex"] = x }
+        }
+        // If Gemini or Codex is currently present in Space Office with no local token logs yet, show clean 0% used bar
+        for tool in ["gemini", "codex"] {
+            if usage[tool] == nil && agents.contains(where: { $0.tool == tool && $0.state != "off" }) {
+                usage[tool] = Usage(h5: 0, r5: nil, wk: nil, rw: nil, est: true, tokens: 0)
+            }
         }
         notifyChanges()
         push()
     }
 
-    func triggerUsageScan(now: Double, needClaude: Bool, needAgy: Bool) {
+    func triggerUsageScan(now: Double, needClaude: Bool, needAgy: Bool, needGemini: Bool = true, needCodex: Bool = true) {
         guard !isScanningUsage else { return }
         isScanningUsage = true
         lastLocalUsageScan = now
@@ -407,16 +424,142 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         usageQueue.async { [weak self] in
             let estC = needClaude ? self?.estimateLocalClaudeUsage(now: now, plan: plan) : nil
             let estA = needAgy ? self?.estimateLocalAgyUsage(now: now) : nil
+            let estG = needGemini ? self?.estimateLocalGeminiUsage(now: now) : nil
+            let estX = needCodex ? self?.estimateLocalCodexUsage(now: now) : nil
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 if let c = estC { self.cachedLocalClaude = c }
                 if let a = estA { self.cachedLocalAgy = a }
+                if let g = estG { self.cachedLocalGemini = g }
+                if let x = estX { self.cachedLocalCodex = x }
                 self.isScanningUsage = false
                 if self.usage["claude"]?.h5 == nil, let c = self.cachedLocalClaude { self.usage["claude"] = c }
                 if self.usage["agy"]?.h5 == nil, let a = self.cachedLocalAgy { self.usage["agy"] = a }
+                if self.usage["gemini"]?.h5 == nil, let g = self.cachedLocalGemini { self.usage["gemini"] = g }
+                if self.usage["codex"]?.h5 == nil, let x = self.cachedLocalCodex { self.usage["codex"] = x }
                 self.push()
             }
         }
+    }
+
+    func estimateLocalCodexUsage(now: Double) -> Usage? {
+        let root = HOME.appendingPathComponent(".codex/sessions")
+        guard let en = FM.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles]) else { return nil }
+        let cut5 = now - 18000
+        let cut7 = now - 7 * 86400
+        var latestFile: (URL, Double)?
+        var recentFiles: [URL] = []
+        for case let f as URL in en where f.pathExtension == "jsonl" {
+            let mt = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate?.timeIntervalSince1970 ?? 0
+            if latestFile == nil || mt > latestFile!.1 { latestFile = (f, mt) }
+            if mt >= cut7 { recentFiles.append(f) }
+        }
+        if recentFiles.isEmpty, let lf = latestFile { recentFiles = [lf.0] }
+        guard !recentFiles.isEmpty else { return nil }
+
+        let isoFmt = ISO8601DateFormatter()
+        isoFmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let isoFmt2 = ISO8601DateFormatter()
+        isoFmt2.formatOptions = [.withInternetDateTime]
+
+        var h5Exact: Double?
+        var r5Exact: Double?
+        var wkExact: Double?
+        var rwExact: Double?
+        var bestTs: Double = 0
+        var tok5: Double = 0
+        var oldest5: Double?
+
+        for f in recentFiles {
+            guard let text = try? String(contentsOf: f, encoding: .utf8) else { continue }
+            for lineSub in text.split(separator: "\n") {
+                guard lineSub.contains("\"token_count\"") else { continue }
+                let tsStr = fastStr(lineSub, key: "\"timestamp\"") ?? ""
+                let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? 0
+                if ts >= cut5 {
+                    let inp = fastNum(lineSub, key: "\"input_tokens\"")
+                    let out = fastNum(lineSub, key: "\"output_tokens\"")
+                    if inp + out > 0 {
+                        tok5 += inp + out * 4
+                        if oldest5 == nil || ts < oldest5! { oldest5 = ts }
+                    }
+                }
+                if ts >= bestTs && lineSub.contains("\"rate_limits\""),
+                   let data = String(lineSub).data(using: .utf8),
+                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let payload = obj["payload"] as? [String: Any],
+                   let rl = payload["rate_limits"] as? [String: Any] {
+                    bestTs = ts
+                    for slot in ["primary", "secondary"] {
+                        guard let w = rl[slot] as? [String: Any],
+                              let pct = num(w["used_percent"]),
+                              let mins = num(w["window_minutes"]) else { continue }
+                        let rst = num(w["resets_at"])
+                        let expired = (rst != nil && rst! < now)
+                        let val = expired ? 0.0 : min(100, max(0, pct))
+                        if mins <= 360 {
+                            h5Exact = val; r5Exact = expired ? nil : rst
+                        } else {
+                            wkExact = val; rwExact = expired ? nil : rst
+                        }
+                    }
+                }
+            }
+        }
+        let h5Val = h5Exact ?? min(100, (tok5 / 10_000_000.0) * 100.0)
+        let r5Val = r5Exact ?? (oldest5 != nil ? oldest5! + 18000 : nil)
+        let isEst = (h5Exact == nil)
+        if h5Exact == nil && wkExact == nil && tok5 <= 0 { return nil }
+        return Usage(h5: h5Val, r5: r5Val, wk: wkExact, rw: rwExact, est: isEst, tokens: tok5 > 0 ? Int(tok5) : nil)
+    }
+
+    func estimateLocalGeminiUsage(now: Double) -> Usage? {
+        let root = HOME.appendingPathComponent(".gemini/tmp")
+        guard let en = FM.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles]) else { return nil }
+        let cut5 = now - 18000
+        let cut7 = now - 7 * 86400
+        let isoFmt = ISO8601DateFormatter()
+        isoFmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let isoFmt2 = ISO8601DateFormatter()
+        isoFmt2.formatOptions = [.withInternetDateTime]
+
+        var tok5: Double = 0
+        var tok7: Double = 0
+        var oldest5: Double?
+        var oldest7: Double?
+        var found = false
+
+        for case let f as URL in en where f.pathExtension == "json" && f.lastPathComponent.hasPrefix("session-") {
+            let mt = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate?.timeIntervalSince1970 ?? 0
+            if mt < cut7 { continue }
+            guard let data = try? Data(contentsOf: f),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let msgs = obj["messages"] as? [[String: Any]] else { continue }
+            for m in msgs {
+                guard let tok = m["tokens"] as? [String: Any] else { continue }
+                let inp = num(tok["input"]) ?? 0
+                let out = num(tok["output"]) ?? 0
+                let th = num(tok["thoughts"]) ?? 0
+                let cached = num(tok["cached"]) ?? 0
+                let w = max(0, inp - cached) + cached * 0.1 + (out + th) * 4.0
+                if w <= 0 { continue }
+                let tsStr = m["timestamp"] as? String ?? ""
+                let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? mt
+                if ts >= cut7 {
+                    found = true
+                    tok7 += w
+                    if oldest7 == nil || ts < oldest7! { oldest7 = ts }
+                }
+                if ts >= cut5 {
+                    tok5 += w
+                    if oldest5 == nil || ts < oldest5! { oldest5 = ts }
+                }
+            }
+        }
+        guard found else { return nil }
+        let h5 = min(100, (tok5 / 12_000_000.0) * 100.0)
+        let wk = min(100, (tok7 / 80_000_000.0) * 100.0)
+        return Usage(h5: h5, r5: oldest5 != nil ? oldest5! + 18000 : nil, wk: wk, rw: oldest7 != nil ? oldest7! + 7 * 86400 : nil, est: true, tokens: tok5 > 0 ? Int(tok5) : nil)
     }
 
     func estimateLocalAgyUsage(now: Double) -> Usage? {

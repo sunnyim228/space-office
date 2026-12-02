@@ -24,9 +24,9 @@
 | 🪙 **Zero AI Tokens** | 앱은 AI API를 한 번도 호출하지 않습니다. 로컬 훅 신호와 로컬 로그만 읽습니다. |
 | 🤖 **4-Agent Multi-Connect** | **Claude Code · Antigravity · Gemini (App & CLI) · Codex / GPT** 원클릭 연결 & 데스크톱 앱 자동 감지 |
 | 🌌 **Automatic Cosmos** | 맥 시계에 맞춰 **일출 · 낮 · 노을 · 밤**과 **맑음 · 오로라 · 유성우 · 별가루**가 자동 순환 |
-| 🛋 **3D Interactive Station** | 책상 코딩(모니터 빛 + 코드 스파크), 러닝머신 질주, 덤벨 운동, 빈백 휴식, 에스프레소 바, 오리 우주 온천 반신욕 |
-| 🎨 **Luminous Planets & Wardrobe** | 부드럽게 빛나는 행성 + **옷 6종 · 모자 8종 · 안경 4종 · 소품 4종** 무료 자유 코디 (`🎨 스타일`) |
-| 💬 **One-Click Jump & Usage** | 행성 클릭 줌인 → **5시간 · 주간(7일) 잔여 에너지** 확인 & **`💬 대화`** 버튼으로 실제 AI 앱 바로 열기 |
+| 🛋 **Stylized 3D Station** | Three.js 기반 파스텔 클레이 3D · 마우스 드래그 회전 · 책상 타이핑, 러닝머신 질주, 3D 덤벨, 빈백 휴식, 오리 우주 온천 반신욕 |
+| 🎨 **3D Luminous Planets & Wardrobe** | 부드럽게 빛나는 3D 행성 + **옷 6종 · 모자 8종 · 안경 4종 · 소품 4종** 실시간 3D 자유 코디 (`🎨 스타일`) |
+| 💬 **4-Agent Usage & One-Click Jump** | Claude · Antigravity · Gemini · GPT(Codex) 4대 사용량 바 · 클릭 3D 줌인 & **`💬 대화`**로 실제 AI 앱 바로 열기 |
 
 ---
 

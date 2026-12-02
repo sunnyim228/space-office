@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 A="build/Space Office.app"
 rm -rf "$A"; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
 swiftc -O -o "$A/Contents/MacOS/SpaceOffice" SpaceOffice.swift -framework Cocoa -framework WebKit -framework UserNotifications -framework ServiceManagement
-cp office.html hook.sh statusline.sh "$A/Contents/Resources/"
+cp office.html three.min.js hook.sh statusline.sh "$A/Contents/Resources/"
 chmod +x "$A/Contents/Resources/hook.sh" "$A/Contents/Resources/statusline.sh"
 if [ -f AppIcon.png ]; then
   python3 - "$A/Contents/Resources/AppIcon.icns" <<'PY'
@@ -36,8 +36,8 @@ cat > "$A/Contents/Info.plist" <<'EOF'
  <key>CFBundleExecutable</key><string>SpaceOffice</string>
  <key>CFBundleIconFile</key><string>AppIcon</string>
  <key>CFBundlePackageType</key><string>APPL</string>
- <key>CFBundleShortVersionString</key><string>0.2.0</string>
- <key>CFBundleVersion</key><string>3</string>
+ <key>CFBundleShortVersionString</key><string>0.3.0</string>
+ <key>CFBundleVersion</key><string>4</string>
  <key>LSMinimumSystemVersion</key><string>13.0</string>
  <key>LSUIElement</key><true/>
 </dict></plist>
