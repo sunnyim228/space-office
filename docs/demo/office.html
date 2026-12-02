@@ -89,8 +89,35 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .tab:hover{background:#F1EBFF}
 .tab.on{background:#7A5CD6;color:#fff;border-color:#7A5CD6}
 .tab .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
-.ft .dexbtn{color:#7A5CD6;cursor:pointer;font-weight:700;white-space:nowrap;font-size:11px}
-.ft .dexbtn:hover{text-decoration:underline}
+.todoBtn{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;border:1px solid #E5DCFA;background:#FAF8FF;color:#5A43B0;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.todoBtn:hover{background:#EFE8FF}
+.todoBtn.on{background:#7A5CD6;color:#fff;border-color:#7A5CD6}
+
+/* Subtle pinned Focus Pill on bottom-left of 3D stage */
+.focusPill{position:absolute;left:9px;bottom:9px;max-width:250px;display:none;align-items:center;gap:5px;padding:3.5px 9px;border-radius:99px;background:#1A1538b8;border:1px solid #FFFFFF30;color:#FFF9E6;font-size:10px;font-weight:700;backdrop-filter:blur(6px);cursor:pointer;z-index:6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.focusPill.on{display:inline-flex}
+.focusPill:hover{background:#261E52dd;border-color:#FFE885aa}
+
+/* Compact Today's Must-Do Drawer (max 3 items + live date & clock) */
+.todoBox{display:none;border-top:1.5px solid #EAE2FA;background:linear-gradient(180deg,#FCFBFF 0%,#F6F2FF 100%);padding:9px 12px 10px;font-size:11.5px;box-sizing:border-box}
+.todoBox.on{display:block}
+.todoHd{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.todoDate{font-size:11.5px;font-weight:800;color:#2A2550}
+.todoSub{font-size:10px;font-weight:700;color:#7B749C}
+.todoList{display:flex;flex-direction:column;gap:5px}
+.trow{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #EAE2FA;border-radius:9px;padding:5.5px 8px;transition:all .15s}
+.trow.done{background:#F7F5FC;opacity:.72}
+.tchk{width:16px;height:16px;border-radius:5px;border:1.5px solid #B8A8E8;background:#fff;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;cursor:pointer;flex-shrink:0;padding:0}
+.trow.done .tchk{background:#2FBF8A;border-color:#2FBF8A}
+.ttxt{flex:1;min-width:0;font-size:11.5px;font-weight:700;color:#2A2550;word-break:keep-all;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow.done .ttxt{text-decoration:line-through;color:#8E88A8}
+.tdel{border:none;background:transparent;color:#B0AAC8;font-size:12px;cursor:pointer;padding:0 3px;line-height:1}
+.tdel:hover{color:#E0473F}
+.todoAdd{display:flex;gap:5px;margin-top:7px}
+.todoAdd input{flex:1;border:1.5px solid #E2D9F8;border-radius:8px;padding:5px 8px;font-size:11px;font-family:inherit;color:#2A2550;background:#fff;outline:none}
+.todoAdd input:focus{border-color:#7A5CD6}
+.todoAdd button{border:none;background:#7A5CD6;color:#fff;border-radius:8px;padding:0 10px;font-size:11px;font-weight:800;cursor:pointer}
+.todoAdd button:hover{background:#684AC4}
 
 .toast{position:absolute;left:12px;right:12px;top:42px;background:#ffffffee;border:1px solid #EAE2FB;border-radius:11px;box-shadow:0 8px 20px #2A255024;padding:7px 10px;font-size:11.5px;transform:translateY(-24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .28s,opacity .28s,visibility .28s;z-index:15}
 .toast.on{transform:none;opacity:1;visibility:visible}.toast b{display:block;color:#2A2550}.toast span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#6E6890;font-size:10.5px}
@@ -98,11 +125,6 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .empty .btns{display:flex;justify-content:center;gap:5px;margin-top:9px;flex-wrap:wrap}
 .empty button{border:1px solid #D9CFF5;background:#F7F4FF;color:#5A43B0;border-radius:99px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer}
 .empty button:hover{background:#EAE2FB}
-.dexPop{position:absolute;right:10px;bottom:42px;width:210px;background:#fff;border:1px solid #E5DDF7;border-radius:12px;box-shadow:0 10px 26px #2A255028;padding:9px 10px;font-size:11px;display:none;z-index:12}
-.dexPop.on{display:block}
-.dexPop .dg{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
-.dexPop .di{padding:4px 6px;border-radius:7px;background:#F7F4FF;color:#2A2550;font-weight:600}
-.dexPop .di.lock{background:#F5F4F8;color:#A5A0B8}
 </style>
 <div id="wrap">
   <div class="hd" id="hd"></div>
@@ -110,9 +132,11 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
     <div class="overlay" id="overlay"></div>
     <button class="zoomBadge" id="zoomBadge" onclick="clearSelect()">🔍 전체 보기</button>
     <div class="orbitHint" id="orbitHint">드래그 회전 · 클릭 줌</div>
+    <button class="focusPill" id="focusPill" onclick="toggleTodos()"></button>
   </div>
   <div class="panel" id="panel"></div>
-  <div class="ft"><div class="tabs" id="tabs"><span>출근 대기 중</span></div></div>
+  <div class="todoBox" id="todoBox"></div>
+  <div class="ft"><div class="tabs" id="tabs"><span>출근 대기 중</span></div><button class="todoBtn" id="todoBtn" onclick="toggleTodos()">📌 오늘 할 일</button></div>
   <div class="toast" id="toast"><b id="tt"></b><span id="tb"></span></div>
   <div class="empty" id="empty"></div>
 </div>
@@ -283,7 +307,7 @@ renderer.toneMappingExposure=1.14;
 stageEl.insertBefore(renderer.domElement,overlayEl);
 
 const camera=new THREE.PerspectiveCamera(28,W/H,0.1,100);
-const ORB={yaw:Math.PI*0.25, pitch:0.54, dist:14.0, tx:0.04, ty:0.72, tz:0.12};
+const ORB={yaw:Math.PI*0.25, pitch:0.48, dist:15.2, tx:0.04, ty:0.86, tz:0.10};
 const CUR={yaw:ORB.yaw, pitch:ORB.pitch, dist:ORB.dist, tx:ORB.tx, ty:ORB.ty, tz:ORB.tz};
 
 // Soft Pastel Lighting Rig (dynamically tinted by sunrise/day/sunset/night!)
@@ -378,16 +402,19 @@ const starMat=new THREE.PointsMaterial({size:0.22,vertexColors:true,transparent:
 const starField=new THREE.Points(starGeo,starMat);
 cosmosGrp.add(starField);
 
-// Distant stylized 3D ringed planet floating in upper-left cosmos (clearly visible + gorgeous when tilting up!)
+// Distant stylized 3D ringed planet floating in upper-left cosmos (click it to summon the Cosmic Whale!)
 const distPlanet=new THREE.Group();
 distPlanet.position.set(-4.8,3.6,-5.2);
-distPlanet.add(mkSph(0.88,clay(0xE89AC2,0.4,0.05,0x662858,0.42),0,0,0,false,false));
+const dpCore=mkSph(0.88,clay(0xE89AC2,0.4,0.05,0x662858,0.42),0,0,0,false,false);
+dpCore.userData.easter='whale';
+distPlanet.add(dpCore);
 const dRing=new THREE.Mesh(new THREE.TorusGeometry(1.48,0.12,10,36),clay(0xFFE4B5,0.4,0.05,0xFFD08A,0.38));
-dRing.rotation.set(1.28,0.28,0.2);distPlanet.add(dRing);
+dRing.rotation.set(1.28,0.28,0.2);dRing.userData.easter='whale';distPlanet.add(dRing);
 cosmosGrp.add(distPlanet);
 
-// Distant 3D Sun / Moon orb (upper-right sky)
+// Distant 3D Sun / Moon orb (upper-right sky — also clickable for a shooting star wish!)
 const skyOrb=mkSph(0.56,clay(0xFFE8A3,0.3,0,0xFFE8A3,0.95),4.6,3.8,-5.4,false,false);
+skyOrb.userData.easter='wish';
 cosmosGrp.add(skyOrb);
 
 // Translucent 3D Aurora Ribbon (visible when weather==='aurora' or looking up into the sky!)
@@ -396,6 +423,47 @@ const auroraMat=new THREE.MeshBasicMaterial({color:0x62F5C8,transparent:true,opa
 const auroraMesh=new THREE.Mesh(auroraGeo,auroraMat);
 auroraMesh.position.set(-0.8,3.6,-6.0);auroraMesh.rotation.y=0.35;
 cosmosGrp.add(auroraMesh);
+
+// 🐋 Secret Healing Easter Egg: Luminous 3D Cosmic Whale swimming across deep space!
+const whaleGrp=new THREE.Group();
+const wMat=new THREE.MeshStandardMaterial({color:0x7CE0FF,roughness:0.25,metalness:0.1,emissive:0x6888FF,emissiveIntensity:0.55,transparent:true,opacity:0.9});
+const wBelly=clay(0xE8F8FF,0.3,0,0xA8ECFF,0.5);
+const wBody=mkSph(0.46,wMat,0,0,0,false,false);wBody.scale.set(2.15,0.82,0.88);whaleGrp.add(wBody);
+const wLow=mkSph(0.36,wBelly,0.18,-0.16,0,false,false);wLow.scale.set(1.75,0.45,0.72);whaleGrp.add(wLow);
+const wEye=mkSph(0.055,clay(0x1E1840,0.1,0),0.68,0.06,0.32,false,false);whaleGrp.add(wEye);
+const wFinL=mkSph(0.24,wMat,0.12,-0.12,0.48,false,false);wFinL.scale.set(1.2,0.22,0.75);wFinL.rotation.y=-0.45;whaleGrp.add(wFinL);
+const wFinR=mkSph(0.24,wMat,0.12,-0.12,-0.48,false,false);wFinR.scale.set(1.2,0.22,0.75);wFinR.rotation.y=0.45;whaleGrp.add(wFinR);
+const wTailPiv=new THREE.Group();wTailPiv.position.set(-0.86,0,0);
+const wStem=mkSph(0.22,wMat,-0.22,0,0,false,false);wStem.scale.set(1.4,0.45,0.52);wTailPiv.add(wStem);
+const wFluke=mkSph(0.28,clay(0xB8F0FF,0.2,0,0x88D8FF,0.7),-0.48,0,0,false,false);wFluke.scale.set(0.55,0.20,1.75);wTailPiv.add(wFluke);
+whaleGrp.add(wTailPiv);
+const wGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:makeGlowTex('#7CE8FF'),transparent:true,depthWrite:false}));
+wGlow.scale.set(3.2,2.0,1);whaleGrp.add(wGlow);
+whaleGrp.visible=false;
+cosmosGrp.add(whaleGrp);
+
+let whaleFly={active:false, start:0, dur:15000};
+let lastAutoWhaleMin=-1, manualWishUntil=0;
+function summonWhale(fromClick=false){
+  whaleFly={active:true, start:performance.now(), dur:15000};
+  if(fromClick)toast(T('🐋 우주 고래가 나타났어요!','🐋 Cosmic Whale appeared!'),T('잠깐 숨 고르며 밤하늘을 바라보세요','Take a breath and watch the sky ✨'));
+}
+
+// 🎉 3D Star Confetti Pool (triggered when checking off Today's Must-Do or tapping crystal orb!)
+const confetti3D=[];
+const confGrp=new THREE.Group();scene.add(confGrp);
+const confGeo=new THREE.OctahedronGeometry(0.085,0);
+const confCols=[0xFFE066,0x7CE8FF,0xFF82B2,0x6BE8A8,0xC6A8FF];
+function burst3DConfetti(ox=0,oy=1.35,oz=0,cnt=22){
+  for(let k=0;k<cnt;k++){
+    const col=confCols[k%confCols.length];
+    const m=new THREE.Mesh(confGeo,clay(col,0.2,0.1,col,0.85));
+    const ang=Math.random()*Math.PI*2, spd=0.9+Math.random()*1.6;
+    m.position.set(ox,oy,oz);
+    confGrp.add(m);
+    confetti3D.push({m,vx:Math.cos(ang)*spd,vy:1.6+Math.random()*1.8,vz:Math.sin(ang)*spd,life:1.35});
+  }
+}
 
 // Shooting star mesh
 const meteorMesh=mkBox(1.8,0.045,0.045,new THREE.MeshBasicMaterial({color:0xFFF6C4,transparent:true,opacity:0.9}),0,5,-6,false,false);
@@ -416,8 +484,8 @@ cosmosGrp.add(ufoShip);
 
 // Spaceship fly-by state: triggers once per new version OR when a newer GitHub release is available!
 const RELEASE_MSG={
-  ko:'🚀 v0.3.3 업데이트 · 3D 정거장 · 4대 AI 사용량 · 별빛 커서!',
-  en:'🚀 v0.3.3 Update · Stylized 3D · 4-AI Usage · Starlight Cursor!'
+  ko:'🚀 v0.3.4 업데이트 · 오늘 꼭 할 일 · 🐋 우주 고래 이스터에그 · 스크롤 줌!',
+  en:'🚀 v0.3.4 Update · Today\'s Must-Do · 🐋 Cosmic Whale Easter Egg · Scroll Zoom!'
 };
 let shipFly={active:false, start:0, dur:12500, isRemote:false, text:'', ver:''};
 function triggerShipFly(text,isRemote,ver){
@@ -574,9 +642,11 @@ for(let row=0;row<3;row++){
     shelf.add(mkBox(0.14,bh,0.24,clay(bookCols[(j+row*2)%6],0.5,0),-0.52+j*0.21,ry-0.14+bh/2,0.09,true,true));
   }
 }
-// Crystal orb & mini succulent on top of bookshelf
+// Crystal orb & mini succulent on top of bookshelf (click crystal orb for sparkle easter egg!)
 shelf.add(mkCyl(0.1,0.12,0.06,12,clay(0x9A6B12,0.35,0.4),-0.38,1.45,0));
-shelf.add(mkSph(0.14,clay(0x9FE6FF,0.12,0.1,0x7CE8FF,0.55),-0.38,1.59,0));
+const crystalOrb=mkSph(0.14,clay(0x9FE6FF,0.12,0.1,0x7CE8FF,0.55),-0.38,1.59,0);
+crystalOrb.userData.easter='crystal';
+shelf.add(crystalOrb);
 shelf.add(mkCyl(0.11,0.09,0.12,12,clay(0xDC8460,0.65,0),0.36,1.48,0));
 shelf.add(mkSph(0.11,clay(0x66D692,0.55,0),0.36,1.59,0));
 stationGrp.add(shelf);
@@ -1217,7 +1287,7 @@ function renderWardrobe(){
 }
 
 function clearSelect(){selectedId=null;styleOpen=false;talkFull='';clearInterval(talkTimer);renderPanel();renderTabs()}
-function selectAgent(id){if(selectedId===id){clearSelect();return}selectedId=id;talkFull='';HOPS[id]=performance.now();renderPanel();renderTabs()}
+function selectAgent(id){if(selectedId===id){clearSelect();return}todoOpen=false;selectedId=id;talkFull='';HOPS[id]=performance.now();renderTodos();renderPanel();renderTabs()}
 function openChat(tool){nativeMsg({action:'focus',tool})}
 function openFolder(cwd,label){if(!cwd)return;nativeMsg({action:'open',cwd});toast('📁 '+T((label||'폴더')+' 열기','Open '+(label||'Folder')),cwd)}
 window.selectAgent=selectAgent;window.clearSelect=clearSelect;window.openChat=openChat;window.openFolder=openFolder;
@@ -1358,9 +1428,103 @@ function renderTabs(){
   }).join('');
 }
 
+// ==================== 6b. Today's Date/Clock & 1~3 Must-Do Focus List ====================
+let todoOpen=false;
+function todayKey(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`}
+function loadTodos(){
+  try{
+    const raw=JSON.parse(localStorage.getItem('so-todos')||'{}');
+    if(raw.day===todayKey()&&Array.isArray(raw.items))return raw.items.slice(0,3);
+    // Carry over unfinished items from previous day gently? Keep clean fresh day!
+    return [];
+  }catch(e){return []}
+}
+let TODOS=loadTodos();
+function saveTodos(){try{localStorage.setItem('so-todos',JSON.stringify({day:todayKey(),items:TODOS}))}catch(e){}}
+function fmtTodayClock(){
+  const d=new Date();
+  const hh=String(d.getHours()).padStart(2,'0'), mm=String(d.getMinutes()).padStart(2,'0');
+  if(LANG==='en'){
+    const mos=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const dys=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    return `${dys[d.getDay()]}, ${mos[d.getMonth()]} ${d.getDate()} · ${hh}:${mm}`;
+  }
+  const dys=['일','월','화','수','목','금','토'];
+  return `${d.getMonth()+1}월 ${d.getDate()}일 (${dys[d.getDay()]}) · ${hh}:${mm}`;
+}
+function fmtShortDate(){const d=new Date();return `${d.getMonth()+1}/${d.getDate()}`}
+
+function toggleTodos(){
+  todoOpen=!todoOpen;
+  if(todoOpen&&selectedId){selectedId=null;styleOpen=false;renderPanel();renderTabs()}
+  renderTodos();syncHeight();
+}
+function addTodoItem(){
+  const inp=document.getElementById('todoInp');if(!inp)return;
+  const txt=inp.value.trim();if(!txt||TODOS.length>=3)return;
+  TODOS.push({id:Date.now().toString(36),t:txt,d:false});
+  saveTodos();renderTodos();syncHeight();
+}
+function toggleTodoItem(id){
+  const it=TODOS.find(x=>x.id===id);if(!it)return;
+  it.d=!it.d;saveTodos();
+  if(it.d){
+    // Celebrate inside the 3D space station!
+    burst3DConfetti(0,1.45,0,24);
+    AG.forEach(a=>{HOPS[a.id]=performance.now()});
+    const allDone=TODOS.length>0&&TODOS.every(x=>x.d);
+    toast(allDone?T('✦ 오늘 꼭 할 일 모두 완료!','✦ All today\'s must-dos done!'):T('✦ 할 일 완료!','✦ Task checked off!'),it.t);
+  }
+  renderTodos();
+}
+function delTodoItem(id){
+  TODOS=TODOS.filter(x=>x.id!==id);
+  saveTodos();renderTodos();syncHeight();
+}
+window.toggleTodos=toggleTodos;window.addTodoItem=addTodoItem;window.toggleTodoItem=toggleTodoItem;window.delTodoItem=delTodoItem;
+
+function renderTodos(){
+  const btn=document.getElementById('todoBtn');
+  const box=document.getElementById('todoBox');
+  const pill=document.getElementById('focusPill');
+  const doneN=TODOS.filter(x=>x.d).length;
+  if(btn){
+    btn.classList.toggle('on',todoOpen);
+    btn.textContent=TODOS.length?`📌 ${fmtShortDate()} · ${doneN}/${TODOS.length}`:`📌 ${fmtShortDate()} ${T('할 일','To-Do')}`;
+  }
+  const nextUp=TODOS.find(x=>!x.d);
+  if(pill){
+    if(nextUp&&!todoOpen&&!selectedId){
+      pill.textContent=`📌 ${nextUp.t}`;pill.classList.add('on');
+    }else pill.classList.remove('on');
+  }
+  if(!box)return;
+  if(!todoOpen){box.classList.remove('on');box.innerHTML='';return}
+  box.classList.add('on');
+  const rows=TODOS.length?TODOS.map(it=>`
+    <div class="trow${it.d?' done':''}">
+      <button class="tchk" onclick="toggleTodoItem('${it.id}')">${it.d?'✓':''}</button>
+      <span class="ttxt">${esc(it.t)}</span>
+      <button class="tdel" onclick="delTodoItem('${it.id}')" title="${T('삭제','Delete')}">✕</button>
+    </div>`).join(''):`<div style="font-size:11px;color:#8E88A8;padding:4px 2px">${T('오늘 무조건 끝낼 핵심 할 일 1~2개만 적어두세요 ✨','Write 1–2 must-do goals for today ✨')}</div>`;
+  const addBar=TODOS.length<3?`
+    <div class="todoAdd">
+      <input id="todoInp" maxlength="42" placeholder="${T('오늘 꼭 할 일 입력 후 Enter…','Add a must-do & press Enter…')}" onkeydown="if(event.key==='Enter')addTodoItem()">
+      <button onclick="addTodoItem()">+</button>
+    </div>`:'';
+  box.innerHTML=`
+    <div class="todoHd">
+      <span class="todoDate" id="todoDate">📅 ${fmtTodayClock()}</span>
+      <span class="todoSub">${T(`오늘 꼭 할 일 (${doneN}/${TODOS.length||0})`,`Must-Do (${doneN}/${TODOS.length||0})`)}</span>
+    </div>
+    <div class="todoList">${rows}</div>
+    ${addBar}`;
+}
+setInterval(()=>{const el=document.getElementById('todoDate');if(el&&todoOpen)el.textContent='📅 '+fmtTodayClock()},15000);
+
 function ui(){
   applyStaticLang();
-  renderHeader();renderTabs();renderPanel();
+  renderHeader();renderTabs();renderPanel();renderTodos();
   const emp=document.getElementById('empty');
   if(!AG.length){
     const c=DATA.connected||{};
@@ -1456,6 +1620,11 @@ stageEl.addEventListener('pointermove',e=>{
     setTimeout(()=>sp.remove(),530);
   }
 });
+stageEl.addEventListener('wheel',e=>{
+  e.preventDefault();
+  ORB.dist=Math.max(8.5,Math.min(21.0,ORB.dist+e.deltaY*0.014));
+  const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
+},{passive:false});
 stageEl.addEventListener('pointerdown',e=>{
   if(e.target.closest('button'))return;
   dragging=true;moved=false;downX=e.clientX;downY=e.clientY;
@@ -1480,9 +1649,12 @@ window.addEventListener('pointerup',e=>{
     mouseNDC.y=-((e.clientY-r.top)/r.height)*2+1;
     raycaster.setFromCamera(mouseNDC,camera);
     const roots=[...planetMeshes.values()].map(v=>v.root);
-    const hits=raycaster.intersectObjects(roots,true);
-    const hit=hits.find(h=>h.object.userData&&h.object.userData.agentId);
-    if(hit)selectAgent(hit.object.userData.agentId);
+    const hits=raycaster.intersectObjects([...roots,distPlanet,skyOrb,crystalOrb],true);
+    const hit=hits.find(h=>h.object.userData&&(h.object.userData.agentId||h.object.userData.easter));
+    if(hit&&hit.object.userData.agentId)selectAgent(hit.object.userData.agentId);
+    else if(hit&&hit.object.userData.easter==='whale')summonWhale(true);
+    else if(hit&&hit.object.userData.easter==='wish'){manualWishUntil=performance.now()+1800;toast(T('☄ 별똥별에 소원을!','☄ Make a wish!'),T('오늘의 목표가 술술 풀릴 거예요 ✨','Good vibes for your focus today ✨'))}
+    else if(hit&&hit.object.userData.easter==='crystal'){burst3DConfetti(gx2x(0.5),1.75,gz2z(0.32),16);toast(T('🔮 우주 수정구 반짝!','🔮 Crystal Orb Sparkle!'),T('숨겨진 이스터에그를 찾으셨네요 ✨','You found a hidden Easter Egg ✨'))}
     else if(selectedId)clearSelect();
   }
 });
@@ -1537,9 +1709,43 @@ function draw(now){
     auroraMesh.position.y=3.6+Math.sin(t*0.8)*0.25;
   }
   const metCyc=t%(sky.weather==='meteor'?2.6:7.5);
-  meteorMesh.visible=(sky.phase!=='day'||sky.weather==='meteor')&&metCyc<0.65;
+  const wishOn=now<manualWishUntil;
+  meteorMesh.visible=wishOn||((sky.phase!=='day'||sky.weather==='meteor')&&metCyc<0.65);
   if(meteorMesh.visible){
-    const p=metCyc/0.65;meteorMesh.position.set(5.5-p*11,5.2-p*3.8,-6.2);
+    const p=wishOn?((1800-(manualWishUntil-now))/1800)%1:(metCyc/0.65);
+    meteorMesh.position.set(5.5-p*11,4.8-p*3.2,-5.6);
+  }
+
+  // 🐋 Auto Cosmic Whale Easter Egg (top of every hour OR gently during late-night hours 22:00~04:59!)
+  const dNow=new Date();
+  const isLate=(dNow.getHours()>=22||dNow.getHours()<5);
+  const autoTrigger=(dNow.getMinutes()===0||(isLate&&dNow.getMinutes()%3===0));
+  if(autoTrigger&&dNow.getMinutes()!==lastAutoWhaleMin&&!whaleFly.active){
+    lastAutoWhaleMin=dNow.getMinutes();summonWhale(false);
+  }
+  if(whaleFly.active){
+    const wp=(now-whaleFly.start)/whaleFly.dur;
+    if(wp>=1){whaleFly.active=false;whaleGrp.visible=false}
+    else{
+      whaleGrp.visible=true;
+      whaleGrp.position.set(-7.2+wp*14.4, 3.2+Math.sin(t*1.4)*0.35, -5.0);
+      whaleGrp.rotation.y=0.12;
+      whaleGrp.rotation.z=Math.cos(t*1.4)*0.08;
+      wTailPiv.rotation.y=Math.sin(t*4.5)*0.45;
+      wFinL.rotation.z=Math.sin(t*2.4)*0.22;
+      wFinR.rotation.z=-Math.sin(t*2.4)*0.22;
+    }
+  }
+
+  // 🎉 Animate 3D Celebration Star Confetti
+  for(let k=confetti3D.length-1;k>=0;k--){
+    const cf=confetti3D[k];
+    cf.life-=dt;
+    if(cf.life<=0){confGrp.remove(cf.m);confetti3D.splice(k,1);continue}
+    cf.vy-=4.2*dt;
+    cf.m.position.x+=cf.vx*dt;cf.m.position.y+=cf.vy*dt;cf.m.position.z+=cf.vz*dt;
+    cf.m.rotation.x+=dt*5;cf.m.rotation.y+=dt*4;
+    cf.m.scale.setScalar(Math.max(0.01,cf.life/1.35));
   }
 
   // 2. Living Station Props (thrusters, door, clock, belt, ducky, steam, charging crystal!)

@@ -3,7 +3,7 @@
 > **AI 4개 켜놓고 창마다 확인하느라 지쳤다면 — 맥 메뉴 막대 ☀ 한 번 눌러 3D 우주 정거장으로 들어가세요.**
 > Click ☀ on your Mac menu bar to zoom straight into your AI agents' Stylized 3D space station (Claude · Antigravity · Gemini · GPT).
 
-**🌐 Interactive Landing Page (MacBook 3D 데모):** https://sunnyim228.github.io/space-office/ · **📢 Release Notes:** [CHANGELOG.md](CHANGELOG.md) (`v0.3.3`)
+**🌐 Interactive Landing Page (MacBook 3D 데모):** https://sunnyim228.github.io/space-office/ · **📢 Release Notes:** [CHANGELOG.md](CHANGELOG.md) (`v0.3.4`)
 
 > 🛸 **자동 업데이트 & 우주선 공지 내장:** 새 버전이 올라오면 메뉴바 우클릭 `🔄 업데이트 확인` 또는 우주 정거장 하늘을 지나가는 **3D 우주선 공지 배너** 클릭 한 번으로 자동 업데이트(`git pull && ./build.sh --run`)됩니다.
 

@@ -1,19 +1,17 @@
 {
-  "version": "0.3.3",
+  "version": "0.3.4",
   "date": "2026-12-02",
-  "title_ko": "v0.3.3 — Stylized 3D 우주 정거장 & 별빛 커서",
-  "title_en": "v0.3.3 — Stylized 3D Station & Starlight Cursor",
+  "title_ko": "v0.3.4 — 오늘 꼭 할 일 · 우주 고래 이스터에그 · 스크롤 줌",
+  "title_en": "v0.3.4 — Today's Must-Do · Cosmic Whale Easter Egg · Scroll Zoom",
   "notes_ko": [
-    "Stylized 3D 우주 정거장 — 마우스 드래그로 우주 하늘·오로라·토성까지 자유 감상",
-    "Claude · Antigravity · Gemini · GPT(Codex) 4대 AI 사용량 실시간 통합 표시",
-    "메뉴바 ☀ 아이콘 바로 아래로 내려오는 Liquid-Glass 알림 + 한국어/English 전환",
-    "무료 3D 스타일 옷장 & 마우스 별빛 트레일 + 자동 업데이트 확인 기능"
+    "오늘 날짜·실시간 시계 + 무조건 끝낼 핵심 할 일 1~3개 (완료 시 3D 별빛 축포!)",
+    "🐋 밤하늘 우주 고래 · 🔮 수정구 · ☄ 별똥별 클릭 이스터에그 추가",
+    "트랙패드/마우스 스크롤로 3D 우주 정거장 자유 확대·축소 + 시원한 우주 뷰"
   ],
   "notes_en": [
-    "Stylized 3D space station — drag to orbit & gaze up at the cosmos, aurora & ringed planet",
-    "Unified live usage bars for Claude, Antigravity, Gemini & GPT (Codex)",
-    "Liquid-Glass drop-down alerts right below the ☀ menu bar icon + KO/EN toggle",
-    "Free 3D style wardrobe, starlight cursor trail & built-in update checker"
+    "Today's date/clock + 1–3 Must-Do focus goals (with 3D star confetti on check-off!)",
+    "🐋 Luminous 3D Cosmic Whale, 🔮 Crystal Orb & ☄ Wishing Star interactive Easter Eggs",
+    "Smooth trackpad/mouse scroll zoom + wider cosmic framing"
   ],
   "url": "https://github.com/sunnyim228/space-office"
 }
