@@ -507,10 +507,13 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         isScanningUsage = true
         lastLocalUsageScan = now
         let plan = claudePlan()
+        let agyReset = config["agyWeeklyResetAt"] as? Double
+        let agyBudget = config["agyWeeklyBudget"] as? Double
+        let agyCalibUsed = config["agyCalibUsedPct"] as? Double
         let weekStart = weeklyWindowStart(now: now)
         usageQueue.async { [weak self] in
             let estC = needClaude ? self?.estimateLocalClaudeUsage(now: now, plan: plan, weekStart: weekStart) : nil
-            let estA = needAgy ? self?.estimateLocalAgyUsage(now: now) : nil
+            let estA = needAgy ? self?.estimateLocalAgyUsage(now: now, resetAt: agyReset, budget: agyBudget, calibUsed: agyCalibUsed) : nil
             let estG = needGemini ? self?.estimateLocalGeminiUsage(now: now) : nil
             let estX = needCodex ? self?.estimateLocalCodexUsage(now: now) : nil
             DispatchQueue.main.async {
@@ -663,7 +666,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         return Usage(h5: h5, r5: oldest5 != nil ? oldest5! + 18000 : nil, wk: wk, rw: oldest7 != nil ? oldest7! + 7 * 86400 : nil, est: true, tokens: tok5 > 0 ? Int(tok5) : nil)
     }
 
-    func estimateLocalAgyUsage(now: Double) -> Usage? {
+    func estimateLocalAgyUsage(now: Double, resetAt: Double?, budget: Double?, calibUsed: Double?) -> Usage? {
         let root = HOME.appendingPathComponent(".gemini/antigravity/brain")
         guard let convDirs = try? FM.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return nil }
         let cut5 = now - 18000
@@ -678,6 +681,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         var oldest5: Double? = nil, oldest7: Double? = nil
         var turns5 = 0, turns7 = 0
         var seenPaths = Set<String>()
+        var allE: [(Double, Double)] = []
 
         for d in convDirs {
             let f = d.appendingPathComponent(".system_generated/logs/transcript.jsonl")
@@ -735,6 +739,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             }
 
             for (ts, w, raw) in entries {
+                allE.append((ts, w))
                 if ts >= cut7 {
                     w7 += w; turns7 += 1
                     if oldest7 == nil || ts < oldest7! { oldest7 = ts }
@@ -755,6 +760,21 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         }
         guard turns7 > 0 else { return Usage(h5: 0, r5: nil, wk: 0, rw: nil, est: true, tokens: 0) }
         let pct5 = turns5 > 0 ? min(99.0, max(1.0, (w5 / 12_000_000.0) * 100.0)) : 0.0
+        // Weekly: if the user synced it with Antigravity's own Usage panel, count from the real weekly window.
+        if var rst = resetAt {
+            while rst <= now { rst += 7 * 86400 }
+            let wWin = allE.filter { $0.0 >= rst - 7 * 86400 }.reduce(0.0) { $0 + $1.1 }
+            var bud = budget ?? 0
+            if let used = calibUsed, used > 0, wWin > 0 {
+                bud = wWin / (used / 100.0)
+                DispatchQueue.main.async { [weak self] in
+                    self?.config["agyWeeklyBudget"] = bud; self?.config.removeValue(forKey: "agyCalibUsedPct"); self?.saveConfig()
+                }
+            }
+            if bud > 0 {
+                return Usage(h5: pct5, r5: oldest5.map { $0 + 18000 }, wk: min(99.9, wWin / bud * 100.0), rw: rst, est: false, tokens: tok5 > 0 ? tok5 : nil)
+            }
+        }
         let pct7 = min(99.0, max(1.0, (w7 / 80_000_000.0) * 100.0))
         return Usage(
             h5: pct5, r5: oldest5.map { $0 + 18000 },
@@ -1558,6 +1578,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         pl.submenu = pm; m.addItem(pl)
         let wr = NSMenuItem(title: tr("🗓 주간 리셋 시각…", "🗓 Weekly reset time…"), action: #selector(setWeeklyReset), keyEquivalent: ""); wr.target = self
         m.addItem(wr)
+        let ag = NSMenuItem(title: tr("🌍 Antigravity 사용량 맞추기…", "🌍 Sync Antigravity usage…"), action: #selector(syncAgyUsage), keyEquivalent: ""); ag.target = self
+        m.addItem(ag)
 
         let lg = NSMenuItem(title: "🌐 언어 / Language", action: nil, keyEquivalent: ""); let lm = NSMenu()
         for (k, title) in [("ko", "한국어"), ("en", "English")] {
@@ -1686,6 +1708,34 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             try? d.write(to: DATA.appendingPathComponent("config.json"))
         }
         push()
+    }
+    func saveConfig() {
+        if let d = try? JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .withoutEscapingSlashes]) { try? d.write(to: DATA.appendingPathComponent("config.json")) }
+    }
+    @objc func syncAgyUsage() {
+        let a = NSAlert()
+        a.messageText = tr("Antigravity 사용량 맞추기", "Sync Antigravity usage")
+        a.informativeText = tr("Antigravity의 Usage 화면에서 'Weekly limit'의 남은 %와 리셋까지 남은 시간을 입력해 주세요. 이 값으로 주간 사용량 기준을 맞춰요.", "Enter the 'Weekly limit' % left and time until reset from Antigravity's Usage panel.")
+        let f = { (x: CGFloat, w: CGFloat, v: String) -> NSTextField in let t = NSTextField(frame: NSRect(x: x, y: 0, width: w, height: 24)); t.stringValue = v; return t }
+        let left = f(0, 56, "1"), days = f(96, 40, "4"), hrs = f(156, 40, "14")
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 230, height: 28))
+        for (v, x, t) in [(left, CGFloat(60), "% left"), (days, CGFloat(138), "d"), (hrs, CGFloat(198), "h")] {
+            box.addSubview(v); let l = NSTextField(labelWithString: t); l.frame = NSRect(x: x, y: 3, width: 40, height: 18); box.addSubview(l)
+        }
+        a.accessoryView = box
+        a.addButton(withTitle: tr("저장", "Save")); a.addButton(withTitle: tr("끄기", "Off")); a.addButton(withTitle: tr("취소", "Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        let r = a.runModal()
+        if r == .alertFirstButtonReturn {
+            let remain = min(100, max(0, Double(left.stringValue) ?? 100))
+            let d = Double(days.stringValue) ?? 0, h = Double(hrs.stringValue) ?? 0
+            config["agyWeeklyResetAt"] = Date().timeIntervalSince1970 + d * 86400 + h * 3600
+            config["agyCalibUsedPct"] = max(1, 100 - remain)
+            config.removeValue(forKey: "agyWeeklyBudget")
+        } else if r == .alertSecondButtonReturn {
+            for k in ["agyWeeklyResetAt", "agyCalibUsedPct", "agyWeeklyBudget"] { config.removeValue(forKey: k) }
+        } else { return }
+        saveConfig(); lastLocalUsageScan = 0; tick()
     }
     @objc func setWeeklyReset() {
         let a = NSAlert()
