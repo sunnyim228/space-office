@@ -68,10 +68,12 @@ struct Agent {
     var sessions: [SessionInfo]
 }
 struct Usage { var h5: Double?; var r5: Double?; var wk: Double?; var rw: Double?; var est: Bool = false; var tokens: Int? = nil; var limitKind: String? = nil }
+// Budgets are weighted-token estimates fitted to one official Claude Code reading (Pro: ~17.9M weighted = 68% of 5h, 8% of weekly).
+// Treat percentages as rough; windows (5h block start, weekly reset) are real.
 let PLAN_BUDGETS: [(String, String, Double, Double)] = [
-    ("pro", "Claude Pro (기본)", 18_000_000, 120_000_000),
-    ("max5", "Claude Max 5x", 90_000_000, 350_000_000),
-    ("max20", "Claude Max 20x", 360_000_000, 1_400_000_000),
+    ("pro", "Claude Pro (기본)", 26_000_000, 225_000_000),
+    ("max5", "Claude Max 5x", 130_000_000, 1_125_000_000),
+    ("max20", "Claude Max 20x", 520_000_000, 4_500_000_000),
 ]
 
 func readJSON(_ url: URL) -> [String: Any]? {
@@ -505,8 +507,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         isScanningUsage = true
         lastLocalUsageScan = now
         let plan = claudePlan()
+        let weekStart = weeklyWindowStart(now: now)
         usageQueue.async { [weak self] in
-            let estC = needClaude ? self?.estimateLocalClaudeUsage(now: now, plan: plan) : nil
+            let estC = needClaude ? self?.estimateLocalClaudeUsage(now: now, plan: plan, weekStart: weekStart) : nil
             let estA = needAgy ? self?.estimateLocalAgyUsage(now: now) : nil
             let estG = needGemini ? self?.estimateLocalGeminiUsage(now: now) : nil
             let estX = needCodex ? self?.estimateLocalCodexUsage(now: now) : nil
@@ -822,8 +825,14 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         return target.timeIntervalSince1970
     }
 
+    /// Start of the current weekly window (most recent configured weekday/hour), or nil → sliding 7 days.
+    func weeklyWindowStart(now: Double) -> Double? {
+        guard let wd = config["weeklyResetWeekday"] as? Int, let hr = config["weeklyResetHour"] as? Int else { return nil }
+        var c = DateComponents(); c.weekday = wd; c.hour = hr; c.minute = 0; c.second = 0
+        return Calendar.current.nextDate(after: Date(timeIntervalSince1970: now + 1), matching: c, matchingPolicy: .nextTime, direction: .backward)?.timeIntervalSince1970
+    }
     func claudePlan() -> String { (config["claudePlan"] as? String) ?? "pro" }
-    func estimateLocalClaudeUsage(now: Double, plan: String) -> Usage? {
+    func estimateLocalClaudeUsage(now: Double, plan: String, weekStart: Double?) -> Usage? {
         let root = HOME.appendingPathComponent(".claude/projects")
         guard let en = FM.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey], options: [.skipsHiddenFiles]) else { return nil }
         let cut5 = now - 18000
@@ -928,17 +937,18 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         }
         for k in claudeFileCache.keys where !seenPaths.contains(k) { claudeFileCache.removeValue(forKey: k) }
 
-        // If a known 5h or weekly reset timestamp has ALREADY passed, count only usage AFTER that reset!
-        let effCut5: Double = {
-            if let rst = latest5hLim?.resetAt, rst <= now { return max(cut5, rst) }
-            return cut5
-        }()
-        let effCut7: Double = {
-            if let rst = latestWkLim?.resetAt, rst <= now { return max(cut7, rst) }
-            return cut7
-        }()
+        // Real windows: the 5h limit is a block that starts at the hour of the first message after the previous block
+        // ended; the weekly limit resets at a fixed weekly time (menu: weekly reset time), else a sliding 7 days.
+        let sortedE = allEntries.sorted { $0.0 < $1.0 }
+        var blockStart: Double? = nil
+        for e in sortedE where blockStart == nil || e.0 >= blockStart! + 18000 { blockStart = (e.0 / 3600).rounded(.down) * 3600 }
+        let block5: Double? = (blockStart != nil && now < blockStart! + 18000) ? blockStart : nil
+        var effCut5: Double = block5 ?? Double.greatestFiniteMagnitude
+        if let rst = latest5hLim?.resetAt, rst <= now { effCut5 = max(effCut5 == Double.greatestFiniteMagnitude ? rst : effCut5, rst) }
+        var effCut7: Double = weekStart ?? cut7
+        if let rst = latestWkLim?.resetAt, rst <= now { effCut7 = max(effCut7, rst) }
 
-        for (ts, w, raw) in allEntries {
+        for (ts, w, raw) in sortedE {
             if ts > newestOkTs { newestOkTs = ts }
             if ts >= effCut7 {
                 w7 += w; turns7 += 1
@@ -953,8 +963,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         let planRow = PLAN_BUDGETS.first { $0.0 == plan } ?? PLAN_BUDGETS[0]
         var pct5 = turns5 > 0 ? min(99.0, max(1.0, (w5 / planRow.2) * 100.0)) : 0.0
         var pct7 = turns7 > 0 ? min(99.0, max(1.0, (w7 / planRow.3) * 100.0)) : 0.0
-        var r5 = oldest5.map { $0 + 18000 }
+        var r5: Double? = block5.map { $0 + 18000 } ?? oldest5.map { $0 + 18000 }
         var rw: Double? = {
+            if let ws = weekStart { return ws + 7 * 86400 }
             if let rst = latestWkLim?.resetAt, rst <= now { return rst + 7 * 86400 }
             return oldest7.map { $0 + 7 * 86400 }
         }()
@@ -1545,6 +1556,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             pm.addItem(it)
         }
         pl.submenu = pm; m.addItem(pl)
+        let wr = NSMenuItem(title: tr("🗓 주간 리셋 시각…", "🗓 Weekly reset time…"), action: #selector(setWeeklyReset), keyEquivalent: ""); wr.target = self
+        m.addItem(wr)
 
         let lg = NSMenuItem(title: "🌐 언어 / Language", action: nil, keyEquivalent: ""); let lm = NSMenu()
         for (k, title) in [("ko", "한국어"), ("en", "English")] {
@@ -1673,6 +1686,28 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             try? d.write(to: DATA.appendingPathComponent("config.json"))
         }
         push()
+    }
+    @objc func setWeeklyReset() {
+        let a = NSAlert()
+        a.messageText = tr("주간 한도가 리셋되는 시각", "When does your weekly limit reset?")
+        a.informativeText = tr("Claude Code 사용량 카드의 '주간' 리셋 시각을 골라 주세요. 이 시각부터 주간 사용량을 새로 셉니다.", "Pick the weekly reset time shown in Claude's usage card. Weekly usage is counted from then.")
+        let day = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 130, height: 26))
+        let names = Calendar.current.weekdaySymbols
+        day.addItems(withTitles: names)
+        let hour = NSPopUpButton(frame: NSRect(x: 140, y: 0, width: 90, height: 26))
+        hour.addItems(withTitles: (0..<24).map { String(format: "%02d:00", $0) })
+        day.selectItem(at: (config["weeklyResetWeekday"] as? Int ?? 6) - 1)
+        hour.selectItem(at: config["weeklyResetHour"] as? Int ?? 0)
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 28)); box.addSubview(day); box.addSubview(hour)
+        a.accessoryView = box
+        a.addButton(withTitle: tr("저장", "Save")); a.addButton(withTitle: tr("끄기(최근 7일)", "Off (rolling 7 days)")); a.addButton(withTitle: tr("취소", "Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        let r = a.runModal()
+        if r == .alertFirstButtonReturn { config["weeklyResetWeekday"] = day.indexOfSelectedItem + 1; config["weeklyResetHour"] = hour.indexOfSelectedItem }
+        else if r == .alertSecondButtonReturn { config.removeValue(forKey: "weeklyResetWeekday"); config.removeValue(forKey: "weeklyResetHour") }
+        else { return }
+        if let d = try? JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .withoutEscapingSlashes]) { try? d.write(to: DATA.appendingPathComponent("config.json")) }
+        cachedLocalClaude = nil; lastLocalUsageScan = 0; tick()
     }
     @objc func setPlan(_ s: NSMenuItem) {
         guard let k = s.representedObject as? String else { return }
