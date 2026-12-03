@@ -139,6 +139,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var lastIconStaticKey: String = ""
     var bannerPanel: NSPanel?
     var bannerTimer: Timer?
+    var bannerTool: String?
+    var bannerAgentId: String?
     var latestRelease: [String: Any]?
     var hasUpdate: Bool = false
     var appVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.4.0" }
@@ -277,19 +279,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 pb.clearContents()
                 pb.setString(clip, forType: .string)
             }
-            let appPaths: [String] = {
-                switch tool {
-                case "agy": return ["/Applications/Antigravity.app"]
-                case "gemini": return ["/Applications/Gemini.app", "/System/Applications/Utilities/Terminal.app"]
-                case "codex": return ["/Applications/Codex.app", "/Applications/ChatGPT.app", "/Applications/iTerm.app", "/System/Applications/Utilities/Terminal.app"]
-                default: return ["/Applications/Claude.app", "/System/Applications/Utilities/Terminal.app"]
-                }
-            }()
-            for p in appPaths where FM.fileExists(atPath: p) {
-                NSWorkspace.shared.open(URL(fileURLWithPath: p))
-                pop.performClose(nil)
-                break
-            }
+            focusTool(tool)
         case "resize":
             if let h = num(body["height"]) {
                 let clamped = max(340, min(640, CGFloat(h)))
@@ -824,6 +814,22 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         web.evaluateJavaScript("window.spaceUpdate&&window.spaceUpdate(\(s))")
     }
 
+    func focusTool(_ tool: String) {
+        let appPaths: [String] = {
+            switch tool {
+            case "agy": return ["/Applications/Antigravity.app"]
+            case "gemini": return ["/Applications/Gemini.app", "/System/Applications/Utilities/Terminal.app"]
+            case "codex": return ["/Applications/Codex.app", "/Applications/ChatGPT.app", "/Applications/iTerm.app", "/System/Applications/Utilities/Terminal.app"]
+            default: return ["/Applications/Claude.app", "/System/Applications/Utilities/Terminal.app"]
+            }
+        }()
+        for p in appPaths where FM.fileExists(atPath: p) {
+            NSWorkspace.shared.open(URL(fileURLWithPath: p))
+            if pop.isShown { pop.performClose(nil) }
+            break
+        }
+    }
+
     // Custom Liquid-Glass notification pill dropping directly beneath the ☀ menu bar icon!
     func dismissBanner(animated: Bool = true) {
         bannerTimer?.invalidate(); bannerTimer = nil
@@ -840,16 +846,41 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     }
 
     @objc func bannerClicked() {
+        let aid = bannerAgentId
         dismissBanner(animated: false)
         if !pop.isShown { click() }
+        if let aid = aid, !aid.isEmpty {
+            let escaped = aid.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { [weak self] in
+                self?.web.evaluateJavaScript("window.selectAgent&&window.selectAgent('\(escaped)',true)")
+            }
+        }
     }
 
-    func notify(_ title: String, _ body: String) {
+    @objc func bannerOpenClicked() {
+        let tool = bannerTool
+        dismissBanner(animated: false)
+        if let tool = tool { focusTool(tool) }
+    }
+
+    func toolBadgeEmoji(_ tool: String) -> String {
+        switch tool {
+        case "agy": return "🌍"
+        case "gemini": return "🔱"
+        case "codex": return "🔴"
+        default: return "☀️"
+        }
+    }
+
+    func notify(_ title: String, _ body: String, tool: String? = nil, agentId: String? = nil, urgent: Bool = false) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             self.dismissBanner(animated: false)
+            self.bannerTool = tool
+            self.bannerAgentId = agentId
 
-            let w: CGFloat = 310
+            let hasBtn = (tool != nil)
+            let w: CGFloat = hasBtn ? 344 : 310
             let h: CGFloat = body.isEmpty ? 52 : 66
             let btnWin = self.item.button?.window
             let screenFrame = (btnWin?.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
@@ -878,24 +909,46 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             fx.layer?.cornerRadius = 18
             fx.layer?.masksToBounds = true
             fx.layer?.borderWidth = 1
-            fx.layer?.borderColor = NSColor.white.withAlphaComponent(0.45).cgColor
+            fx.layer?.borderColor = (urgent ? NSColor(srgbRed: 1.0, green: 0.35, blue: 0.42, alpha: 0.55) : NSColor.white.withAlphaComponent(0.45)).cgColor
 
-            let iconView = NSImageView(frame: NSRect(x: 12, y: (h - 38) / 2, width: 38, height: 38))
-            iconView.image = NSApp.applicationIconImage
-            iconView.imageScaling = .scaleProportionallyUpOrDown
-            iconView.wantsLayer = true
-            iconView.layer?.cornerRadius = 9
-            iconView.layer?.masksToBounds = true
-            fx.addSubview(iconView)
+            let btnW: CGFloat = hasBtn ? 62 : 0
+            let bodyClickW: CGFloat = hasBtn ? (w - btnW - 18) : w
+            let bodyClickView = NSView(frame: NSRect(x: 0, y: 0, width: bodyClickW, height: h))
+            let tap = NSClickGestureRecognizer(target: self, action: #selector(self.bannerClicked))
+            bodyClickView.addGestureRecognizer(tap)
+            fx.addSubview(bodyClickView)
 
-            let tx: CGFloat = 60
-            let tw: CGFloat = w - tx - 14
+            if let tool = tool {
+                let badge = NSView(frame: NSRect(x: 12, y: (h - 38) / 2, width: 38, height: 38))
+                badge.wantsLayer = true
+                badge.layer?.cornerRadius = 10
+                badge.layer?.backgroundColor = (urgent
+                    ? NSColor(srgbRed: 0.96, green: 0.30, blue: 0.38, alpha: 0.16)
+                    : NSColor(srgbRed: 0.48, green: 0.36, blue: 0.84, alpha: 0.16)).cgColor
+                let emo = NSTextField(labelWithString: self.toolBadgeEmoji(tool))
+                emo.font = NSFont.systemFont(ofSize: 20)
+                emo.alignment = .center
+                emo.frame = NSRect(x: 0, y: 6, width: 38, height: 26)
+                badge.addSubview(emo)
+                bodyClickView.addSubview(badge)
+            } else {
+                let iconView = NSImageView(frame: NSRect(x: 12, y: (h - 38) / 2, width: 38, height: 38))
+                iconView.image = NSApp.applicationIconImage
+                iconView.imageScaling = .scaleProportionallyUpOrDown
+                iconView.wantsLayer = true
+                iconView.layer?.cornerRadius = 9
+                iconView.layer?.masksToBounds = true
+                bodyClickView.addSubview(iconView)
+            }
+
+            let tx: CGFloat = 58
+            let tw: CGFloat = bodyClickW - tx - 6
             let titleLbl = NSTextField(labelWithString: title)
             titleLbl.font = NSFont.systemFont(ofSize: 12.5, weight: .bold)
             titleLbl.textColor = NSColor.labelColor
             titleLbl.lineBreakMode = .byTruncatingTail
             titleLbl.frame = NSRect(x: tx, y: body.isEmpty ? (h - 18) / 2 : h - 27, width: tw, height: 18)
-            fx.addSubview(titleLbl)
+            bodyClickView.addSubview(titleLbl)
 
             if !body.isEmpty {
                 let bodyLbl = NSTextField(wrappingLabelWithString: body)
@@ -904,11 +957,32 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 bodyLbl.maximumNumberOfLines = 2
                 bodyLbl.lineBreakMode = .byTruncatingTail
                 bodyLbl.frame = NSRect(x: tx, y: 9, width: tw, height: 28)
-                fx.addSubview(bodyLbl)
+                bodyClickView.addSubview(bodyLbl)
             }
 
-            let tap = NSClickGestureRecognizer(target: self, action: #selector(self.bannerClicked))
-            fx.addGestureRecognizer(tap)
+            if hasBtn {
+                let btnH: CGFloat = 28
+                let openBtn = NSButton(frame: NSRect(x: w - btnW - 12, y: (h - btnH) / 2, width: btnW, height: btnH))
+                openBtn.isBordered = false
+                openBtn.wantsLayer = true
+                openBtn.layer?.cornerRadius = 9
+                openBtn.layer?.backgroundColor = (urgent
+                    ? NSColor(srgbRed: 0.88, green: 0.19, blue: 0.29, alpha: 1.0)
+                    : NSColor(srgbRed: 0.48, green: 0.36, blue: 0.84, alpha: 1.0)).cgColor
+                let btnTitle = urgent ? self.tr("확인 ↗", "Check ↗") : self.tr("열기 ↗", "Open ↗")
+                let pStyle = NSMutableParagraphStyle(); pStyle.alignment = .center
+                openBtn.attributedTitle = NSAttributedString(
+                    string: btnTitle,
+                    attributes: [
+                        .font: NSFont.systemFont(ofSize: 11, weight: .bold),
+                        .foregroundColor: NSColor.white,
+                        .paragraphStyle: pStyle
+                    ]
+                )
+                openBtn.target = self
+                openBtn.action = #selector(self.bannerOpenClicked)
+                fx.addSubview(openBtn)
+            }
 
             panel.contentView = fx
             panel.orderFrontRegardless()
@@ -922,7 +996,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 panel.animator().setFrame(endRect, display: true)
             }
 
-            self.bannerTimer = Timer.scheduledTimer(withTimeInterval: 4.8, repeats: false) { [weak self] _ in
+            let staySec: TimeInterval = urgent ? 6.8 : 4.8
+            self.bannerTimer = Timer.scheduledTimer(withTimeInterval: staySec, repeats: false) { [weak self] _ in
                 self?.dismissBanner(animated: true)
             }
         }
@@ -936,27 +1011,33 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             let p = prevState[a.id]
             if let p = p, p != a.state {
                 if a.state == "ask" {
+                    let detail = a.ask.isEmpty ? tr("승인 대기", "Waiting for approval") : a.ask
+                    let body = a.project.isEmpty ? detail : "\(a.project) · \(detail)"
                     notify(tr("✋ \(label(a)) 확인 필요!", "✋ \(label(a)) needs input!"),
-                           a.ask.isEmpty ? tr("권한 승인 또는 답변을 기다리고 있어요", "Waiting for your approval or reply") : a.ask)
+                           body, tool: a.tool, agentId: a.id, urgent: true)
                 }
                 if a.state == "done" {
                     doneGlowUntil = Date().timeIntervalSince1970 + 15
+                    let detail = a.task.isEmpty ? tr("작업 완료", "Task completed") : a.task
+                    let body = a.project.isEmpty ? detail : "\(a.project) · \(detail)"
                     notify(tr("✦ \(label(a)) 완료!", "✦ \(label(a)) finished!"),
-                           a.task.isEmpty ? tr("일이 끝났어요", "Task completed") : a.task)
+                           body, tool: a.tool, agentId: a.id, urgent: false)
                 }
                 if p == "off" && a.state != "off" {
                     notify(tr("🚪 \(name(a.tool)) 출근", "🚪 \(name(a.tool)) arrived"),
-                           a.project.isEmpty ? tr("근무 타이머 시작", "Session started") : tr("\(a.project) 근무 시작", "Working in \(a.project)"))
+                           a.project.isEmpty ? tr("근무 시작", "Session started") : tr("\(a.project) 근무 시작", "Working in \(a.project)"),
+                           tool: a.tool, agentId: a.id, urgent: false)
                 }
             }
             prevState[a.id] = a.state
         }
         for (tool, u) in usage {
             guard let h = u.h5 else { continue }
+            let aid = agents.first(where: { $0.tool == tool })?.id
             if let ph = prevH5[tool] {
-                if ph < 70 && h >= 70 && h < 90 { notify("🟡 \(name(tool)) \(Int(h))%", tr("무거운 일은 조심! 몸이 커지는 중", "Approaching 5h limit")) }
-                if ph < 90 && h >= 90 { notify(tr("🔋 \(name(tool)) \(Int(h))% · 회복하러 갔어요", "🔋 \(name(tool)) \(Int(h))% · Recharging"), tr("리셋되면 다시 출근해요", "Will return after reset")) }
-                if ph >= 90 && h < 50 { notify(tr("🌅 \(name(tool)) 회복! 출근!", "🌅 \(name(tool)) recharged!"), tr("사용량이 리셋됐어요", "Usage limit reset")) }
+                if ph < 70 && h >= 70 && h < 90 { notify("🟡 \(name(tool)) \(Int(h))%", tr("무거운 일은 조심! 몸이 커지는 중", "Approaching 5h limit"), tool: tool, agentId: aid) }
+                if ph < 90 && h >= 90 { notify(tr("🔋 \(name(tool)) \(Int(h))% · 회복하러 갔어요", "🔋 \(name(tool)) \(Int(h))% · Recharging"), tr("리셋되면 다시 출근해요", "Will return after reset"), tool: tool, agentId: aid) }
+                if ph >= 90 && h < 50 { notify(tr("🌅 \(name(tool)) 회복! 출근!", "🌅 \(name(tool)) recharged!"), tr("사용량이 리셋됐어요", "Usage limit reset"), tool: tool, agentId: aid) }
             }
             prevH5[tool] = h
         }

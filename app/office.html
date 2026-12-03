@@ -49,8 +49,6 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .panel .btn{border:1px solid #E2D9F8;background:#fff;color:#5A43B0;border-radius:8px;padding:3px 6.5px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0}
 .panel .btn:hover{background:#F2ECFF}
 .panel .btn.on{background:#EDE5FF;border-color:#7A5CD6;color:#4B32A8}
-.panel .btn.chat{background:#7A5CD6;color:#fff;border-color:#7A5CD6}
-.panel .btn.chat:hover{background:#684AC4}
 .panel .xbtn{border:none;background:transparent;color:#9A94B2;font-size:13.5px;line-height:1;padding:2px 4px;cursor:pointer;border-radius:6px;flex-shrink:0}
 .panel .xbtn:hover{background:#EFEAFE;color:#2A2550}
 
@@ -71,17 +69,26 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .witem .wn{font-size:9.5px;white-space:nowrap}
 
 .dialog{display:flex;align-items:center;gap:10px;margin-top:8px}
-.avaBox{width:50px;height:50px;border-radius:14px;background:radial-gradient(circle at 30% 30%,#FFF5FA,#E5DBFF);border:1.5px solid #E2D9F8;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px #2A255016;cursor:pointer;transition:transform .14s}
+.avaBox{position:relative;width:50px;height:50px;border-radius:14px;background:radial-gradient(circle at 30% 30%,#FFF5FA,#E5DBFF);border:1.5px solid #E2D9F8;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 12px #2A255016;cursor:pointer;transition:transform .14s}
 .avaBox:hover{transform:scale(1.06)}
 .avaBox:active{transform:scale(.95)}
+.avaSpark{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:99px;background:#fff;border:1px solid #E2D9F8;display:flex;align-items:center;justify-content:center;font-size:9.5px;box-shadow:0 2px 5px #2A25501a;pointer-events:none}
 .ageChip{font-size:9.5px;font-weight:800;border-radius:99px;padding:2px 6px;background:#F3ECFF;color:#5B41B8;white-space:nowrap;flex-shrink:0}
-.bsubRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;min-width:0}
-.talkMore{border:1px solid #E2D9F8;background:#FAF7FF;color:#6448C4;border-radius:99px;padding:1.5px 8px;font-size:9.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}
-.talkMore:hover{background:#EDE4FF;border-color:#BFA8F5}
-.bubble{position:relative;flex:1;min-width:0;padding:8px 11px;background:#fff;border:1.5px solid #E5DCFA;border-radius:13px;color:#2A2550;font-size:11.5px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 3px 10px #2A25500e}
-.bubble:before{content:"";position:absolute;top:16px;left:-6px;width:9px;height:9px;background:#fff;border-left:1.5px solid #E5DCFA;border-bottom:1.5px solid #E5DCFA;transform:rotate(45deg)}
+.bubble{position:relative;flex:1;min-width:0;padding:0;background:#fff;border:1.5px solid #E5DCFA;border-radius:13px;color:#2A2550;font-size:11.5px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 3px 10px #2A25500e}
+.bubble:before{content:"";position:absolute;top:15px;left:-6px;width:9px;height:9px;background:#fff;border-left:1.5px solid #E5DCFA;border-bottom:1.5px solid #E5DCFA;transform:rotate(45deg)}
+.bubble.ask{border-color:#FFB3BC}
+.bubble.ask:before{border-left-color:#FFB3BC;border-bottom-color:#FFB3BC}
+.bubbleBody{padding:8px 11px}
 .btxt{font-weight:700;min-height:16px}
-.bsub{margin-top:0;font-size:10px;color:#8A84A3;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.openBar{width:100%;border:none;border-top:1px solid #ECE4FB;background:#F6F2FF;padding:6px 11px;border-radius:0 0 11.5px 11.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-family:inherit;text-align:left;transition:background .14s}
+.openBar:hover{background:#EDE5FF}
+.openBar:active{background:#E5DAFF}
+.openBar .openCtx{font-size:10.5px;font-weight:700;color:#5A5282;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.openBar .openGo{font-size:10.5px;font-weight:800;color:#6A4BD6;white-space:nowrap;flex-shrink:0}
+.openBar.ask{background:#FFF0F2;border-top-color:#FFD4DA}
+.openBar.ask:hover{background:#FFE3E7}
+.openBar.ask .openCtx{color:#A82232}
+.openBar.ask .openGo{color:#E0314A}
 
 .energy{margin-top:9px;background:#fff;border:1px solid #EAE2FA;border-radius:10px;padding:7px 10px}
 .energy .er{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;color:#2A2550}
@@ -1493,16 +1500,17 @@ function pokeAgent(id,forceGreet=false){
 window.pokeAgent=pokeAgent;
 
 function characterSpeech(a,st,u){
-  if(st==='ask')return T('확인이 필요한 요청이 있습니다. 바로 확인해 주세요 ✋','Needs your approval or input right now ✋');
+  if(st==='ask')return a.ask?a.ask:T('확인이 필요해요 ✋','Needs your input ✋');
   const cs=CUSTOM_SPEECH[a.id];
   if(cs&&performance.now()<cs.until)return cs.text;
-  if(st==='recover'){const act=ST[AG.indexOf(a)]?.act;return T(`5시간 한도에 도달해서 ${act?act.e+' '+act.n:'회복'} 중이에요. 리셋 후 복귀할게요.`,`Hit the 5h limit — recharging (${act?act.e+' '+act.en:'rest'}) until reset.`)}
-  if(st==='done')return T('방금 요청하신 작업을 완료했습니다 ✦','Finished your task ✦');
-  if(st==='work'){
-    if(u&&u.h5>=70)return T(`작업 진행 중입니다. 현재 5시간 사용량 ${u.est?'~':''}${Math.round(u.h5)}% 도달했어요.`,`Working hard — 5h usage is at ${u.est?'~':''}${Math.round(u.h5)}%.`);
-    return a.title?T(`"${a.title}" 작업을 진행 중입니다.`,`Working on "${a.title}".`):T('요청하신 작업을 처리하고 있습니다.','Working on your request.');
-  }
-  return buildPersonalityLine(a,st,u,TALK_IDX[a.id]||0);
+  if(st==='recover')return T('잠시 회복 중이에요 🔋','Recharging 🔋');
+  if(st==='done')return T('작업이 끝났어요 ✦','Task finished ✦');
+  if(st==='work')return a.title?a.title:T('작업 진행 중 ⌨','Working on a task ⌨');
+  const age=ageStageOf(u);
+  if(age.stage===0)return T('새싹기예요 🌱 준비 완료!','Fresh Sprout 🌱 Ready!');
+  if(age.stage===1)return T('청년기예요 🪐 집중력 최고!','Rising stage 🪐 Ready to go!');
+  if(age.stage===2)return T('완숙기예요 💫 순항 중!','Mature stage 💫 Cruising along!');
+  return T('현자기예요 🌌 아껴 써주세요','Elder Star 🌌 Save for what matters');
 }
 
 function startTyping(text){
@@ -1578,10 +1586,18 @@ function selectAgent(id,from3D=false){
     clearSelect();return;
   }
   todoOpen=false;selectedId=id;talkFull='';
+  const now=performance.now();
+  HOPS[id]=now;
+  REACT[id]={type:'wave',start:now,until:now+900,bubble:'',bubbleUntil:0};
   renderTodos();renderPanel();renderTabs();renderVoyagePill();
-  pokeAgent(id,true);
 }
-function openChat(tool){nativeMsg({action:'focus',tool})}
+function openChat(tool,name){
+  if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.spaceAction){
+    nativeMsg({action:'focus',tool});
+  }else{
+    toast('💬 '+T((name||tool)+' 대화창 열기','Open '+(name||tool)),T('macOS 메뉴바 앱에서 실제 앱으로 바로 전환됩니다','Switches directly to the app in macOS menu bar'));
+  }
+}
 function openFolder(cwd,label){if(!cwd)return;nativeMsg({action:'open',cwd});toast('📁 '+T((label||'폴더')+' 열기','Open '+(label||'Folder')),cwd)}
 window.selectAgent=selectAgent;window.clearSelect=clearSelect;window.openChat=openChat;window.openFolder=openFolder;
 window.toggleStyle=toggleStyle;window.setStyleCat=setStyleCat;window.equipStyle=equipStyle;window.randomStyle=randomStyle;window.resetStyle=resetStyle;
@@ -1654,33 +1670,36 @@ function renderPanel(){
   const age=ageStageOf(u);
   const ageTxt=`${age.ic} ${T(age.ko,age.en)}`;
   const speech=characterSpeech(a,st,u);
-  const subHint=a.proj?`📁 ${a.proj}`:T('행성을 다시 누르면 또 이야기해요 ✨','Tap the planet again to chat ✨');
+  const appDisp=a.sh||a.n;
+  const isAsk=st==='ask';
+  const ctxTxt=a.proj?`📁 ${a.proj}`:appDisp;
+  const goTxt=isAsk?T('확인 ↗','Check ↗'):T('열기 ↗','Open ↗');
   const safeCwd=esc(a.cwd||'').replace(/'/g,'&#39;');
   const safeNm=esc(a.proj||a.n).replace(/'/g,'&#39;');
+  const safeAppDisp=esc(appDisp).replace(/'/g,'&#39;');
   const alreadyOpen=p.classList.contains('on')&&p.dataset.aid===a.id;
 
   if(!alreadyOpen){
     p.dataset.aid=a.id;
     p.innerHTML=`
       <div class="ph">
-        <span class="pname" title="${esc(a.n)}">${esc(a.sh||a.n)}</span>
+        <span class="pname" title="${esc(a.n)}">${esc(appDisp)}</span>
         <span class="badge" id="pbadge" style="background:${L[1]};color:${L[2]}">${L[0]}</span>
         <span class="ageChip" id="pagechip" style="background:${age.bg};color:${age.col}">${ageTxt}</span>
         <div class="acts">
           <button class="btn${styleOpen?' on':''}" id="sbtn" onclick="toggleStyle()">🎨 ${T('스타일','Style')}</button>
-          <button class="btn chat" onclick="openChat('${esc(a.tool)}')">💬 ${T('앱','App')}</button>
           ${a.cwd?`<button class="btn" onclick="openFolder('${safeCwd}','${safeNm}')" title="${T('폴더 열기','Open folder')}">📁</button>`:''}
           <button class="xbtn" onclick="clearSelect()" title="${T('닫기','Close')}">✕</button>
         </div>
       </div>
       <div class="dialog">
-        <div class="avaBox" onclick="pokeAgent('${esc(a.id)}')" title="${T('눌러서 말 걸기','Tap to chat')}">${(SK[a.k]||SK.earth)[2]}</div>
-        <div class="bubble">
-          <div class="btxt" id="btxt"></div>
-          <div class="bsubRow">
-            <span class="bsub" id="bsub">${esc(subHint)}</span>
-            <button class="talkMore" onclick="pokeAgent('${esc(a.id)}')">✨ ${T('말 걸기','Chat')}</button>
-          </div>
+        <div class="avaBox" onclick="pokeAgent('${esc(a.id)}')" title="${T('눌러서 말 걸기 ✨','Tap to chat ✨')}">${(SK[a.k]||SK.earth)[2]}<span class="avaSpark">✨</span></div>
+        <div class="bubble${isAsk?' ask':''}" id="pbubble">
+          <div class="bubbleBody"><div class="btxt" id="btxt"></div></div>
+          <button class="openBar${isAsk?' ask':''}" id="openBar" onclick="openChat('${esc(a.tool)}','${safeAppDisp}')">
+            <span class="openCtx" id="openCtx">${esc(ctxTxt)}</span>
+            <span class="openGo" id="openGo">${goTxt}</span>
+          </button>
         </div>
       </div>
       <div id="pwardrobe"></div>
@@ -1691,7 +1710,10 @@ function renderPanel(){
   }else{
     const pb=document.getElementById('pbadge');if(pb){pb.textContent=L[0];pb.style.background=L[1];pb.style.color=L[2]}
     const pc=document.getElementById('pagechip');if(pc){pc.textContent=ageTxt;pc.style.background=age.bg;pc.style.color=age.col}
-    const bs=document.getElementById('bsub');if(bs)bs.textContent=subHint;
+    const bub=document.getElementById('pbubble');if(bub)bub.classList.toggle('ask',isAsk);
+    const bar=document.getElementById('openBar');if(bar)bar.classList.toggle('ask',isAsk);
+    const ctx=document.getElementById('openCtx');if(ctx)ctx.textContent=ctxTxt;
+    const go=document.getElementById('openGo');if(go)go.textContent=goTxt;
     if(speech!==talkFull)startTyping(speech);
   }
 

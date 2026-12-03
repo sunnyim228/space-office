@@ -1,17 +1,17 @@
 {
-  "version": "0.4.0",
-  "date": "2026-12-02",
-  "title_ko": "v0.4.0 — 3D 성운·태양광 정거장 · 행성 성장 진화 · 오늘의 항해 시간 · 개성 대화",
-  "title_en": "v0.4.0 — 3D Nebula & Solar Station · Planet Maturity · Voyage Time · Interactive Chat",
+  "version": "0.4.1",
+  "date": "2026-12-03",
+  "title_ko": "v0.4.1 — 유리 알림 원클릭 이동 · 초심플 작업 말풍선 & 바로 열기 바",
+  "title_en": "v0.4.1 — One-Click Glass Banner Jump · Simplified Task Bubble & Open Bar",
   "notes_ko": [
-    "🌌 파스텔 성운 구름·부유 크리스탈 소행성·3D 태양광 패널 날개·회전 위성 안테나로 우주 정거장 전면 업그레이드",
-    "🌱→🌌 토큰 사용량에 따라 풋풋기(새싹) → 청년기(궤도 고리) → 완숙기(미니 달) → 현자기(이중 고리·광채)로 행성 성장 진화",
-    "🚀 맥 활성 시간을 기록하는 '오늘의 항해 시간' + 행성 클릭 시 개성 넘치는 대화 & 3D 물리 리액션 추가"
+    "🔔 메뉴바 유리 알림에 '확인 ↗ / 열기 ↗' 원클릭 버튼 추가 — 팝오버 없이 바로 AI 앱으로 전환 (본문 클릭 시 해당 행성 자동 줌인)",
+    "💬 행성 말풍선을 1줄 현재 작업/상태 + 하단 '📁 프로젝트 · 열기 ↗' 통합 바로 간결하게 개편",
+    "✨ 왼쪽 아바타(✨) 및 행성 재클릭으로 AI별 개성 대사와 3D 리액션 그대로 유지"
   ],
   "notes_en": [
-    "🌌 Upgraded 3D orbital station with pastel nebula clouds, floating crystal asteroids, solar panel wings & rotating telemetry dish",
-    "🌱→🌌 4-stage 3D Planet Maturity evolution (Sprout → Rising Ring → Mature Moon → Elder Star) tied to 5h token usage",
-    "🚀 Live 'Today's Voyage Time' awake tracker + rich per-planet personality dialogue & 3D spin/confetti/wave reactions"
+    "🔔 Added one-click 'Check ↗ / Open ↗' action buttons directly on Liquid-Glass menu bar banners (plus auto-zoom to planet on body click)",
+    "💬 Streamlined planet detail panel to a crisp 1-line status/task bubble with an integrated '📁 Project · Open ↗' action bar",
+    "✨ Kept full per-AI personality lines & 3D reactions on avatar (✨) or planet re-tap"
   ],
   "url": "https://github.com/sunnyim228/space-office"
 }

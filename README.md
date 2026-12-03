@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/sunnyim228/space-office"><img src="https://img.shields.io/badge/macOS-13%2B-2A2550?style=flat-square&logo=apple&logoColor=white" height="22" alt="macOS 13+" /></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v0.4.0-7A5CD6?style=flat-square" height="22" alt="v0.4.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v0.4.1-7A5CD6?style=flat-square" height="22" alt="v0.4.1" /></a>
   <a href="#how-it-works"><img src="https://img.shields.io/badge/AI%20Tokens-0%20(100%25%20Local)-2FBF8A?style=flat-square" height="22" alt="0 Tokens Local" /></a>
   <a href="#features"><img src="https://img.shields.io/badge/Language-한국어%20%7C%20English-4F7BE0?style=flat-square" height="22" alt="Korean and English" /></a>
 </p>
@@ -68,10 +68,10 @@ AI API를 단 한 번도 호출하지 않고 내 맥의 로컬 훅과 세션 로
 | 영역 | 내용 |
 |---|---|
 | **🌌 3D 궤도 우주 정거장** | Three.js 기반 Stylized 3D 공간. 파스텔 성운·부유 크리스탈 소행성·태양광 패널 날개·회전 위성 안테나가 맥 시계(일출·낮·노을·밤)에 맞춰 변합니다. 드래그로 회전하고 스크롤로 자유롭게 줌인할 수 있습니다. |
-| **🔔 메뉴바 바로 아래 유리 알림** | 권한 승인이 필요하면 빨간 `✋` 배지와 함께 메뉴 막대 `☀` 바로 아래로 반투명 유리 알림이 내려옵니다. 작업이 끝나면 태양이 15초간 밝게 반짝입니다. |
+| **🔔 메뉴바 바로 아래 유리 알림** | 권한 승인이 필요하면 빨간 `✋` 배지와 함께 메뉴 막대 `☀` 바로 아래로 반투명 유리 알림이 내려옵니다. 오른쪽 **`확인 ↗` / `열기 ↗`** 버튼으로 팝오버를 거치지 않고 바로 해당 AI 앱으로 전환되며, 본문을 누르면 해당 행성으로 자동 줌인됩니다. |
 | **📊 4대 AI 통합 사용량** | **Claude · Antigravity · Gemini · Codex(GPT)**의 5시간·주간 잔여 에너지를 상단 바 하나에서 실시간으로 확인합니다. 데스크톱 앱(`Claude.app`, `Gemini.app`, `ChatGPT.app`)은 실행만 해두어도 자동으로 출근합니다. |
 | **🌱→🌌 행성 성장·성숙 진화** | 토큰을 써갈수록 행성이 **풋풋기(초록 새싹) → 청년기(궤도 고리) → 완숙기(공전 미니 달) → 현자기(이중 고리·황금 광채)**로 자라고 성숙해집니다. 한도가 리셋되면 다시 풋풋한 새싹으로 돌아옵니다. |
-| **💬 AI별 개성 대화 &amp; 3D 리액션** | 행성을 클릭하면 각 AI 고유의 성격으로 오늘의 항해 시간·성장 단계·현재 활동(코딩·온천·덤벨·러닝머신 등)에 맞춰 말을 겁니다. 다시 클릭하거나 `✨ 말 걸기`를 누르면 360° 점프 회전, 별빛 축포, 양손 인사 등 3D 리액션을 보여줍니다. |
+| **💬 심플한 작업 말풍선 &amp; 3D 리액션** | 행성을 클릭하면 현재 작업·상태를 간결한 한 줄로 보여주고, 하단 **`📁 프로젝트 · 열기 ↗`** 통합 바로 해당 AI 앱을 바로 열 수 있습니다. 행성을 다시 클릭하거나 아바타(`✨`)를 누르면 AI별 개성 대사와 360° 점프 회전·별빛 축포 등 3D 리액션을 보여줍니다. |
 | **🚀 오늘의 항해 시간 &amp; 꼭 할 일** | 맥이 깨어 활동한 시간을 `🚀 항해 01:24 · 38.6k km`처럼 우주 항해 기록으로 남기며(절전 시 일시정지, 2시간마다 휴식 알림), 하단 **`📌 오늘 할 일`**에 핵심 목표 1~3개를 고정해 완료 시 3D 축포를 터뜨릴 수 있습니다. |
 | **🎨 무료 3D 스타일 옷장 &amp; 자동 업데이트** | 옷 6종 · 모자 8종 · 안경 4종 · 소품 4종을 무료로 조합해 실시간 3D로 꾸밀 수 있습니다. 메뉴바 우클릭으로 **한국어 / English** 전환 및 원클릭 업데이트를 지원합니다. |
 
