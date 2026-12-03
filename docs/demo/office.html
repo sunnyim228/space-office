@@ -1339,9 +1339,12 @@ setInterval(()=>{
   }
 },1000);
 
-// ---- Planet Maturity / Growth Stage based on 5h Token Usage ----
+// ---- Planet Maturity / Growth Stage based on Effective Token Usage (5h or 7d limit) ----
 function ageStageOf(u){
-  const pct=u&&u.h5!=null?Math.max(0,Math.min(100,u.h5)):0;
+  const h5=u&&u.h5!=null?Math.max(0,Math.min(100,u.h5)):0;
+  const wk=u&&u.wk!=null?Math.max(0,Math.min(100,u.wk)):0;
+  const pct=Math.max(h5,wk);
+  if(u&&(u.limitKind||pct>=100))return {stage:3,pct:100,ic:'🚫',ko:'한도 도달',en:'Limit Reached',bg:'#FFE8EA',col:'#D62B3A'};
   if(pct<25)return {stage:0,pct,ic:'🌱',ko:'풋풋기',en:'Sprout',bg:'#E8FAF0',col:'#1C8C54'};
   if(pct<55)return {stage:1,pct,ic:'🪐',ko:'청년기',en:'Rising',bg:'#EEF3FF',col:'#3B68D6'};
   if(pct<85)return {stage:2,pct,ic:'💫',ko:'완숙기',en:'Mature',bg:'#FFF4DF',col:'#B86D14'};
@@ -1503,6 +1506,14 @@ function characterSpeech(a,st,u){
   if(st==='ask')return a.ask?a.ask:T('확인이 필요해요 ✋','Needs your input ✋');
   const cs=CUSTOM_SPEECH[a.id];
   if(cs&&performance.now()<cs.until)return cs.text;
+  if(u&&(u.limitKind==='weekly'||(u.wk!=null&&u.wk>=100))){
+    const r=u.rw?` · ${fmtReset(u.rw-nowS())}`:'';
+    return T(`주간 한도에 도달했어요 🚫${r}`,`Weekly limit reached 🚫${r}`);
+  }
+  if(u&&(u.limitKind==='5h'||u.h5>=100)){
+    const r=u.r5?` · ${fmtReset(u.r5-nowS())}`:'';
+    return T(`5시간 한도에 도달했어요 🚫${r}`,`5h limit reached 🚫${r}`);
+  }
   if(st==='recover')return T('잠시 회복 중이에요 🔋','Recharging 🔋');
   if(st==='done')return T('작업이 끝났어요 ✦','Task finished ✦');
   if(st==='work')return a.title?a.title:T('작업 진행 중 ⌨','Working on a task ⌨');
@@ -1720,24 +1731,35 @@ function renderPanel(){
   const pm=document.getElementById('pmeter');
   if(pm){
     if(u){
+      const limitHit=u.limitKind||(u.wk!=null&&u.wk>=100?'weekly':(u.h5>=100?'5h':null));
       const rem=Math.round(Math.max(0,100-u.h5));
-      const col=u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
+      const col=limitHit==='5h'||u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
       const rst=u.r5?T(`리셋까지 ${fmtReset(u.r5-nowS())}`,`Resets in ${fmtReset(u.r5-nowS())}`):T('리셋 대기','Ready');
       const tokStr=u.tokens?`5h ${fmtTok(u.tokens)} · `:'';
       const planLbl={pro:'Pro',max5:'Max 5x',max20:'Max 20x'}[DATA.claudePlan||'pro']||'Pro';
-      const tag=u.est
-        ?(a.tool==='claude'
-          ?`${tokStr}${T(`${planLbl} 기준 추정 · 우클릭 플랜 변경`,`${planLbl} estimate · Right-click plan`)}`
-          :`${tokStr}${T('로컬 로그 추정','Local log estimate')}`)
-        :`${tokStr}${T('✦ 공식 리밋 기준','✦ Official limit')}`;
+      const tag=limitHit
+        ?`${tokStr}${T('✦ 실제 한도 도달 감지','✦ Rate limit detected')}`
+        :(u.est
+          ?(a.tool==='claude'
+            ?`${tokStr}${T(`${planLbl} 기준 추정 · 우클릭 플랜 변경`,`${planLbl} estimate · Right-click plan`)}`
+            :`${tokStr}${T('로컬 로그 추정','Local log estimate')}`)
+          :`${tokStr}${T('✦ 공식 리밋 기준','✦ Official limit')}`);
+      const h5Label=limitHit==='5h'
+        ?`🚫 ${T('5시간 한도 도달','5h limit reached')} <b style="color:#E0473F">0%</b>`
+        :`🔋 ${T('5시간 남음','5h energy left')} <b style="color:${col}">${u.est?'~':''}${rem}%</b>`;
+      const h5Block=`<div${limitHit==='weekly'?' style="opacity:.52;margin-top:7px"':''}><div class="er"><span>${h5Label}</span><small>${rst}</small></div><div class="eb"><i style="width:${limitHit==='5h'?0:rem}%;background:${col}"></i></div></div>`;
       let wkBlock='';
       if(u.wk!=null){
         const wkRem=Math.round(Math.max(0,100-u.wk));
-        const wkCol=u.wk>=90?'#E0473F':u.wk>=70?'#F0A020':'#2F9E8A';
+        const wkCol=limitHit==='weekly'||u.wk>=90?'#E0473F':u.wk>=70?'#F0A020':'#2F9E8A';
         const wkRst=u.rw?T(`리셋까지 ${fmtReset(u.rw-nowS())}`,`Resets in ${fmtReset(u.rw-nowS())}`):T('7일 롤링','7d rolling');
-        wkBlock=`<div class="er" style="margin-top:7px"><span>📅 ${T('주간(7일) 남음','Weekly (7d) left')} <b style="color:${wkCol}">${u.est?'~':''}${wkRem}%</b></span><small>${wkRst}</small></div><div class="eb"><i style="width:${wkRem}%;background:${wkCol}"></i></div>`;
+        const wkLabel=limitHit==='weekly'
+          ?`🚫 ${T('주간 한도 도달','Weekly limit reached')} <b style="color:#E0473F">0%</b>`
+          :`📅 ${T('주간(7일) 남음','Weekly (7d) left')} <b style="color:${wkCol}">${u.est?'~':''}${wkRem}%</b>`;
+        wkBlock=`<div${limitHit==='weekly'?'':' style="margin-top:7px"'}><div class="er"><span>${wkLabel}</span><small>${wkRst}</small></div><div class="eb"><i style="width:${limitHit==='weekly'?0:wkRem}%;background:${wkCol}"></i></div></div>`;
       }
-      pm.innerHTML=`<div class="energy"><div class="er"><span>🔋 ${T('5시간 남음','5h energy left')} <b style="color:${col}">${u.est?'~':''}${rem}%</b></span><small>${rst}</small></div><div class="eb"><i style="width:${rem}%;background:${col}"></i></div>${wkBlock}<div style="margin-top:5px;font-size:9.5px;color:#9A94B2">${tag}</div></div>`;
+      const bars=limitHit==='weekly'?(wkBlock+h5Block):(h5Block+wkBlock);
+      pm.innerHTML=`<div class="energy">${bars}<div style="margin-top:5px;font-size:9.5px;color:${limitHit?'#D62B3A':'#9A94B2'}">${tag}</div></div>`;
     }else{
       pm.innerHTML=`<div class="summary"><div class="sc"><span>✨ ${T('끝낸 일','Done today')}</span><b>${a.doneCnt}${T('건','')}</b></div><div class="sc"><span>🔥 ${T('집중 시간','Focus time')}</span><b>${fmtMin(liveFocus)}</b></div></div>`;
     }

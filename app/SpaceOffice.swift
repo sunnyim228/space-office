@@ -67,7 +67,7 @@ struct Agent {
     var lastTool: String
     var sessions: [SessionInfo]
 }
-struct Usage { var h5: Double?; var r5: Double?; var wk: Double?; var rw: Double?; var est: Bool = false; var tokens: Int? = nil }
+struct Usage { var h5: Double?; var r5: Double?; var wk: Double?; var rw: Double?; var est: Bool = false; var tokens: Int? = nil; var limitKind: String? = nil }
 let PLAN_BUDGETS: [(String, String, Double, Double)] = [
     ("pro", "Claude Pro (기본)", 18_000_000, 120_000_000),
     ("max5", "Claude Max 5x", 90_000_000, 350_000_000),
@@ -133,7 +133,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var lastLocalUsageScan: Double = 0
     var isScanningUsage: Bool = false
     let usageQueue = DispatchQueue(label: "io.github.spaceoffice.usage", qos: .utility)
-    var claudeFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double, Int)])] = [:]
+    var claudeFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double, Int)], latestLimit: (ts: Double, kind: String, resetAt: Double?)?)] = [:]
     var agyFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double, Int)])] = [:]
     var doneGlowUntil: Double = 0
     var connectedCache: [String: Bool] = [:]
@@ -722,6 +722,68 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         )
     }
 
+    /// Parse Claude rate-limit reset strings like "resets 12am (Asia/Seoul)", "resets 1:20pm (Asia/Seoul)", "resets Dec 5, 12am (Asia/Seoul)"
+    func parseClaudeResetTime(_ text: String, after refTs: Double) -> Double? {
+        guard let rRange = text.range(of: "resets ", options: .caseInsensitive) else { return nil }
+        let tail = String(text[rRange.upperBound...])
+        // Extract optional timezone in parentheses, e.g. "(Asia/Seoul)"
+        var tz = TimeZone.current
+        if let lp = tail.firstIndex(of: "("), let rp = tail[lp...].firstIndex(of: ")") {
+            let tzId = String(tail[tail.index(after: lp)..<rp]).trimmingCharacters(in: .whitespaces)
+            if let parsedTz = TimeZone(identifier: tzId) { tz = parsedTz }
+        }
+        // Match time like "12am", "1:20am", "10pm"
+        let pattern = #"(\d{1,2})(?::(\d{2}))?\s*(am|pm)"#
+        guard let rx = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+              let m = rx.firstMatch(in: tail, range: NSRange(tail.startIndex..., in: tail)),
+              let hRange = Range(m.range(at: 1), in: tail),
+              let apRange = Range(m.range(at: 3), in: tail),
+              var hour = Int(tail[hRange]) else { return nil }
+        let minute: Int = {
+            if m.range(at: 2).location != NSNotFound, let mRange = Range(m.range(at: 2), in: tail) {
+                return Int(tail[mRange]) ?? 0
+            }
+            return 0
+        }()
+        let ap = tail[apRange].lowercased()
+        if ap == "am" { if hour == 12 { hour = 0 } }
+        else if ap == "pm" { if hour != 12 { hour += 12 } }
+
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let refDate = Date(timeIntervalSince1970: refTs)
+        var comps = cal.dateComponents([.year, .month, .day], from: refDate)
+
+        // Optional explicit month + day (e.g. "Dec 5" or "Jan 12")
+        let monthNames = ["jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+                          "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12]
+        let datePat = #"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})\b"#
+        var hasExplicitDate = false
+        if let drx = try? NSRegularExpression(pattern: datePat, options: .caseInsensitive),
+           let dm = drx.firstMatch(in: tail, range: NSRange(tail.startIndex..., in: tail)),
+           let moR = Range(dm.range(at: 1), in: tail),
+           let dyR = Range(dm.range(at: 2), in: tail),
+           let mo = monthNames[tail[moR].lowercased().prefix(3).description],
+           let dy = Int(tail[dyR]) {
+            comps.month = mo
+            comps.day = dy
+            hasExplicitDate = true
+        }
+        comps.hour = hour
+        comps.minute = minute
+        comps.second = 0
+
+        guard var target = cal.date(from: comps) else { return nil }
+        if target.timeIntervalSince1970 <= refTs {
+            if hasExplicitDate {
+                target = cal.date(byAdding: .year, value: 1, to: target) ?? target
+            } else {
+                target = cal.date(byAdding: .day, value: 1, to: target) ?? target
+            }
+        }
+        return target.timeIntervalSince1970
+    }
+
     func claudePlan() -> String { (config["claudePlan"] as? String) ?? "pro" }
     func estimateLocalClaudeUsage(now: Double, plan: String) -> Usage? {
         let root = HOME.appendingPathComponent(".claude/projects")
@@ -736,6 +798,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         var w5: Double = 0, w7: Double = 0
         var tok5: Int = 0
         var oldest5: Double? = nil, oldest7: Double? = nil
+        var newestOkTs: Double = 0
+        var latestLimit: (ts: Double, kind: String, resetAt: Double?)? = nil
         var turns5 = 0, turns7 = 0
         var seenPaths = Set<String>()
 
@@ -748,14 +812,32 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             seenPaths.insert(path)
 
             let entries: [(Double, Double, Int)]
+            let fileLimit: (ts: Double, kind: String, resetAt: Double?)?
             if let cached = claudeFileCache[path], cached.mtime == mtime && cached.size == size {
                 entries = cached.entries
+                fileLimit = cached.latestLimit
             } else {
                 // Deduplicate streaming/multi-block chunks by message.id (or requestId) to avoid 2x-3x overcounting!
                 var byMsg: [String: (ts: Double, w: Double, out: Double, raw: Int)] = [:]
                 var fallbackIdx = 0
+                var foundLimit: (ts: Double, kind: String, resetAt: Double?)? = nil
                 if let text = try? String(contentsOf: f, encoding: .utf8) {
                     for line in text.split(separator: "\n") {
+                        // Detect real Claude Code rate_limit error messages (e.g. "You've hit your weekly limit · resets 12am (Asia/Seoul)")
+                        if line.contains("\"error\":\"rate_limit\"") || (line.contains("\"isApiErrorMessage\":true") && line.contains("hit your")) {
+                            if let tsStr = fastStr(line, key: "\"timestamp\":\""),
+                               let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970,
+                               ts >= cut7 {
+                                let lineStr = String(line)
+                                let low = lineStr.lowercased()
+                                let kind = low.contains("weekly") ? "weekly" : "5h"
+                                let resetAt = parseClaudeResetTime(lineStr, after: ts)
+                                if foundLimit == nil || ts >= foundLimit!.ts {
+                                    foundLimit = (ts, kind, resetAt)
+                                }
+                            }
+                            continue
+                        }
                         guard line.contains("\"usage\""),
                               let tsStr = fastStr(line, key: "\"timestamp\":\"") else { continue }
                         let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? 0
@@ -790,11 +872,16 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                     }
                 }
                 let parsed = byMsg.values.map { ($0.ts, $0.w, $0.raw) }
-                claudeFileCache[path] = (mtime, size, parsed)
+                claudeFileCache[path] = (mtime, size, parsed, foundLimit)
                 entries = parsed
+                fileLimit = foundLimit
             }
 
+            if let fl = fileLimit, (latestLimit == nil || fl.ts > latestLimit!.ts) {
+                latestLimit = fl
+            }
             for (ts, w, raw) in entries {
+                if ts > newestOkTs { newestOkTs = ts }
                 if ts >= cut7 {
                     w7 += w; turns7 += 1
                     if oldest7 == nil || ts < oldest7! { oldest7 = ts }
@@ -808,11 +895,34 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         for k in claudeFileCache.keys where !seenPaths.contains(k) { claudeFileCache.removeValue(forKey: k) }
 
         let planRow = PLAN_BUDGETS.first { $0.0 == plan } ?? PLAN_BUDGETS[0]
-        let pct5 = turns5 > 0 ? min(99.0, max(1.0, (w5 / planRow.2) * 100.0)) : 0.0
-        let pct7 = turns7 > 0 ? min(99.0, max(1.0, (w7 / planRow.3) * 100.0)) : 0.0
-        let r5 = oldest5.map { $0 + 18000 }
-        let rw = oldest7.map { $0 + 7 * 86400 }
-        return Usage(h5: pct5, r5: r5, wk: pct7, rw: rw, est: true, tokens: tok5 > 0 ? tok5 : nil)
+        var pct5 = turns5 > 0 ? min(100.0, max(1.0, (w5 / planRow.2) * 100.0)) : 0.0
+        var pct7 = turns7 > 0 ? min(100.0, max(1.0, (w7 / planRow.3) * 100.0)) : 0.0
+        var r5 = oldest5.map { $0 + 18000 }
+        var rw = oldest7.map { $0 + 7 * 86400 }
+        var isEst = true
+        var activeLimitKind: String? = nil
+
+        // If a real rate_limit error happened AFTER the latest successful turn and hasn't reset yet, lock to 100% used (0% left)!
+        if let lim = latestLimit, lim.ts >= newestOkTs {
+            let notYetReset: Bool = {
+                if let rst = lim.resetAt { return rst > now }
+                // Fallback if reset string couldn't be parsed: treat active for 2h (5h) or 6h (weekly)
+                return now - lim.ts < (lim.kind == "weekly" ? 21600 : 7200)
+            }()
+            if notYetReset {
+                activeLimitKind = lim.kind
+                isEst = false
+                if lim.kind == "weekly" {
+                    pct7 = 100.0
+                    if let rst = lim.resetAt { rw = rst }
+                } else {
+                    pct5 = 100.0
+                    if let rst = lim.resetAt { r5 = rst }
+                }
+            }
+        }
+
+        return Usage(h5: pct5, r5: r5, wk: pct7, rw: rw, est: isEst, tokens: tok5 > 0 ? tok5 : nil, limitKind: activeLimitKind)
     }
 
     func skin(_ tool: String) -> String { (config["skins"] as? [String: String])?[tool] ?? DEFAULT_SKIN[tool] ?? "earth" }
@@ -833,9 +943,15 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             if asking.isEmpty && working.isEmpty { tip += "\n☕ 대기 중: " + agents.map { shortName($0.tool) }.joined(separator: ", ") }
         }
         for a in agents {
-            if let u = usage[a.tool], let h = u.h5 {
-                let rem = max(0, 100 - Int(h.rounded()))
-                tip += "\n🔋 \(shortName(a.tool)) 5시간 \(u.est ? "~" : "")\(rem)% 남음"
+            if let u = usage[a.tool] {
+                if u.limitKind == "weekly" || (u.wk ?? 0) >= 100 {
+                    tip += "\n🚫 \(shortName(a.tool)) 주간 한도 도달 (0% 남음)"
+                } else if u.limitKind == "5h" || (u.h5 ?? 0) >= 100 {
+                    tip += "\n🚫 \(shortName(a.tool)) 5시간 한도 도달 (0% 남음)"
+                } else if let h = u.h5 {
+                    let rem = max(0, 100 - Int(h.rounded()))
+                    tip += "\n🔋 \(shortName(a.tool)) 5시간 \(u.est ? "~" : "")\(rem)% 남음"
+                }
             }
         }
         let vh = Int(voyageSec) / 3600, vm = (Int(voyageSec) % 3600) / 60
@@ -872,6 +988,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             if let v = u.rw { d["rw"] = v }
             if u.est { d["est"] = true }
             if let tok = u.tokens { d["tokens"] = tok }
+            if let lk = u.limitKind { d["limitKind"] = lk }
             if !d.isEmpty { us[k] = d }
         }
         var payload: [String: Any] = [
