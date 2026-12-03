@@ -2057,7 +2057,7 @@ function target(i){
   if(s==='idle'){const r=ROAM[AG[i].id];if(r&&r.idx>0&&ROAM_SPOTS[r.idx]&&ROAM_SPOTS[r.idx].pos)return ROAM_SPOTS[r.idx].pos}
   return seatOf(i);
 }
-function scaleOf(i){const u=usageOf(AG[i].tool);if(!u)return 0.90;const p=Math.min(100,Math.max(u.h5||0,u.wk||0)),st=ageStageOf(u).stage,fr=Math.min(1,(p%25)/25);return [0.70,0.94,1.18,1.40][st]+(st<3?0.08*fr:0.05*fr)}
+function scaleOf(i){const u=usageOf(AG[i].tool);if(!u)return 0.90;const p=Math.min(100,Math.max(u.h5||0,u.wk||0)),st=ageStageOf(u).stage,fr=Math.min(1,(p%25)/25);return [0.68,0.88,1.06,1.22][st]+(st<3?0.07*fr:0.04*fr)}
 
 let lastNow=0, lastFrame=0, isVisible=true, rafId=0, lastSkyPhase='';
 const projV=new THREE.Vector3();
