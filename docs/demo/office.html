@@ -202,8 +202,16 @@ const WARDROBE={
   ]
 };
 const RC=[
-  {k:'eat',e:'🍽',n:'밥',en:'Snack',w:3},{k:'charge',e:'🔌',n:'충전',en:'Charge',w:3},{k:'sleep',e:'💤',n:'캡슐',en:'Sleep Pod',w:3},
-  {k:'gym',e:'🏋',n:'운동',en:'Gym',w:3},{k:'massage',e:'💆',n:'마사지',en:'Massage',w:3},{k:'onsen',e:'♨',n:'우주 온천',en:'Hot Spring',w:1}
+  {k:'onsen',e:'♨',n:'우주 온천 반신욕',en:'Hot spring soak',w:3},
+  {k:'treadmill',e:'🏃',n:'러닝머신 달리기',en:'Treadmill run',w:2},
+  {k:'dumbbell',e:'💪',n:'덤벨 운동',en:'Lifting weights',w:2},
+  {k:'beanbag',e:'🛋',n:'빈백 낮잠',en:'Beanbag chill',w:3},
+  {k:'book',e:'📚',n:'우주 도감 독서',en:'Space reading',w:2},
+  {k:'coffee',e:'☕',n:'에스프레소 휴식',en:'Espresso break',w:2},
+  {k:'eat',e:'🍜',n:'휴게실 라면 타임',en:'Ramen break',w:2},
+  {k:'window',e:'🪐',n:'창밖 별구경',en:'Stargazing',w:2},
+  {k:'charge',e:'🔌',n:'크리스탈 충전',en:'Crystal recharge',w:2},
+  {k:'sleep',e:'💤',n:'수면 캡슐 낮잠',en:'Sleep pod nap',w:2}
 ];
 const BANTER={
   ko:{work:['코딩 집중 중 ⌨','코드 정리하는 중','작업 진행 중 ✨','거의 마무리 단계'],idle:['에스프레소 한 잔 ☕','잠깐 숨 고르는 중','다음 작업 대기 중','정거장 산책 중'],tired:['에너지 얼마 안 남음 💦','곧 회복하러 가야 할 듯']},
@@ -227,7 +235,11 @@ const SEAT3=[[2.8,0.92],[4.1,0.92],[5.35,0.92]];
 const SEAT4=[[2.55,0.92],[3.55,0.92],[4.55,0.92],[5.55,0.92]];
 function seatOf(i){const arr=AG.length>3?SEAT4:SEAT3;return arr[Math.min(i,arr.length-1)]}
 const DOOR=[5.7,1.8];
-const SPOT={eat:[1.35,4.1],charge:[2.75,2.65],sleep:[0.58,2.75],gym:[5.14,3.96],massage:[1.85,2.75],onsen:[2.76,4.46]};
+const SPOT={
+  eat:[1.42,4.22],charge:[2.75,2.65],sleep:[0.58,2.75],gym:[5.14,3.96],treadmill:[5.14,3.96],
+  dumbbell:[3.82,3.44],beanbag:[1.25,1.45],book:[0.92,0.78],coffee:[0.74,3.72],
+  window:[0.56,2.22],massage:[1.85,2.75],onsen:[2.76,4.46]
+};
 const DONE=[3.0,3.2];
 const ROAM_SPOTS=[
   {pos:null, act:null, msg:'자리에서 잠깐 휴식 ☕', en:'Quick desk break ☕'},
@@ -1295,7 +1307,18 @@ function syncRigStyle(rig,a){
 }
 
 // ==================== 6. UI, Panel, Header (All 4 Tools!) & Wardrobe ====================
-function pick(i){const tot=RC.reduce((a,b)=>a+b.w,0);let r=Math.random()*tot,act=RC[0];for(const x of RC){if((r-=x.w)<0){act=x;break}}ST[i].act=act}
+function pick(i,now=performance.now()){
+  const prev=ST[i]&&ST[i].act?ST[i].act.k:null;
+  const taken=new Set(ST.filter((st,j)=>j!==i&&st&&st.s==='recover'&&st.act).map(st=>st.act.k));
+  const pool=RC.filter(x=>x.k!==prev&&!taken.has(x.k));
+  const arr=pool.length?pool:RC.filter(x=>x.k!==prev);
+  const tot=arr.reduce((a,b)=>a+b.w,0);
+  let r=Math.random()*tot, act=arr[0];
+  for(const x of arr){if((r-=x.w)<0){act=x;break}}
+  ST[i].act=act;
+  ST[i].actSince=now;
+  ST[i].actUntil=now+11000+Math.random()*6000;
+}
 function toast(a,b){document.getElementById('tt').textContent=a;document.getElementById('tb').textContent=b;const t=document.getElementById('toast');t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400)}
 function fmtReset(sec){sec=Math.max(0,Math.floor(sec));const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);if(d>0)return T(`${d}일 ${h}시간`,`${d}d ${h}h`);if(h>0)return T(`${h}시간 ${m}분`,`${h}h ${m}m`);return T(`${m}분`,`${m}m`)}
 function fmtMin(sec){sec=Math.max(0,Math.floor(sec));if(sec<60)return T(sec+'초',sec+'s');if(sec<3600)return T(Math.floor(sec/60)+'분',Math.floor(sec/60)+'m');return T(Math.floor(sec/3600)+'시간 '+Math.floor(sec%3600/60)+'분',Math.floor(sec/3600)+'h '+Math.floor(sec%3600/60)+'m')}
@@ -1506,15 +1529,18 @@ function characterSpeech(a,st,u){
   if(st==='ask')return a.ask?a.ask:T('확인이 필요해요 ✋','Needs your input ✋');
   const cs=CUSTOM_SPEECH[a.id];
   if(cs&&performance.now()<cs.until)return cs.text;
+  const idxA=AG.indexOf(a), recAct=(st==='recover'&&idxA>=0&&ST[idxA]&&ST[idxA].act)?ST[idxA].act:null;
   if(u&&(u.limitKind==='weekly'||(u.wk!=null&&u.wk>=100))){
-    const r=u.rw?` · ${fmtReset(u.rw-nowS())}`:'';
-    return T(`주간 한도에 도달했어요 🚫${r}`,`Weekly limit reached 🚫${r}`);
+    return recAct
+      ?T(`주간 한도 도달 · ${recAct.n} 중 ${recAct.e}`,`Weekly limit · ${recAct.en} ${recAct.e}`)
+      :T('주간 한도에 도달했어요 🚫','Weekly limit reached 🚫');
   }
   if(u&&(u.limitKind==='5h'||u.h5>=100)){
-    const r=u.r5?` · ${fmtReset(u.r5-nowS())}`:'';
-    return T(`5시간 한도에 도달했어요 🚫${r}`,`5h limit reached 🚫${r}`);
+    return recAct
+      ?T(`5시간 한도 도달 · ${recAct.n} 중 ${recAct.e}`,`5h limit · ${recAct.en} ${recAct.e}`)
+      :T('5시간 한도에 도달했어요 🚫','5h limit reached 🚫');
   }
-  if(st==='recover')return T('잠시 회복 중이에요 🔋','Recharging 🔋');
+  if(st==='recover')return recAct?T(`${recAct.n} 하며 충전 중 ${recAct.e}`,`Recharging · ${recAct.en} ${recAct.e}`):T('잠시 회복 중이에요 🔋','Recharging 🔋');
   if(st==='done')return T('작업이 끝났어요 ✦','Task finished ✦');
   if(st==='work')return a.title?a.title:T('작업 진행 중 ⌨','Working on a task ⌨');
   const age=ageStageOf(u);
@@ -1946,7 +1972,8 @@ window.spaceUpdate=function(d){
   AG.forEach((a,i)=>{
     const u=usageOf(a.tool);
     let s=a.raw;
-    const tired=u&&u.h5>=90&&s!=='off'&&s!=='ask';
+    const limitHit=u&&(u.limitKind||u.h5>=100||(u.wk!=null&&u.wk>=100));
+    const tired=u&&(limitHit||u.h5>=90||(u.wk!=null&&u.wk>=95))&&s!=='off'&&s!=='ask';
     if(s==='done'&&nowS()-a.t>6)s='idle';
     if(tired)s='recover';
     const prev=ST[i].s;
@@ -2141,6 +2168,10 @@ function draw(now){
     if(!p.in&&s!=='off'&&s!=='leave'){p.in=true;p.x=DOOR[0];p.y=DOOR[1];p.path=[];p.tgKey=''}
     if(s==='idle'){if(!ROAM[a.id]||now>ROAM[a.id].until)pickRoam(i,now)}
     else if(ROAM[a.id])delete ROAM[a.id];
+    if(s==='recover'&&(!ST[i].act||!ST[i].actUntil||now>ST[i].actUntil)){
+      pick(i,now);
+      if(selectedId===a.id)renderPanel();
+    }
 
     const tg=target(i);
     const tgKey=tg[0].toFixed(2)+','+tg[1].toFixed(2);
@@ -2167,10 +2198,11 @@ function draw(now){
     const rk=s==='recover'&&at&&act?act.k:null;
     const rObj=s==='idle'&&at?ROAM[a.id]:null;
     const rAct=(rObj&&rObj.idx>0&&ROAM_SPOTS[rObj.idx])?ROAM_SPOTS[rObj.idx].act:null;
-    const inOnsen=rk==='onsen'||rAct==='onsen';
-    const onTreadmill=rk==='gym'||rAct==='treadmill';
-    const onBeanbag=rAct==='beanbag';
-    const lifting=rAct==='dumbbell';
+    const curAct=rAct||rk;
+    const inOnsen=curAct==='onsen';
+    const onTreadmill=curAct==='gym'||curAct==='treadmill';
+    const onBeanbag=curAct==='beanbag';
+    const lifting=curAct==='dumbbell';
     const seated=at&&near(i,seatOf(i))&&['work','ask','wake','idle','enter'].includes(s);
     if(onBeanbag)anyBeanbag=true;
 
@@ -2195,7 +2227,7 @@ function draw(now){
     rig.bodyGrp.scale.setScalar(p.sc);
 
     // Natural facing angle + playful 3D reaction spin / head-tilt wiggle!
-    let wantYaw=(selectedId===a.id&&!p.walk)?CUR.yaw:p.walk?p.dir:seated?0.18:onTreadmill?0.25:rAct==='book'?Math.PI:rAct==='coffee'||rAct==='window'?-Math.PI/2:0.55;
+    let wantYaw=(selectedId===a.id&&!p.walk)?CUR.yaw:p.walk?p.dir:seated?0.18:onTreadmill?0.25:curAct==='book'?Math.PI:curAct==='coffee'||curAct==='window'?-Math.PI/2:0.55;
     if(rcActive&&rc.type==='spin'){
       rig.bodyGrp.rotation.y=wantYaw+rcProg*Math.PI*2;
     }else{
@@ -2244,8 +2276,8 @@ function draw(now){
 
     rig.towel.visible=inOnsen;
     rig.dbL.visible=rig.dbR.visible=lifting;
-    rig.bookProp.visible=(rAct==='book');
-    rig.cupProp.visible=(rAct==='coffee'||rAct==='water');
+    rig.bookProp.visible=(curAct==='book');
+    rig.cupProp.visible=(curAct==='coffee'||curAct==='water');
     rig.sweat.visible=onTreadmill;
     if(rcActive&&(rc.type==='wave'||rc.type==='joy')){
       const wv=Math.sin(t*22)*0.14;
@@ -2263,7 +2295,7 @@ function draw(now){
     }else if(s==='ask'){
       const wv=Math.sin(t*16)*0.12;
       rig.handL.position.set(-0.38,0.22+wv,0.12);rig.handR.position.set(0.38,0.22-wv,0.12);
-    }else if(rAct==='coffee'||rAct==='water'){
+    }else if(curAct==='coffee'||curAct==='water'){
       const sp2=Math.sin(t*3)>0.5?0.10:0;
       rig.handL.position.set(-0.41,-0.06,0.10);rig.handR.position.set(0.36,-0.02+sp2,0.22);
     }else{
@@ -2282,9 +2314,10 @@ function draw(now){
     if(s==='ask'){spTxt=T('✋ 확인 필요!','✋ Needs Input!');spCol='#D62B3A'}
     else if(rc&&now<rc.bubbleUntil){spTxt=rc.bubble;spCol=a.col||'#6A52C4'}
     else if(s==='done'&&at){spTxt=T('✦ 완료!','✦ Done!');spCol='#177A4D'}
-    else if(rk&&now-ST[i].since<5000){spTxt=act.e+' '+T(act.n,act.en)}
+    else if(rk&&now-(ST[i].actSince||ST[i].since)<4500){spTxt=act.e+' '+T(act.n,act.en)}
     else if(!selectedId&&i===turnIdx&&!p.walk){
-      if(s==='idle'&&rObj&&rObj.idx>0&&ROAM_SPOTS[rObj.idx])spTxt=T(ROAM_SPOTS[rObj.idx].msg,ROAM_SPOTS[rObj.idx].en);
+      if(s==='recover'&&act){spTxt=act.e+' '+T(act.n,act.en);spCol='#3F66C8'}
+      else if(s==='idle'&&rObj&&rObj.idx>0&&ROAM_SPOTS[rObj.idx])spTxt=T(ROAM_SPOTS[rObj.idx].msg,ROAM_SPOTS[rObj.idx].en);
       else{const bSet=BANTER[LANG]||BANTER.ko;const pool=(uAg&&uAg.h5>=75)?bSet.tired:(s==='work'?bSet.work:bSet.idle);spTxt=pool[Math.floor(t/7+i)%pool.length];if(s==='work')spCol='#177A4D'}
     }
     if(spTxt){
