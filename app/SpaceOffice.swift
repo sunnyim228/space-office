@@ -133,8 +133,11 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var lastLocalUsageScan: Double = 0
     var isScanningUsage: Bool = false
     let usageQueue = DispatchQueue(label: "io.github.spaceoffice.usage", qos: .utility)
-    var claudeFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double, Int)], latestLimit: (ts: Double, kind: String, resetAt: Double?)?)] = [:]
+    var claudeFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double, Int)], limit5h: (ts: Double, resetAt: Double?)?, limitWk: (ts: Double, resetAt: Double?)?)] = [:]
     var agyFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double, Int)])] = [:]
+    var agyLimitCache: [String: (mtime: Double, size: Int, ts: Double, resetAt: Double)] = [:]
+    var desktopLastActive: [String: Double] = [:]
+    var lastCodexLogMtime: Double = 0
     var doneGlowUntil: Double = 0
     var connectedCache: [String: Bool] = [:]
     var lastIconStaticKey: String = ""
@@ -417,11 +420,15 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 return bids.contains(bid) && !app.isTerminated
             }) {
                 let onAt = app.launchDate?.timeIntervalSince1970 ?? now
-                let st = app.isActive ? "work" : "idle"
+                if app.isActive { desktopLastActive[tool] = now }
+                let recentlyActive = (now - (desktopLastActive[tool] ?? 0)) < 60
+                let codexLogBusy = (tool == "codex" && now - lastCodexLogMtime < 25)
+                let isWorking = app.isActive || recentlyActive || codexLogBusy
+                let st = isWorking ? "work" : "idle"
                 sessions.append(SessionInfo(
                     id: "\(tool)__desktop", tool: tool, sid: "desktop", state: st, t: now, on: onAt,
-                    workAt: app.isActive ? now : 0, workSec: 0, doneCnt: 0, toolCnt: 0,
-                    cwd: "", project: labelName, title: app.isActive ? "\(labelName) 사용 중" : "", entry: "Desktop",
+                    workAt: isWorking ? (desktopLastActive[tool] ?? now) : 0, workSec: 0, doneCnt: 0, toolCnt: 0,
+                    cwd: "", project: labelName, title: isWorking ? "\(labelName) 사용 중" : "", entry: "Desktop",
                     task: "", ask: "", lastTool: ""
                 ))
             }
@@ -531,6 +538,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             if latestFile == nil || mt > latestFile!.1 { latestFile = (f, mt) }
             if mt >= cut7 { recentFiles.append(f) }
         }
+        if let lf = latestFile {
+            DispatchQueue.main.async { [weak self] in self?.lastCodexLogMtime = lf.1 }
+        }
         if recentFiles.isEmpty, let lf = latestFile { recentFiles = [lf.0] }
         guard !recentFiles.isEmpty else { return nil }
 
@@ -592,11 +602,13 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 }
             }
         }
-        let h5Val = h5Exact ?? min(99.0, (w5 / 10_000_000.0) * 100.0)
-        let r5Val = r5Exact ?? (oldest5 != nil ? oldest5! + 18000 : nil)
-        let isEst = (h5Exact == nil)
+        let hasExact = (h5Exact != nil || wkExact != nil)
+        let h5Val: Double? = h5Exact ?? (wkExact != nil ? nil : min(99.0, (w5 / 10_000_000.0) * 100.0))
+        let r5Val = r5Exact ?? (h5Val != nil && oldest5 != nil ? oldest5! + 18000 : nil)
+        let isEst = !hasExact
         if h5Exact == nil && wkExact == nil && w5 <= 0 { return nil }
-        return Usage(h5: h5Val, r5: r5Val, wk: wkExact, rw: rwExact, est: isEst, tokens: rawTok5 > 0 ? rawTok5 : nil)
+        let limKind: String? = (h5Val ?? 0) >= 100 ? "5h" : ((wkExact ?? 0) >= 100 ? "weekly" : nil)
+        return Usage(h5: h5Val, r5: r5Val, wk: wkExact, rw: rwExact, est: isEst, tokens: rawTok5 > 0 ? rawTok5 : nil, limitKind: limKind)
     }
 
     func estimateLocalGeminiUsage(now: Double) -> Usage? {
@@ -697,6 +709,26 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 }
                 agyFileCache[path] = (mtime, size, parsed)
                 entries = parsed
+                // Real quota exhaustion: "You have exhausted your capacity ... quota will reset after 1h0m28s"
+                var lim: (Double, Double)? = nil
+                if let text = try? String(contentsOf: f, encoding: .utf8), text.contains("exhausted your capacity") {
+                    for line in text.split(separator: "\n") where line.contains("exhausted your capacity") {
+                        guard let tsStr = fastStr(line, key: "\"created_at\":\""),
+                              let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970,
+                              let r = line.range(of: "reset after ") else { continue }
+                        let tail = line[r.upperBound...].prefix(16)
+                        var secs = 0.0, cur = 0.0
+                        for ch in tail {
+                            if let d = ch.wholeNumberValue { cur = cur * 10 + Double(d) }
+                            else if ch == "h" { secs += cur * 3600; cur = 0 }
+                            else if ch == "m" { secs += cur * 60; cur = 0 }
+                            else if ch == "s" { secs += cur; cur = 0; break }
+                            else { break }
+                        }
+                        if secs > 0, lim == nil || ts >= lim!.0 { lim = (ts, ts + secs) }
+                    }
+                }
+                if let l = lim { agyLimitCache[path] = (mtime, size, l.0, l.1) } else { agyLimitCache.removeValue(forKey: path) }
             }
 
             for (ts, w, raw) in entries {
@@ -712,6 +744,12 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         }
         for k in agyFileCache.keys where !seenPaths.contains(k) { agyFileCache.removeValue(forKey: k) }
 
+        for k in agyLimitCache.keys where !seenPaths.contains(k) { agyLimitCache.removeValue(forKey: k) }
+        var newestOk: Double = 0
+        for (_, c) in agyFileCache { for e in c.entries where e.0 > newestOk { newestOk = e.0 } }
+        if let lim = agyLimitCache.values.max(by: { $0.ts < $1.ts }), lim.resetAt > now, lim.ts >= newestOk - 600 {
+            return Usage(h5: 100, r5: lim.resetAt, wk: turns7 > 0 ? min(99.0, max(1.0, (w7 / 80_000_000.0) * 100.0)) : 0, rw: nil, est: false, tokens: tok5 > 0 ? tok5 : nil, limitKind: "5h")
+        }
         guard turns7 > 0 else { return Usage(h5: 0, r5: nil, wk: 0, rw: nil, est: true, tokens: 0) }
         let pct5 = turns5 > 0 ? min(99.0, max(1.0, (w5 / 12_000_000.0) * 100.0)) : 0.0
         let pct7 = min(99.0, max(1.0, (w7 / 80_000_000.0) * 100.0))
@@ -799,7 +837,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         var tok5: Int = 0
         var oldest5: Double? = nil, oldest7: Double? = nil
         var newestOkTs: Double = 0
-        var latestLimit: (ts: Double, kind: String, resetAt: Double?)? = nil
+        var latest5hLim: (ts: Double, resetAt: Double?)? = nil
+        var latestWkLim: (ts: Double, resetAt: Double?)? = nil
+        var allEntries: [(Double, Double, Int)] = []
         var turns5 = 0, turns7 = 0
         var seenPaths = Set<String>()
 
@@ -812,15 +852,18 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             seenPaths.insert(path)
 
             let entries: [(Double, Double, Int)]
-            let fileLimit: (ts: Double, kind: String, resetAt: Double?)?
+            let fLim5: (ts: Double, resetAt: Double?)?
+            let fLimW: (ts: Double, resetAt: Double?)?
             if let cached = claudeFileCache[path], cached.mtime == mtime && cached.size == size {
                 entries = cached.entries
-                fileLimit = cached.latestLimit
+                fLim5 = cached.limit5h
+                fLimW = cached.limitWk
             } else {
                 // Deduplicate streaming/multi-block chunks by message.id (or requestId) to avoid 2x-3x overcounting!
                 var byMsg: [String: (ts: Double, w: Double, out: Double, raw: Int)] = [:]
                 var fallbackIdx = 0
-                var foundLimit: (ts: Double, kind: String, resetAt: Double?)? = nil
+                var found5: (ts: Double, resetAt: Double?)? = nil
+                var foundW: (ts: Double, resetAt: Double?)? = nil
                 if let text = try? String(contentsOf: f, encoding: .utf8) {
                     for line in text.split(separator: "\n") {
                         // Detect real Claude Code rate_limit error messages (e.g. "You've hit your weekly limit · resets 12am (Asia/Seoul)")
@@ -830,10 +873,11 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                                ts >= cut7 {
                                 let lineStr = String(line)
                                 let low = lineStr.lowercased()
-                                let kind = low.contains("weekly") ? "weekly" : "5h"
                                 let resetAt = parseClaudeResetTime(lineStr, after: ts)
-                                if foundLimit == nil || ts >= foundLimit!.ts {
-                                    foundLimit = (ts, kind, resetAt)
+                                if low.contains("weekly") {
+                                    if foundW == nil || ts >= foundW!.ts { foundW = (ts, resetAt) }
+                                } else {
+                                    if found5 == nil || ts >= found5!.ts { found5 = (ts, resetAt) }
                                 }
                             }
                             continue
@@ -872,53 +916,64 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                     }
                 }
                 let parsed = byMsg.values.map { ($0.ts, $0.w, $0.raw) }
-                claudeFileCache[path] = (mtime, size, parsed, foundLimit)
+                claudeFileCache[path] = (mtime, size, parsed, found5, foundW)
                 entries = parsed
-                fileLimit = foundLimit
+                fLim5 = found5
+                fLimW = foundW
             }
 
-            if let fl = fileLimit, (latestLimit == nil || fl.ts > latestLimit!.ts) {
-                latestLimit = fl
-            }
-            for (ts, w, raw) in entries {
-                if ts > newestOkTs { newestOkTs = ts }
-                if ts >= cut7 {
-                    w7 += w; turns7 += 1
-                    if oldest7 == nil || ts < oldest7! { oldest7 = ts }
-                }
-                if ts >= cut5 {
-                    w5 += w; tok5 += raw; turns5 += 1
-                    if oldest5 == nil || ts < oldest5! { oldest5 = ts }
-                }
-            }
+            if let l5 = fLim5, (latest5hLim == nil || l5.ts > latest5hLim!.ts) { latest5hLim = l5 }
+            if let lw = fLimW, (latestWkLim == nil || lw.ts > latestWkLim!.ts) { latestWkLim = lw }
+            allEntries.append(contentsOf: entries)
         }
         for k in claudeFileCache.keys where !seenPaths.contains(k) { claudeFileCache.removeValue(forKey: k) }
 
+        // If a known 5h or weekly reset timestamp has ALREADY passed, count only usage AFTER that reset!
+        let effCut5: Double = {
+            if let rst = latest5hLim?.resetAt, rst <= now { return max(cut5, rst) }
+            return cut5
+        }()
+        let effCut7: Double = {
+            if let rst = latestWkLim?.resetAt, rst <= now { return max(cut7, rst) }
+            return cut7
+        }()
+
+        for (ts, w, raw) in allEntries {
+            if ts > newestOkTs { newestOkTs = ts }
+            if ts >= effCut7 {
+                w7 += w; turns7 += 1
+                if oldest7 == nil || ts < oldest7! { oldest7 = ts }
+            }
+            if ts >= effCut5 {
+                w5 += w; tok5 += raw; turns5 += 1
+                if oldest5 == nil || ts < oldest5! { oldest5 = ts }
+            }
+        }
+
         let planRow = PLAN_BUDGETS.first { $0.0 == plan } ?? PLAN_BUDGETS[0]
-        var pct5 = turns5 > 0 ? min(100.0, max(1.0, (w5 / planRow.2) * 100.0)) : 0.0
-        var pct7 = turns7 > 0 ? min(100.0, max(1.0, (w7 / planRow.3) * 100.0)) : 0.0
+        var pct5 = turns5 > 0 ? min(99.0, max(1.0, (w5 / planRow.2) * 100.0)) : 0.0
+        var pct7 = turns7 > 0 ? min(99.0, max(1.0, (w7 / planRow.3) * 100.0)) : 0.0
         var r5 = oldest5.map { $0 + 18000 }
-        var rw = oldest7.map { $0 + 7 * 86400 }
+        var rw: Double? = {
+            if let rst = latestWkLim?.resetAt, rst <= now { return rst + 7 * 86400 }
+            return oldest7.map { $0 + 7 * 86400 }
+        }()
         var isEst = true
         var activeLimitKind: String? = nil
 
-        // If a real rate_limit error happened AFTER the latest successful turn and hasn't reset yet, lock to 100% used (0% left)!
-        if let lim = latestLimit, lim.ts >= newestOkTs {
-            let notYetReset: Bool = {
-                if let rst = lim.resetAt { return rst > now }
-                // Fallback if reset string couldn't be parsed: treat active for 2h (5h) or 6h (weekly)
-                return now - lim.ts < (lim.kind == "weekly" ? 21600 : 7200)
-            }()
-            if notYetReset {
-                activeLimitKind = lim.kind
-                isEst = false
-                if lim.kind == "weekly" {
-                    pct7 = 100.0
-                    if let rst = lim.resetAt { rw = rst }
-                } else {
-                    pct5 = 100.0
-                    if let rst = lim.resetAt { r5 = rst }
-                }
+        // Lock to 100% (0% left) if a real rate_limit error happened AFTER the latest successful turn and hasn't reset yet
+        if let lw = latestWkLim, lw.ts >= newestOkTs {
+            let active = lw.resetAt.map { $0 > now } ?? (now - lw.ts < 21600)
+            if active {
+                activeLimitKind = "weekly"; isEst = false; pct7 = 100.0
+                if let rst = lw.resetAt { rw = rst }
+            }
+        }
+        if activeLimitKind == nil, let l5 = latest5hLim, l5.ts >= newestOkTs {
+            let active = l5.resetAt.map { $0 > now } ?? (now - l5.ts < 7200)
+            if active {
+                activeLimitKind = "5h"; isEst = false; pct5 = 100.0
+                if let rst = l5.resetAt { r5 = rst }
             }
         }
 
