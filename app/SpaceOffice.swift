@@ -1085,13 +1085,17 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             panel.animator().alphaValue = 0
             panel.animator().setFrame(endFrame, display: true)
         }, completionHandler: { [weak self] in
-            if self?.bannerPanel === panel { panel.orderOut(nil); self?.bannerPanel = nil }
+            if self?.bannerPanel === panel {
+                panel.orderOut(nil); self?.bannerPanel = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self?.pumpBanners() }
+            }
         })
     }
 
     @objc func bannerClicked() {
         let aid = bannerAgentId
         dismissBanner(animated: false)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.pumpBanners() }
         if !pop.isShown { click() }
         if let aid = aid, !aid.isEmpty {
             let escaped = aid.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'")
@@ -1105,6 +1109,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         let tool = bannerTool
         dismissBanner(animated: false)
         if let tool = tool { focusTool(tool) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.pumpBanners() }
     }
 
     func toolBadgeEmoji(_ tool: String) -> String {
@@ -1116,10 +1121,51 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         }
     }
 
+    // Banner queue: several events at once (e.g. 3 sessions finishing together) used to overwrite each other.
+    // Now they wait in line (urgent first), duplicates are dropped, and a long line of "done" banners is merged.
+    struct PendingBanner { var title: String; var body: String; var tool: String?; var agentId: String?; var urgent: Bool }
+    var bannerQueue: [PendingBanner] = []
+    var bannerShownUrgent = false
+
     func notify(_ title: String, _ body: String, tool: String? = nil, agentId: String? = nil, urgent: Bool = false) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            if self.bannerQueue.contains(where: { $0.title == title && $0.body == body }) { return }
+            let item = PendingBanner(title: title, body: body, tool: tool, agentId: agentId, urgent: urgent)
+            if urgent {
+                let at = self.bannerQueue.firstIndex(where: { !$0.urgent }) ?? self.bannerQueue.count
+                self.bannerQueue.insert(item, at: at)
+                if self.bannerPanel != nil && !self.bannerShownUrgent { self.dismissBanner(animated: false) }
+            } else {
+                self.bannerQueue.append(item)
+                if self.bannerQueue.count > 12 { self.bannerQueue.removeFirst(self.bannerQueue.count - 12) }
+            }
+            if self.bannerPanel == nil { self.pumpBanners() }
+        }
+    }
+
+    func pumpBanners() {
+        guard bannerPanel == nil, !bannerQueue.isEmpty else { return }
+        let finished = bannerQueue.filter { !$0.urgent && $0.title.hasPrefix("✦") }
+        if finished.count >= 3 {
+            // Merge a pile of "finished" banners into one summary.
+            let names = finished.prefix(3).map { $0.body.components(separatedBy: " · ").first ?? $0.body }
+            bannerQueue.removeAll { !$0.urgent && $0.title.hasPrefix("✦") }
+            let more = finished.count > 3 ? tr(" 외 \(finished.count - 3)건", " +\(finished.count - 3) more") : ""
+            showBanner(tr("✦ 완료 \(finished.count)건", "✦ \(finished.count) tasks finished"), names.joined(separator: ", ") + more, tool: finished[0].tool, agentId: finished[0].agentId, urgent: false)
+            return
+        }
+        let next = bannerQueue.removeFirst()
+        let more = bannerQueue.count
+        let body = more > 0 ? (next.body.isEmpty ? "" : next.body + "  ") + tr("(대기 \(more)건)", "(+\(more) waiting)") : next.body
+        showBanner(next.title, body, tool: next.tool, agentId: next.agentId, urgent: next.urgent)
+    }
+
+    func showBanner(_ title: String, _ body: String, tool: String? = nil, agentId: String? = nil, urgent: Bool = false) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
             self.dismissBanner(animated: false)
+            self.bannerShownUrgent = urgent
             self.bannerTool = tool
             self.bannerAgentId = agentId
 
