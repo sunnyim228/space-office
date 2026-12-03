@@ -1724,7 +1724,12 @@ function renderPanel(){
       const col=u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
       const rst=u.r5?T(`리셋까지 ${fmtReset(u.r5-nowS())}`,`Resets in ${fmtReset(u.r5-nowS())}`):T('리셋 대기','Ready');
       const tokStr=u.tokens?`5h ${fmtTok(u.tokens)} · `:'';
-      const tag=u.est?(a.tool==='claude'?T('로컬 로그 추정 · 우클릭 → 플랜 기준(Pro / Max) 변경','Local log estimate · Right-click → Plan (Pro / Max)'):`${tokStr}${T('로컬 로그 기반 추정','Local log estimate')}`):T('공식 로컬 리밋 기준','Official local limit');
+      const planLbl={pro:'Pro',max5:'Max 5x',max20:'Max 20x'}[DATA.claudePlan||'pro']||'Pro';
+      const tag=u.est
+        ?(a.tool==='claude'
+          ?`${tokStr}${T(`${planLbl} 기준 추정 · 우클릭 플랜 변경`,`${planLbl} estimate · Right-click plan`)}`
+          :`${tokStr}${T('로컬 로그 추정','Local log estimate')}`)
+        :`${tokStr}${T('✦ 공식 리밋 기준','✦ Official limit')}`;
       let wkBlock='';
       if(u.wk!=null){
         const wkRem=Math.round(Math.max(0,100-u.wk));

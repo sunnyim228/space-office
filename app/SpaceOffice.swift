@@ -133,7 +133,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var lastLocalUsageScan: Double = 0
     var isScanningUsage: Bool = false
     let usageQueue = DispatchQueue(label: "io.github.spaceoffice.usage", qos: .utility)
-    var claudeFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double)])] = [:]
+    var claudeFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double, Int)])] = [:]
+    var agyFileCache: [String: (mtime: Double, size: Int, entries: [(Double, Double, Int)])] = [:]
     var doneGlowUntil: Double = 0
     var connectedCache: [String: Bool] = [:]
     var lastIconStaticKey: String = ""
@@ -463,7 +464,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         for tool in TOOL_ORDER {
             if let j = readJSON(DATA.appendingPathComponent("usage/\(tool).json")) {
                 var u = Usage(h5: num(j["h5"]), r5: num(j["r5"]), wk: num(j["wk"]), rw: num(j["rw"]), est: false)
-                if let r = u.r5, r < now { u = Usage(h5: 0, r5: nil, wk: u.wk, rw: u.rw, est: false) }
+                if let r = u.r5, r < now { u.h5 = 0; u.r5 = nil }
+                if let rw = u.rw, rw < now { u.wk = 0; u.rw = nil }
                 if u.h5 != nil || u.wk != nil { usage[tool] = u }
             }
         }
@@ -542,20 +544,29 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         var wkExact: Double?
         var rwExact: Double?
         var bestTs: Double = 0
-        var tok5: Double = 0
+        var w5: Double = 0
+        var rawTok5: Int = 0
         var oldest5: Double?
 
         for f in recentFiles {
             guard let text = try? String(contentsOf: f, encoding: .utf8) else { continue }
             for lineSub in text.split(separator: "\n") {
                 guard lineSub.contains("\"token_count\"") else { continue }
-                let tsStr = fastStr(lineSub, key: "\"timestamp\"") ?? ""
+                let tsStr = fastStr(lineSub, key: "\"timestamp\":\"") ?? ""
                 let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? 0
                 if ts >= cut5 {
-                    let inp = fastNum(lineSub, key: "\"input_tokens\"")
-                    let out = fastNum(lineSub, key: "\"output_tokens\"")
-                    if inp + out > 0 {
-                        tok5 += inp + out * 4
+                    let slice: Substring = {
+                        if let r = lineSub.range(of: "\"last_token_usage\"") { return lineSub[r.upperBound...] }
+                        return lineSub
+                    }()
+                    let inp = fastNum(slice, key: "\"input_tokens\":")
+                    let cached = fastNum(slice, key: "\"cached_input_tokens\":")
+                    let out = fastNum(slice, key: "\"output_tokens\":")
+                    let uncached = max(0, inp - cached)
+                    let w = uncached + cached * 0.1 + out * 4.0
+                    if w > 0 {
+                        w5 += w
+                        rawTok5 += Int(inp + out)
                         if oldest5 == nil || ts < oldest5! { oldest5 = ts }
                     }
                 }
@@ -581,11 +592,11 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 }
             }
         }
-        let h5Val = h5Exact ?? min(100, (tok5 / 10_000_000.0) * 100.0)
+        let h5Val = h5Exact ?? min(99.0, (w5 / 10_000_000.0) * 100.0)
         let r5Val = r5Exact ?? (oldest5 != nil ? oldest5! + 18000 : nil)
         let isEst = (h5Exact == nil)
-        if h5Exact == nil && wkExact == nil && tok5 <= 0 { return nil }
-        return Usage(h5: h5Val, r5: r5Val, wk: wkExact, rw: rwExact, est: isEst, tokens: tok5 > 0 ? Int(tok5) : nil)
+        if h5Exact == nil && wkExact == nil && w5 <= 0 { return nil }
+        return Usage(h5: h5Val, r5: r5Val, wk: wkExact, rw: rwExact, est: isEst, tokens: rawTok5 > 0 ? rawTok5 : nil)
     }
 
     func estimateLocalGeminiUsage(now: Double) -> Usage? {
@@ -641,46 +652,80 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         let root = HOME.appendingPathComponent(".gemini/antigravity/brain")
         guard let convDirs = try? FM.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return nil }
         let cut5 = now - 18000
+        let cut7 = now - 7 * 86400
         let isoFmt = ISO8601DateFormatter()
         isoFmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let isoFmt2 = ISO8601DateFormatter()
         isoFmt2.formatOptions = [.withInternetDateTime]
 
-        var weighted: Double = 0
-        var totalTok: Int = 0
-        var oldest5: Double?
-        var turns = 0
+        var w5: Double = 0, w7: Double = 0
+        var tok5: Int = 0
+        var oldest5: Double? = nil, oldest7: Double? = nil
+        var turns5 = 0, turns7 = 0
+        var seenPaths = Set<String>()
 
         for d in convDirs {
             let f = d.appendingPathComponent(".system_generated/logs/transcript.jsonl")
-            if let rv = try? f.resourceValues(forKeys: [.contentModificationDateKey]),
-               let m = rv.contentModificationDate, m.timeIntervalSince1970 < cut5 { continue }
-            guard let text = try? String(contentsOf: f, encoding: .utf8) else { continue }
-            for line in text.split(separator: "\n") {
-                guard line.contains("\"input_tokens\"") || line.contains("\"output_tokens\"") else { continue }
-                guard let tsStr = fastStr(line, key: "\"created_at\":\"") else { continue }
-                let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? 0
-                guard ts >= cut5 else { continue }
-                let inp = fastNum(line, key: "\"input_tokens\":")
-                let out = fastNum(line, key: "\"output_tokens\":")
-                let cr = fastNum(line, key: "\"cache_read_tokens\":")
-                if inp == 0 && out == 0 && cr == 0 { continue }
-                weighted += out * 5.0 + inp + cr * 0.1
-                totalTok += Int(inp + out)
-                turns += 1
-                if oldest5 == nil || ts < oldest5! { oldest5 = ts }
+            guard let rv = try? f.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
+                  let m = rv.contentModificationDate else { continue }
+            let mtime = m.timeIntervalSince1970
+            if mtime < cut7 { continue }
+            let size = rv.fileSize ?? 0
+            let path = f.path
+            seenPaths.insert(path)
+
+            let entries: [(Double, Double, Int)]
+            if let cached = agyFileCache[path], cached.mtime == mtime && cached.size == size {
+                entries = cached.entries
+            } else {
+                var parsed: [(Double, Double, Int)] = []
+                if let text = try? String(contentsOf: f, encoding: .utf8) {
+                    for line in text.split(separator: "\n") {
+                        // Only count actual model planner responses (skip tool outputs mentioning "input_tokens")
+                        guard line.contains("\"PLANNER_RESPONSE\""),
+                              line.contains("\"input_tokens\"") || line.contains("\"output_tokens\""),
+                              let tsStr = fastStr(line, key: "\"created_at\":\"") else { continue }
+                        let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? 0
+                        guard ts >= cut7 else { continue }
+                        let inp = fastNum(line, key: "\"input_tokens\":")
+                        let out = fastNum(line, key: "\"output_tokens\":")
+                        let cr = fastNum(line, key: "\"cache_read_tokens\":")
+                        if inp == 0 && out == 0 && cr == 0 { continue }
+                        let w = out * 5.0 + inp + cr * 0.1
+                        parsed.append((ts, w, Int(inp + out)))
+                    }
+                }
+                agyFileCache[path] = (mtime, size, parsed)
+                entries = parsed
+            }
+
+            for (ts, w, raw) in entries {
+                if ts >= cut7 {
+                    w7 += w; turns7 += 1
+                    if oldest7 == nil || ts < oldest7! { oldest7 = ts }
+                }
+                if ts >= cut5 {
+                    w5 += w; tok5 += raw; turns5 += 1
+                    if oldest5 == nil || ts < oldest5! { oldest5 = ts }
+                }
             }
         }
-        guard turns > 0 else { return Usage(h5: 0, r5: nil, wk: nil, rw: nil, est: true, tokens: 0) }
-        let pct = min(99.0, max(1.0, (weighted / 10_000_000.0) * 100.0))
-        let reset = oldest5.map { $0 + 18000 }
-        return Usage(h5: pct, r5: reset, wk: nil, rw: nil, est: true, tokens: totalTok)
+        for k in agyFileCache.keys where !seenPaths.contains(k) { agyFileCache.removeValue(forKey: k) }
+
+        guard turns7 > 0 else { return Usage(h5: 0, r5: nil, wk: 0, rw: nil, est: true, tokens: 0) }
+        let pct5 = turns5 > 0 ? min(99.0, max(1.0, (w5 / 12_000_000.0) * 100.0)) : 0.0
+        let pct7 = min(99.0, max(1.0, (w7 / 80_000_000.0) * 100.0))
+        return Usage(
+            h5: pct5, r5: oldest5.map { $0 + 18000 },
+            wk: pct7, rw: oldest7.map { $0 + 7 * 86400 },
+            est: true, tokens: tok5 > 0 ? tok5 : nil
+        )
     }
 
     func claudePlan() -> String { (config["claudePlan"] as? String) ?? "pro" }
     func estimateLocalClaudeUsage(now: Double, plan: String) -> Usage? {
         let root = HOME.appendingPathComponent(".claude/projects")
-        guard let projDirs = try? FM.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return nil }
+        guard let en = FM.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey], options: [.skipsHiddenFiles]) else { return nil }
         let cut5 = now - 18000
         let cut7 = now - 7 * 86400
         let isoFmt = ISO8601DateFormatter()
@@ -689,52 +734,74 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         isoFmt2.formatOptions = [.withInternetDateTime]
 
         var w5: Double = 0, w7: Double = 0
+        var tok5: Int = 0
         var oldest5: Double? = nil, oldest7: Double? = nil
         var turns5 = 0, turns7 = 0
         var seenPaths = Set<String>()
 
-        for d in projDirs {
-            guard let files = try? FM.contentsOfDirectory(at: d, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]) else { continue }
-            for f in files where f.pathExtension == "jsonl" {
-                let rv = try? f.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
-                let mtime = rv?.contentModificationDate?.timeIntervalSince1970 ?? 0
-                if mtime < cut7 { continue }
-                let size = rv?.fileSize ?? 0
-                let path = f.path
-                seenPaths.insert(path)
+        for case let f as URL in en where f.pathExtension == "jsonl" {
+            let rv = try? f.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+            let mtime = rv?.contentModificationDate?.timeIntervalSince1970 ?? 0
+            if mtime < cut7 { continue }
+            let size = rv?.fileSize ?? 0
+            let path = f.path
+            seenPaths.insert(path)
 
-                let entries: [(Double, Double)]
-                if let cached = claudeFileCache[path], cached.mtime == mtime && cached.size == size {
-                    entries = cached.entries
-                } else {
-                    var parsed: [(Double, Double)] = []
-                    if let text = try? String(contentsOf: f, encoding: .utf8) {
-                        for line in text.split(separator: "\n") {
-                            guard line.contains("\"usage\""),
-                                  let tsStr = fastStr(line, key: "\"timestamp\":\"") else { continue }
-                            let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? 0
-                            guard ts >= cut7 else { continue }
-                            let inp = fastNum(line, key: "\"input_tokens\":")
-                            let out = fastNum(line, key: "\"output_tokens\":")
-                            let cw = fastNum(line, key: "\"cache_creation_input_tokens\":")
-                            let cr = fastNum(line, key: "\"cache_read_input_tokens\":")
-                            let w = out * 5.0 + cw * 1.25 + inp + cr * 0.1
-                            if w > 0 { parsed.append((ts, w)) }
+            let entries: [(Double, Double, Int)]
+            if let cached = claudeFileCache[path], cached.mtime == mtime && cached.size == size {
+                entries = cached.entries
+            } else {
+                // Deduplicate streaming/multi-block chunks by message.id (or requestId) to avoid 2x-3x overcounting!
+                var byMsg: [String: (ts: Double, w: Double, out: Double, raw: Int)] = [:]
+                var fallbackIdx = 0
+                if let text = try? String(contentsOf: f, encoding: .utf8) {
+                    for line in text.split(separator: "\n") {
+                        guard line.contains("\"usage\""),
+                              let tsStr = fastStr(line, key: "\"timestamp\":\"") else { continue }
+                        let ts = (isoFmt.date(from: tsStr) ?? isoFmt2.date(from: tsStr))?.timeIntervalSince1970 ?? 0
+                        guard ts >= cut7 else { continue }
+                        let inp = fastNum(line, key: "\"input_tokens\":")
+                        let out = fastNum(line, key: "\"output_tokens\":")
+                        let cw = fastNum(line, key: "\"cache_creation_input_tokens\":")
+                        let cr = fastNum(line, key: "\"cache_read_input_tokens\":")
+                        let baseW = out * 5.0 + cw * 1.25 + inp + cr * 0.1
+                        guard baseW > 0 else { continue }
+
+                        let model = (fastStr(line, key: "\"model\":\"") ?? "").lowercased()
+                        let mult: Double = model.contains("opus") ? 3.0 : (model.contains("haiku") ? 0.25 : 1.0)
+                        let w = baseW * mult
+                        let raw = Int(inp + out + cw)
+
+                        let key: String
+                        if let mid = fastStr(line, key: "\"id\":\"msg_") {
+                            key = "m:\(mid)"
+                        } else if let rid = fastStr(line, key: "\"requestId\":\"") {
+                            key = "r:\(rid)"
+                        } else {
+                            fallbackIdx += 1
+                            key = "u:\(fallbackIdx)"
+                        }
+
+                        if let prev = byMsg[key] {
+                            if out >= prev.out { byMsg[key] = (ts, w, out, raw) }
+                        } else {
+                            byMsg[key] = (ts, w, out, raw)
                         }
                     }
-                    claudeFileCache[path] = (mtime, size, parsed)
-                    entries = parsed
                 }
+                let parsed = byMsg.values.map { ($0.ts, $0.w, $0.raw) }
+                claudeFileCache[path] = (mtime, size, parsed)
+                entries = parsed
+            }
 
-                for (ts, w) in entries {
-                    if ts >= cut7 {
-                        w7 += w; turns7 += 1
-                        if oldest7 == nil || ts < oldest7! { oldest7 = ts }
-                    }
-                    if ts >= cut5 {
-                        w5 += w; turns5 += 1
-                        if oldest5 == nil || ts < oldest5! { oldest5 = ts }
-                    }
+            for (ts, w, raw) in entries {
+                if ts >= cut7 {
+                    w7 += w; turns7 += 1
+                    if oldest7 == nil || ts < oldest7! { oldest7 = ts }
+                }
+                if ts >= cut5 {
+                    w5 += w; tok5 += raw; turns5 += 1
+                    if oldest5 == nil || ts < oldest5! { oldest5 = ts }
                 }
             }
         }
@@ -745,7 +812,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         let pct7 = turns7 > 0 ? min(99.0, max(1.0, (w7 / planRow.3) * 100.0)) : 0.0
         let r5 = oldest5.map { $0 + 18000 }
         let rw = oldest7.map { $0 + 7 * 86400 }
-        return Usage(h5: pct5, r5: r5, wk: pct7, rw: rw, est: true)
+        return Usage(h5: pct5, r5: r5, wk: pct7, rw: rw, est: true, tokens: tok5 > 0 ? tok5 : nil)
     }
 
     func skin(_ tool: String) -> String { (config["skins"] as? [String: String])?[tool] ?? DEFAULT_SKIN[tool] ?? "earth" }
@@ -765,7 +832,12 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             if !working.isEmpty { tip += "\n⌨ 일하는 중: " + working.joined(separator: ", ") }
             if asking.isEmpty && working.isEmpty { tip += "\n☕ 대기 중: " + agents.map { shortName($0.tool) }.joined(separator: ", ") }
         }
-        if let u = usage["claude"], let h = u.h5 { tip += "\n🔋 Claude 5시간 \(Int(h))% 사용" }
+        for a in agents {
+            if let u = usage[a.tool], let h = u.h5 {
+                let rem = max(0, 100 - Int(h.rounded()))
+                tip += "\n🔋 \(shortName(a.tool)) 5시간 \(u.est ? "~" : "")\(rem)% 남음"
+            }
+        }
         let vh = Int(voyageSec) / 3600, vm = (Int(voyageSec) % 3600) / 60
         tip += String(format: "\n🚀 오늘 항해 %02d:%02d", vh, vm)
         item.button?.toolTip = tip
@@ -804,7 +876,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         }
         var payload: [String: Any] = [
             "agents": arr, "usage": us, "connected": connectedCache,
-            "lang": appLang(), "appVersion": appVersion,
+            "lang": appLang(), "claudePlan": claudePlan(), "appVersion": appVersion,
             "seenVersion": (config["seenVersion"] as? String ?? ""),
             "voyageSec": Int(voyageSec),
             "now": Date().timeIntervalSince1970
@@ -1390,6 +1462,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         if let d = try? JSONSerialization.data(withJSONObject: config, options: [.prettyPrinted, .withoutEscapingSlashes]) {
             try? d.write(to: DATA.appendingPathComponent("config.json"))
         }
+        cachedLocalClaude = nil
         lastLocalUsageScan = 0
         tick()
     }
