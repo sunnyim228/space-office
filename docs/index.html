@@ -81,6 +81,19 @@ section.sec{padding:56px 0;border-top:1px solid #ffffff78}
 .acard{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:center;backdrop-filter:blur(10px)}
 .acard .aico{font-size:28px;line-height:1.2;margin-bottom:6px}
 .acard .apct{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#F1EAFF;color:var(--v);margin-bottom:6px}
+
+.avz{display:block;margin:0 auto 6px;width:132px;height:104px;overflow:visible}
+.avz .bd{animation:avBob 3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.avz .rg{animation:avSpin 9s linear infinite;transform-box:fill-box;transform-origin:center}
+.avz .mn{animation:avOrb 5s linear infinite;transform-origin:66px 56px}
+.avz .sw{animation:avSway 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.avz .gl{animation:avGlow 2.8s ease-in-out infinite}
+@keyframes avBob{50%{transform:translateY(-4px)}}
+@keyframes avSpin{to{transform:rotate(360deg)}}
+@keyframes avOrb{to{transform:rotate(360deg)}}
+@keyframes avSway{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes avGlow{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.avz *{animation:none!important}}
 .acard h4{margin:0 0 4px;font-size:15.5px}
 .acard p{margin:0;font-size:12.5px;color:var(--muted);word-break:keep-all}
 
@@ -205,26 +218,26 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
   <p class="sub" data-ko="단순한 숫자 게이지 대신, 5시간 에너지가 쌓일수록 행성의 크기·고리·위성·눈빛이 성숙해지고 리셋되면 다시 풋풋한 새싹으로 돌아옵니다." data-en="As 5-hour usage climbs, each planet evolves in scale, rings, moons, and aura — then regenerates back into a fresh sprout when your window resets.">단순한 숫자 게이지 대신, 5시간 에너지가 쌓일수록 행성의 크기·고리·위성·눈빛이 성숙해지고 리셋되면 다시 풋풋한 새싹으로 돌아옵니다.</p>
   <div class="aging">
     <div class="acard">
-      <div class="aico">🌱</div>
+      <svg class="avz" viewBox="0 0 132 104" aria-hidden="true"><g class="bd"><circle cx="66" cy="70" r="20" fill="#97C459"/><circle cx="60.0" cy="68" r="2.2" fill="#2A2550"/><circle cx="72.0" cy="68" r="2.2" fill="#2A2550"/><path d="M63.2 75.0 q2.8000000000000003 2.8000000000000003 5.6000000000000005 0" stroke="#2A2550" stroke-width="1.8" fill="none" stroke-linecap="round"/><g class="sw"><path d="M66 50 v-12" stroke="#3B6D11" stroke-width="3" stroke-linecap="round"/><ellipse cx="57" cy="36" rx="8" ry="4.5" fill="#5EE08E" transform="rotate(-25 57 36)"/><ellipse cx="75" cy="35" rx="8" ry="4.5" fill="#4AD484" transform="rotate(25 75 35)"/></g></g></svg>
       <span class="apct">0% – 24%</span>
       <h4 data-ko="풋풋기 (새싹)" data-en="Sprout Stage">풋풋기 (새싹)</h4>
       <p data-ko="작고 통통한 몸체, 초롱초롱 큰 눈, 머리 위에서 살랑이는 초록 새싹!" data-en="Compact bouncy silhouette, big sparkly eyes &amp; a swaying twin green sprout.">작고 통통한 몸체, 초롱초롱 큰 눈, 머리 위에서 살랑이는 초록 새싹!</p>
     </div>
     <div class="acard">
-      <div class="aico">🪐</div>
-      <span class="apct">25% – 54%</span>
+      <svg class="avz" viewBox="0 0 132 104" aria-hidden="true"><g class="bd"><circle cx="66" cy="58" r="28" fill="#85B7EB"/><circle cx="57.6" cy="56" r="2.5" fill="#2A2550"/><circle cx="74.4" cy="56" r="2.5" fill="#2A2550"/><path d="M62.08 65.0 q3.9200000000000004 3.9200000000000004 7.840000000000001 0" stroke="#2A2550" stroke-width="1.8" fill="none" stroke-linecap="round"/><g class="rg"><ellipse cx="66" cy="58" rx="46" ry="11" fill="none" stroke="#EF9F27" stroke-width="4" transform="rotate(-14 66 58)"/></g></g></svg>
+      <span class="apct">25% – 49%</span>
       <h4 data-ko="청년기 (궤도 링)" data-en="Rising Stage">청년기 (궤도 링)</h4>
       <p data-ko="활기찬 체격으로 자라며 몸체 둘레에 은은한 진주·금빛 궤도 고리가 생겨요." data-en="Grows into full stride with a glowing pearl-gold orbital ring.">활기찬 체격으로 자라며 몸체 둘레에 은은한 진주·금빛 궤도 고리가 생겨요.</p>
     </div>
     <div class="acard">
-      <div class="aico">💫</div>
-      <span class="apct">55% – 84%</span>
+      <svg class="avz" viewBox="0 0 132 104" aria-hidden="true"><g class="bd"><circle cx="66" cy="56" r="36" fill="#F0997B"/><circle cx="55.2" cy="54" r="3.2" fill="#2A2550"/><circle cx="76.8" cy="54" r="3.2" fill="#2A2550"/><path d="M60.96 65.0 q5.040000000000001 5.040000000000001 10.080000000000002 0" stroke="#2A2550" stroke-width="1.8" fill="none" stroke-linecap="round"/><g class="rg"><ellipse cx="66" cy="56" rx="56" ry="13" fill="none" stroke="#EF9F27" stroke-width="4.5" transform="rotate(-14 66 56)"/></g><g class="mn"><circle cx="66" cy="8" r="9" fill="#FAC775"/></g></g></svg>
+      <span class="apct">50% – 74%</span>
       <h4 data-ko="완숙기 (미니 달)" data-en="Mature Stage">완숙기 (미니 달)</h4>
       <p data-ko="묵직해진 존재감과 함께 곁을 공전하는 따뜻한 황금빛 미니 달 위성이 합류합니다." data-en="Fuller presence joined by a warm orbiting golden mini moon.">묵직해진 존재감과 함께 곁을 공전하는 따뜻한 황금빛 미니 달 위성이 합류합니다.</p>
     </div>
     <div class="acard">
-      <div class="aico">🌌</div>
-      <span class="apct">85% – 100%</span>
+      <svg class="avz" viewBox="0 0 132 104" aria-hidden="true"><g class="bd"><circle class="gl" cx="66" cy="54" r="50" fill="#FFE07D" opacity=".28"/><circle cx="66" cy="54" r="44" fill="#AFA9EC"/><circle cx="52.8" cy="52" r="4.0" fill="#2A2550"/><circle cx="79.2" cy="52" r="4.0" fill="#2A2550"/><path d="M59.84 65.0 q6.16 6.16 12.32 0" stroke="#2A2550" stroke-width="1.8" fill="none" stroke-linecap="round"/><g class="rg"><ellipse cx="66" cy="54" rx="63" ry="14" fill="none" stroke="#EF9F27" stroke-width="5" transform="rotate(-14 66 54)"/></g><ellipse cx="66" cy="6" rx="17" ry="4.5" fill="none" stroke="#FAC775" stroke-width="3.5"/><g class="mn"><circle cx="66" cy="5" r="8" fill="#FAC775"/></g></g></svg>
+      <span class="apct">75% – 100%</span>
       <h4 data-ko="현자기 (별빛 원로)" data-en="Elder Star">현자기 (별빛 원로)</h4>
       <p data-ko="이중 천체 고리·쌍둥이 위성·황금 광채와 지그시 웃는 온화한 눈빛!" data-en="Double celestial rings, twin moons, golden crown halo &amp; serene smiling eyes.">이중 천체 고리·쌍둥이 위성·황금 광채와 지그시 웃는 온화한 눈빛!</p>
     </div>
