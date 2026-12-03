@@ -311,7 +311,7 @@ function hideUnusedOv(used){
   for(const [k,el] of ovMap.entries()){if(!used.has(k))el.style.display='none'}
 }
 function nowS(){return Date.now()/1000}
-function usageOf(tool){const u=DATA.usage&&DATA.usage[tool];return u&&u.h5!=null?u:null}
+function usageOf(tool){const u=DATA.usage&&DATA.usage[tool];return u&&(u.h5!=null||u.wk!=null)?u:null}
 function nativeMsg(obj){try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.spaceAction&&window.webkit.messageHandlers.spaceAction.postMessage(obj)}catch(e){}}
 let lastSentH=0;
 function syncHeight(){
@@ -1267,25 +1267,25 @@ function createPlanetRig(a){
   // 1. Fresh Youth Sprout (0~25% — green twin leaves gently swaying on top!)
   const ageSprout=new THREE.Group();ageSprout.position.set(0,0.36,0);
   ageSprout.add(mkCyl(0.014,0.018,0.14,6,clay(0x38B872,0.5,0),0,0.07,0,false,false));
-  const lfL=mkSph(0.068,clay(0x5EE08E,0.4,0,0x38C070,0.2),-0.075,0.14,0,false,false);lfL.scale.set(1.35,0.52,0.75);lfL.rotation.z=0.45;ageSprout.add(lfL);
-  const lfR=mkSph(0.068,clay(0x4AD484,0.4,0,0x30B868,0.2),0.075,0.15,0,false,false);lfR.scale.set(1.35,0.52,0.75);lfR.rotation.z=-0.42;ageSprout.add(lfR);
+  const lfL=mkSph(0.095,clay(0x5EE08E,0.4,0,0x38C070,0.2),-0.075,0.14,0,false,false);lfL.scale.set(1.35,0.52,0.75);lfL.rotation.z=0.45;ageSprout.add(lfL);
+  const lfR=mkSph(0.095,clay(0x4AD484,0.4,0,0x30B868,0.2),0.075,0.15,0,false,false);lfR.scale.set(1.35,0.52,0.75);lfR.rotation.z=-0.42;ageSprout.add(lfR);
   ageGrp.add(ageSprout);
 
   // 2. Luminous Planetary Rings (25%+ 1st pearl-gold ring, 85%+ 2nd celestial halo ring)
-  const ageRing1=new THREE.Mesh(new THREE.TorusGeometry(0.54,0.026,8,32),new THREE.MeshStandardMaterial({color:0xFFF0C4,roughness:0.25,metalness:0.25,emissive:0xFFD878,emissiveIntensity:0.45,transparent:true,opacity:0.78}));
+  const ageRing1=new THREE.Mesh(new THREE.TorusGeometry(0.58,0.045,8,32),new THREE.MeshStandardMaterial({color:0xFFF0C4,roughness:0.25,metalness:0.25,emissive:0xFFD878,emissiveIntensity:0.45,transparent:true,opacity:0.78}));
   ageRing1.rotation.set(1.32,0.24,0.12);ageRing1.visible=false;
-  const ageRing2=new THREE.Mesh(new THREE.TorusGeometry(0.64,0.020,8,32),new THREE.MeshStandardMaterial({color:0xB8ECFF,roughness:0.2,metalness:0.3,emissive:0x8FD8FF,emissiveIntensity:0.55,transparent:true,opacity:0.72}));
+  const ageRing2=new THREE.Mesh(new THREE.TorusGeometry(0.70,0.036,8,32),new THREE.MeshStandardMaterial({color:0xB8ECFF,roughness:0.2,metalness:0.3,emissive:0x8FD8FF,emissiveIntensity:0.55,transparent:true,opacity:0.72}));
   ageRing2.rotation.set(1.18,-0.32,-0.16);ageRing2.visible=false;
   ageGrp.add(ageRing1,ageRing2);
 
   // 3. Orbiting Mini Moons (55%+ Golden Moon, 85%+ Second Cyan Starlet!)
   const ageSatGrp=new THREE.Group();ageGrp.add(ageSatGrp);
-  const ageMoon1=mkSph(0.072,clay(0xFFF0B8,0.3,0.1,0xFFE07D,0.65),0.58,0.16,0,false,false);ageMoon1.visible=false;
-  const ageMoon2=mkSph(0.052,clay(0xA8ECFF,0.25,0.1,0x7CE8FF,0.75),-0.60,-0.10,0.12,false,false);ageMoon2.visible=false;
+  const ageMoon1=mkSph(0.105,clay(0xFFF0B8,0.3,0.1,0xFFE07D,0.65),0.62,0.16,0,false,false);ageMoon1.visible=false;
+  const ageMoon2=mkSph(0.08,clay(0xA8ECFF,0.25,0.1,0x7CE8FF,0.75),-0.66,-0.10,0.12,false,false);ageMoon2.visible=false;
   ageSatGrp.add(ageMoon1,ageMoon2);
 
   // 4. Wise Elder Star Crown Halo (85%+ warm serene golden-silver halo above head)
-  const ageHalo=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.022,8,24),clay(0xFFE99A,0.18,0.3,0xFFE07D,0.85));
+  const ageHalo=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.04,8,24),clay(0xFFE99A,0.18,0.3,0xFFE07D,0.85));
   ageHalo.rotation.x=Math.PI/2;ageHalo.position.y=0.52;ageHalo.visible=false;
   ageGrp.add(ageHalo);
 
@@ -1369,8 +1369,8 @@ function ageStageOf(u){
   const pct=Math.max(h5,wk);
   if(u&&(u.limitKind||pct>=100))return {stage:3,pct:100,ic:'🚫',ko:'한도 도달',en:'Limit Reached',bg:'#FFE8EA',col:'#D62B3A'};
   if(pct<25)return {stage:0,pct,ic:'🌱',ko:'풋풋기',en:'Sprout',bg:'#E8FAF0',col:'#1C8C54'};
-  if(pct<55)return {stage:1,pct,ic:'🪐',ko:'청년기',en:'Rising',bg:'#EEF3FF',col:'#3B68D6'};
-  if(pct<85)return {stage:2,pct,ic:'💫',ko:'완숙기',en:'Mature',bg:'#FFF4DF',col:'#B86D14'};
+  if(pct<50)return {stage:1,pct,ic:'🪐',ko:'청년기',en:'Rising',bg:'#EEF3FF',col:'#3B68D6'};
+  if(pct<75)return {stage:2,pct,ic:'💫',ko:'완숙기',en:'Mature',bg:'#FFF4DF',col:'#B86D14'};
   return {stage:3,pct,ic:'🌌',ko:'현자기',en:'Elder Star',bg:'#F3EBFF',col:'#6943C4'};
 }
 
@@ -1757,10 +1757,7 @@ function renderPanel(){
   const pm=document.getElementById('pmeter');
   if(pm){
     if(u){
-      const limitHit=u.limitKind||(u.wk!=null&&u.wk>=100?'weekly':(u.h5>=100?'5h':null));
-      const rem=Math.round(Math.max(0,100-u.h5));
-      const col=limitHit==='5h'||u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
-      const rst=u.r5?T(`리셋까지 ${fmtReset(u.r5-nowS())}`,`Resets in ${fmtReset(u.r5-nowS())}`):T('리셋 대기','Ready');
+      const limitHit=u.limitKind||(u.wk!=null&&u.wk>=100?'weekly':(u.h5!=null&&u.h5>=100?'5h':null));
       const tokStr=u.tokens?`5h ${fmtTok(u.tokens)} · `:'';
       const planLbl={pro:'Pro',max5:'Max 5x',max20:'Max 20x'}[DATA.claudePlan||'pro']||'Pro';
       const tag=limitHit
@@ -1770,19 +1767,25 @@ function renderPanel(){
             ?`${tokStr}${T(`${planLbl} 기준 추정 · 우클릭 플랜 변경`,`${planLbl} estimate · Right-click plan`)}`
             :`${tokStr}${T('로컬 로그 추정','Local log estimate')}`)
           :`${tokStr}${T('✦ 공식 리밋 기준','✦ Official limit')}`);
-      const h5Label=limitHit==='5h'
-        ?`🚫 ${T('5시간 한도 도달','5h limit reached')} <b style="color:#E0473F">0%</b>`
-        :`🔋 ${T('5시간 남음','5h energy left')} <b style="color:${col}">${u.est?'~':''}${rem}%</b>`;
-      const h5Block=`<div${limitHit==='weekly'?' style="opacity:.52;margin-top:7px"':''}><div class="er"><span>${h5Label}</span><small>${rst}</small></div><div class="eb"><i style="width:${limitHit==='5h'?0:rem}%;background:${col}"></i></div></div>`;
+      let h5Block='';
+      if(u.h5!=null){
+        const rem=Math.round(Math.max(0,100-u.h5));
+        const col=limitHit==='5h'||u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
+        const rst=u.r5?T(`리셋까지 ${fmtReset(u.r5-nowS())}`,`Resets in ${fmtReset(u.r5-nowS())}`):T('리셋 대기','Ready');
+        const h5Label=limitHit==='5h'
+          ?`🚫 ${T('5시간 한도 도달','5h limit reached')} <b style="color:#E0473F">0%</b>`
+          :`🔋 ${T('5시간 남음','5h energy left')} <b style="color:${col}">${u.est?'~':''}${rem}%</b>`;
+        h5Block=`<div${limitHit==='weekly'?' style="opacity:.52;margin-top:7px"':''}><div class="er"><span>${h5Label}</span><small>${rst}</small></div><div class="eb"><i style="width:${limitHit==='5h'?0:rem}%;background:${col}"></i></div></div>`;
+      }
       let wkBlock='';
       if(u.wk!=null){
         const wkRem=Math.round(Math.max(0,100-u.wk));
         const wkCol=limitHit==='weekly'||u.wk>=90?'#E0473F':u.wk>=70?'#F0A020':'#2F9E8A';
-        const wkRst=u.rw?T(`리셋까지 ${fmtReset(u.rw-nowS())}`,`Resets in ${fmtReset(u.rw-nowS())}`):T('7일 롤링','7d rolling');
+        const wkRst=u.rw?T(`리셋까지 ${fmtReset(u.rw-nowS())}`,`Resets in ${fmtReset(u.rw-nowS())}`):T('기간 롤링','Rolling');
         const wkLabel=limitHit==='weekly'
           ?`🚫 ${T('주간 한도 도달','Weekly limit reached')} <b style="color:#E0473F">0%</b>`
-          :`📅 ${T('주간(7일) 남음','Weekly (7d) left')} <b style="color:${wkCol}">${u.est?'~':''}${wkRem}%</b>`;
-        wkBlock=`<div${limitHit==='weekly'?'':' style="margin-top:7px"'}><div class="er"><span>${wkLabel}</span><small>${wkRst}</small></div><div class="eb"><i style="width:${limitHit==='weekly'?0:wkRem}%;background:${wkCol}"></i></div></div>`;
+          :`📅 ${T(u.h5==null?'기간 한도 남음':'주간(7일) 남음',u.h5==null?'Period limit left':'Weekly (7d) left')} <b style="color:${wkCol}">${u.est?'~':''}${wkRem}%</b>`;
+        wkBlock=`<div${limitHit==='weekly'||!h5Block?'':' style="margin-top:7px"'}><div class="er"><span>${wkLabel}</span><small>${wkRst}</small></div><div class="eb"><i style="width:${limitHit==='weekly'?0:wkRem}%;background:${wkCol}"></i></div></div>`;
       }
       const bars=limitHit==='weekly'?(wkBlock+h5Block):(h5Block+wkBlock);
       pm.innerHTML=`<div class="energy">${bars}<div style="margin-top:5px;font-size:9.5px;color:${limitHit?'#D62B3A':'#9A94B2'}">${tag}</div></div>`;
@@ -1972,8 +1975,10 @@ window.spaceUpdate=function(d){
   AG.forEach((a,i)=>{
     const u=usageOf(a.tool);
     let s=a.raw;
-    const limitHit=u&&(u.limitKind||u.h5>=100||(u.wk!=null&&u.wk>=100));
-    const tired=u&&(limitHit||u.h5>=90||(u.wk!=null&&u.wk>=95))&&s!=='off'&&s!=='ask';
+    // Only REAL limits (detected limit event / official numbers) send a planet to recharge — rough estimates never do.
+    const limitHit=u&&(u.limitKind||(!u.est&&(u.h5>=100||(u.wk!=null&&u.wk>=100))));
+    const tired=u&&(limitHit||(!u.est&&(u.h5>=90||(u.wk!=null&&u.wk>=95))))&&s!=='off'&&s!=='ask';
+    if(s==='work'&&a.tool!=='claude'&&nowS()-a.t>900)s='idle'; // stale 'work' signal (agent never reported done)
     if(s==='done'&&nowS()-a.t>6)s='idle';
     if(tired)s='recover';
     const prev=ST[i].s;
@@ -2052,7 +2057,7 @@ function target(i){
   if(s==='idle'){const r=ROAM[AG[i].id];if(r&&r.idx>0&&ROAM_SPOTS[r.idx]&&ROAM_SPOTS[r.idx].pos)return ROAM_SPOTS[r.idx].pos}
   return seatOf(i);
 }
-function scaleOf(i){const u=usageOf(AG[i].tool);return u?0.86+0.36*Math.min(u.h5,100)/100:0.90}
+function scaleOf(i){const u=usageOf(AG[i].tool);if(!u)return 0.90;const p=Math.min(100,Math.max(u.h5||0,u.wk||0)),st=ageStageOf(u).stage,fr=Math.min(1,(p%25)/25);return [0.70,0.94,1.18,1.40][st]+(st<3?0.08*fr:0.05*fr)}
 
 let lastNow=0, lastFrame=0, isVisible=true, rafId=0, lastSkyPhase='';
 const projV=new THREE.Vector3();
