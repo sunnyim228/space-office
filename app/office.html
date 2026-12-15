@@ -252,7 +252,7 @@ html.floating .mDash{display:none!important}
       <span class="fdBtn" id="fdMove" style="cursor:grab" title="드래그해 창 이동">✥</span>
       <span class="fdSep"></span>
       <span style="font-size:10px;opacity:.85">🔍</span>
-      <input class="fdSlider" id="fdSlider" type="range" min="55" max="185" step="2" value="100" oninput="onFloatSlider(this.value)">
+      <input class="fdSlider" id="fdSlider" type="range" min="55" max="150" step="1" value="100" oninput="onFloatSlider(this.value)">
       <span class="fdZoom" id="fdZoom">100%</span>
       <span class="fdSep"></span>
       <button class="fdBtn" onclick="nativeMsg({action:'toggleFloatingCollapse'})" title="로켓트로 접기">🚀</button>
@@ -2293,7 +2293,11 @@ window.spaceUpdate=function(d){
     if(s!==prev){ST[i].s=s;ST[i].since=performance.now();if(s==='recover')pick(i)}
   });
   if(IS_FLOATING){
-    if(typeof d.floatingZoom==='number')FLOAT_ZOOM=d.floatingZoom;
+    if(typeof d.floatingZoom==='number'){
+      const z=Math.max(0.55,Math.min(1.50,d.floatingZoom));
+      FLOAT_ZOOM=z;
+      applyFloatCameraZoom(z);
+    }
     FLOAT_COLLAPSED=!!d.floatingCollapsed;
     document.documentElement.classList.toggle('collapsed',FLOAT_COLLAPSED);
     const pct=Math.round(FLOAT_ZOOM*100);
@@ -2324,16 +2328,21 @@ function toggleMissionDash(force){
 }
 window.toggleMissionDash=toggleMissionDash;
 
+function applyFloatCameraZoom(z){
+  // Smoothly scale the floating 3D station inside the fixed transparent canvas (ZERO window jitter!)
+  ORB.dist=Math.max(11.8,Math.min(31.0,18.4/Math.max(0.55,z)));
+}
 function onFloatSlider(val){
-  const z=Math.max(0.55,Math.min(1.85,Number(val)/100));
+  const z=Math.max(0.55,Math.min(1.50,Number(val)/100));
   FLOAT_ZOOM=z;
+  applyFloatCameraZoom(z);
   const fzEl=document.getElementById('fdZoom');if(fzEl)fzEl.textContent=Math.round(z*100)+'%';
   nativeMsg({action:'setFloatingZoom',zoom:z});
 }
 window.onFloatSlider=onFloatSlider;
 
 function stepFloatZoom(delta){
-  const pct=Math.round(Math.max(55,Math.min(185,(FLOAT_ZOOM+delta)*100)));
+  const pct=Math.round(Math.max(55,Math.min(150,(FLOAT_ZOOM+delta)*100)));
   const fsl=document.getElementById('fdSlider');if(fsl)fsl.value=String(pct);
   onFloatSlider(pct);
 }

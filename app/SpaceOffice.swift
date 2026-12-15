@@ -334,9 +334,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             push(force: true)
         case "setFloatingZoom":
             if let z = num(body["zoom"]) {
-                let clamped = max(0.55, min(1.85, z))
-                config["floatingZoom"] = clamped
-                applyFloatingFrame(animated: false)
+                config["floatingZoom"] = max(0.55, min(1.50, z))
                 scheduleSaveFloatingState()
             }
         case "resizeFloatingDelta":
@@ -1593,8 +1591,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     }
     func currentFloatingSize() -> NSSize {
         if floatingCollapsed() { return NSSize(width: 118, height: 118) }
-        let z = CGFloat(floatingZoom())
-        return NSSize(width: round(520 * z), height: round(340 * z))
+        // Single clean transparent canvas size; 3D zoom slider scales the floating station inside smoothly at 60fps!
+        return NSSize(width: 540, height: 360)
     }
 
     func setupFloatingPanel() {
