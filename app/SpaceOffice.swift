@@ -240,13 +240,17 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         let cfg = WKWebViewConfiguration()
         cfg.userContentController.add(self, name: "spaceAction")
-        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 356), configuration: cfg)
-        if let u = Bundle.main.url(forResource: "office", withExtension: "html") {
-            web.loadFileURL(u, allowingReadAccessTo: u.deletingLastPathComponent())
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 420), configuration: cfg)
+        if let u = Bundle.main.url(forResource: "office", withExtension: "html"),
+           var comps = URLComponents(url: u, resolvingAgainstBaseURL: false) {
+            comps.queryItems = [URLQueryItem(name: "mode", value: "dashboard")]
+            if let du = comps.url {
+                web.loadFileURL(du, allowingReadAccessTo: u.deletingLastPathComponent())
+            }
         }
         let vc = NSViewController(); vc.view = web
         pop.contentViewController = vc
-        pop.contentSize = NSSize(width: 400, height: 356)
+        pop.contentSize = NSSize(width: 400, height: 420)
         pop.behavior = .transient
         pop.delegate = self
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
@@ -327,6 +331,14 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             applyFloatingLayer()
             push(force: true)
         case "toggleFloatingCollapse":
+            if !floatingEnabled() {
+                config["floatingEnabled"] = true
+                config["floatingCollapsed"] = false
+                saveConfig()
+                setupFloatingPanel()
+                push(force: true)
+                break
+            }
             let next = !floatingCollapsed()
             config["floatingCollapsed"] = next
             saveConfig()
