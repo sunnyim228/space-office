@@ -50,6 +50,7 @@ TASK=$(fex task)
 CWD=$(fex cwd)
 ASK=$(fex ask)
 LAST_TOOL=$(fex last_tool)
+TOOL_LOG=$(fex tool_log)
 
 NEW_CWD=$(ex cwd)
 [ -z "$NEW_CWD" ] && NEW_CWD=$(ex workspacePaths.0)
@@ -77,7 +78,14 @@ case "$E" in
     ST=work; [ "$ON" = 0 ] && ON=$NOW; [ "$WORK_AT" = 0 ] && WORK_AT=$NOW; ASK=""
     TOOL_CNT=$((TOOL_CNT + 1))
     TN=$(ex tool_name); [ -z "$TN" ] && TN=$(ex toolCall.name)
-    [ -n "$TN" ] && LAST_TOOL=$(clean "$TN");;
+    if [ -n "$TN" ]; then
+      LAST_TOOL=$(clean "$TN")
+      if [ -n "$TOOL_LOG" ]; then
+        TOOL_LOG=$(printf '%s|%s' "$LAST_TOOL" "$TOOL_LOG" | cut -d'|' -f1-5)
+      else
+        TOOL_LOG="$LAST_TOOL"
+      fi
+    fi;;
   ask)
     acc_work
     ST=ask; [ "$ON" = 0 ] && ON=$NOW
@@ -103,9 +111,10 @@ CWD=$(printf '%s' "$CWD" | tr '\n\r\t"\\' '     ')
 PROJ=$(clean "$PROJ")
 ASK=$(clean "$ASK")
 LAST_TOOL=$(clean "$LAST_TOOL")
+TOOL_LOG=$(clean "$TOOL_LOG")
 
 TMP="$F.tmp.$$"
-printf '{"tool":"%s","sid":"%s","state":"%s","t":%s,"on":%s,"work_at":%s,"work_sec":%s,"done_cnt":%s,"tool_cnt":%s,"cwd":"%s","project":"%s","task":"%s","ask":"%s","last_tool":"%s"}' \
-  "$A" "$SID" "$ST" "$NOW" "$ON" "$WORK_AT" "$WORK_SEC" "$DONE_CNT" "$TOOL_CNT" "$CWD" "$PROJ" "$TASK" "$ASK" "$LAST_TOOL" > "$TMP" 2>/dev/null \
+printf '{"tool":"%s","sid":"%s","state":"%s","t":%s,"on":%s,"work_at":%s,"work_sec":%s,"done_cnt":%s,"tool_cnt":%s,"cwd":"%s","project":"%s","task":"%s","ask":"%s","last_tool":"%s","tool_log":"%s"}' \
+  "$A" "$SID" "$ST" "$NOW" "$ON" "$WORK_AT" "$WORK_SEC" "$DONE_CNT" "$TOOL_CNT" "$CWD" "$PROJ" "$TASK" "$ASK" "$LAST_TOOL" "$TOOL_LOG" > "$TMP" 2>/dev/null \
   && mv "$TMP" "$F" 2>/dev/null || rm -f "$TMP" 2>/dev/null
 done_exit

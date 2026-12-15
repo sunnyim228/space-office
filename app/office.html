@@ -148,6 +148,25 @@ html.floating,html.floating body{width:100vw;height:100vh;margin:0;padding:0;ove
 html.floating #wrap{width:100vw;height:100vh;box-shadow:none!important;border:none!important}
 html.floating .hd,html.floating .ft,html.floating .panel,html.floating .todoBox,html.floating .voyagePill,html.floating .zoomBadge,html.floating .orbitHint,html.floating .focusPill,html.floating .empty{display:none!important}
 html.floating .stage{width:100vw;height:100vh;border-radius:0}
+html.floating .stage canvas{width:100%!important;height:100%!important}
+.fdBtn.on{background:#7456E8;color:#fff}
+.floatWard{display:none;position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:308px;z-index:28;background:rgba(20,18,42,0.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(185,172,255,0.34);border-radius:14px;padding:8px 9px;color:#fff;box-shadow:0 14px 36px rgba(6,5,24,0.58)}
+.floatWard.on{display:block}
+.fwHd{display:flex;align-items:center;gap:5px;margin-bottom:6px;font-size:11px;font-weight:800}
+.fwCats{display:flex;gap:3.5px;margin-bottom:6px}
+.fwCat{border:none;background:rgba(255,255,255,0.1);color:#D8D2F5;font-size:9.5px;font-weight:700;padding:3px 7px;border-radius:99px;cursor:pointer}
+.fwCat.on{background:#7456E8;color:#fff}
+.fwGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.fwIt{border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:#EAE6FF;border-radius:8px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;font-size:9px;font-weight:700}
+.fwIt:hover{background:rgba(255,255,255,0.16)}
+.fwIt.on{background:rgba(116,86,232,0.42);border-color:#A894FF;color:#fff}
+.fwIt b{font-size:14px;line-height:1.1}
+.drKey{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;background:#EFEAFF;color:#664EC4;font-size:9px;font-weight:900;flex-shrink:0}
+.drBranch{display:inline-flex;align-items:center;gap:2px;font-size:9px;font-weight:700;color:#5B4EB0;background:#F1ECFF;padding:1px 5px;border-radius:6px;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drStall{font-size:9px;font-weight:800;color:#B85A00;background:#FFF0D8;padding:1px 5.5px;border-radius:99px;white-space:nowrap}
+.drTools{display:none;margin-top:5px;padding-top:5px;border-top:1px dashed #EAE2FA;font-size:9.5px;color:#726B96;gap:4px;flex-wrap:wrap;align-items:center}
+.drCard.exp .drTools{display:flex}
+.drTchip{background:#F4F1FC;color:#54429E;padding:1.5px 6px;border-radius:6px;font-family:"SF Mono",Menlo,monospace;font-size:9px;font-weight:700}
 
 /* Collapsed Floating Transparent Rocket with Orbiting Working Planets! */
 .ufoDock{display:none;position:fixed;inset:0;align-items:center;justify-content:center;cursor:grab;user-select:none;z-index:40;background:transparent!important}
@@ -294,6 +313,7 @@ html.dashmode .dashRoot{display:flex}
     <div class="drHd">
       <div class="drTitle">🛰 AI 관제탑 <span class="drLive" id="drLive"><i></i>LIVE</span></div>
       <div class="drActs">
+        <button class="drBtn" id="drGhostBtn" onclick="nativeMsg({action:'toggleFloatingGhost'})" title="클릭 통과 고스트 모드">👻 통과</button>
         <button class="drBtn" id="drOfficeBtn" onclick="nativeMsg({action:'toggleFloatingCollapse'})" title="플로팅 3D 사무실 열기/접기">🚀 오피스</button>
         <button class="drBtn" id="drTodoBtn" onclick="toggleTodos()">📌 할 일</button>
       </div>
@@ -308,7 +328,7 @@ html.dashmode .dashRoot{display:flex}
     </div>
     <div class="drFt">
       <span id="drVoyage">🚀 오늘 항해 00:00</span>
-      <span>우클릭 → 설정 · 연결</span>
+      <span>⌥⇧Space · 1~4 점프</span>
     </div>
   </div>
   <div class="hd" id="hd"></div>
@@ -319,14 +339,16 @@ html.dashmode .dashRoot{display:flex}
     <div class="orbitHint" id="orbitHint">드래그 회전 · 클릭 줌</div>
     <button class="focusPill" id="focusPill" onclick="toggleTodos()"></button>
     <div class="floatDock" id="floatDock">
-      <span class="fdBtn" id="fdMove" style="cursor:grab" title="드래그해 창 이동">✥</span>
+      <button class="fdBtn" id="fdRotBtn" onclick="toggleFloatRotate()" title="드래그 3D 회전 모드 (기본: 창 이동)">🔄</button>
       <span class="fdSep"></span>
       <span style="font-size:10px;opacity:.85">🔍</span>
-      <input class="fdSlider" id="fdSlider" type="range" min="55" max="150" step="1" value="100" oninput="onFloatSlider(this.value)">
+      <input class="fdSlider" id="fdSlider" type="range" min="55" max="150" step="1" value="100" oninput="onFloatSlider(this.value)" onchange="commitFloatSlider(this.value)">
       <span class="fdZoom" id="fdZoom">100%</span>
       <span class="fdSep"></span>
+      <button class="fdBtn" id="fdGhostBtn" onclick="nativeMsg({action:'toggleFloatingGhost'})" title="클릭 통과(고스트 모드)">👻</button>
       <button class="fdBtn" onclick="nativeMsg({action:'toggleFloatingCollapse'})" title="로켓트로 접기">🚀</button>
     </div>
+    <div class="floatWard" id="floatWard"></div>
   </div>
   <div class="mDash" id="mDash">
     <div class="mdHd">
@@ -537,7 +559,7 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.14;
-if(IS_FLOATING)renderer.setClearColor(0x000000,0);
+if(IS_FLOATING){renderer.setClearColor(0x000000,0);renderer.setClearAlpha(0);}
 stageEl.insertBefore(renderer.domElement,overlayEl);
 
 const camera=new THREE.PerspectiveCamera(28,W/H,0.1,100);
@@ -2373,13 +2395,13 @@ window.spaceUpdate=function(d){
     if(typeof d.floatingZoom==='number'){
       const z=Math.max(0.55,Math.min(1.50,d.floatingZoom));
       FLOAT_ZOOM=z;
-      applyFloatCameraZoom(z);
     }
     FLOAT_COLLAPSED=!!d.floatingCollapsed;
     document.documentElement.classList.toggle('collapsed',FLOAT_COLLAPSED);
     const pct=Math.round(FLOAT_ZOOM*100);
     const fzEl=document.getElementById('fdZoom');if(fzEl)fzEl.textContent=pct+'%';
     const fsl=document.getElementById('fdSlider');if(fsl&&document.activeElement!==fsl)fsl.value=String(pct);
+    const fgh=document.getElementById('fdGhostBtn');if(fgh)fgh.classList.toggle('on',!!d.floatingGhost);
     // Update collapsed transparent 🚀 Rocket + orbiting working/active planets!
     const askCnt=AG.filter((_,i)=>ST[i]&&ST[i].s==='ask').length;
     const ub=document.getElementById('ufoBadge');
@@ -2411,9 +2433,47 @@ function toggleMissionDash(force){
 }
 window.toggleMissionDash=toggleMissionDash;
 
+let FLOAT_ROTATE=false, floatWardAid=null, floatWardCat='hat';
+function toggleFloatRotate(){
+  FLOAT_ROTATE=!FLOAT_ROTATE;
+  const b=document.getElementById('fdRotBtn');if(b)b.classList.toggle('on',FLOAT_ROTATE);
+}
+window.toggleFloatRotate=toggleFloatRotate;
+
+function openFloatWardrobe(aid){
+  floatWardAid=aid;
+  selectedId=aid;
+  renderFloatWardrobe();
+}
+function closeFloatWardrobe(){
+  floatWardAid=null;selectedId=null;
+  const el=document.getElementById('floatWard');if(el)el.classList.remove('on');
+}
+window.closeFloatWardrobe=closeFloatWardrobe;
+function setFloatWardCat(c){floatWardCat=c;renderFloatWardrobe()}
+window.setFloatWardCat=setFloatWardCat;
+function renderFloatWardrobe(){
+  const el=document.getElementById('floatWard');if(!el)return;
+  if(!floatWardAid){el.classList.remove('on');return}
+  const a=AG.find(x=>x.id===floatWardAid);if(!a){closeFloatWardrobe();return}
+  const cur=styleOf(a.id);
+  const cats=[['hat',T('모자','Hat')],['outfit',T('의상','Outfit')],['face',T('안경','Face')],['aura',T('오라','Aura')]];
+  const items=(WARDROBE[floatWardCat]||[]).slice(0,10);
+  el.innerHTML=`
+    <div class="fwHd">
+      <span>${(SK[a.k]||SK.earth)[2]} ${esc(a.sh||a.n)} ${T('꾸미기','Style')}</span>
+      <button class="fdBtn" style="margin-left:auto" onclick="pokeAgent('${esc(a.id)}')">✨ ${T('말 걸기','Chat')}</button>
+      <button class="fdBtn" onclick="randomStyle();renderFloatWardrobe()">🎲</button>
+      <button class="fdBtn" onclick="closeFloatWardrobe()">✕</button>
+    </div>
+    <div class="fwCats">${cats.map(([k,l])=>`<button class="fwCat${floatWardCat===k?' on':''}" onclick="setFloatWardCat('${k}')">${l}</button>`).join('')}</div>
+    <div class="fwGrid">${items.map(it=>`<button class="fwIt${(cur[floatWardCat]||'')===it.id?' on':''}" onclick="equipStyle('${floatWardCat}','${it.id}');renderFloatWardrobe()"><b>${it.ic}</b><span>${T(it.n,it.en).slice(0,4)}</span></button>`).join('')}</div>`;
+  el.classList.add('on');
+}
+
 function applyFloatCameraZoom(z){
-  // Smoothly scale the floating 3D station inside the fixed transparent canvas (ZERO window jitter!)
-  ORB.dist=Math.max(11.8,Math.min(31.0,18.4/Math.max(0.55,z)));
+  // Smoothly scale the floating 3D station inside the transparent canvas (ZERO slider drift!)
+  ORB.dist=Math.max(12.2,Math.min(28.0,18.4/Math.max(0.55,z)));
 }
 function onFloatSlider(val){
   const z=Math.max(0.55,Math.min(1.50,Number(val)/100));
@@ -2423,6 +2483,14 @@ function onFloatSlider(val){
   nativeMsg({action:'setFloatingZoom',zoom:z});
 }
 window.onFloatSlider=onFloatSlider;
+function commitFloatSlider(val){
+  const z=Math.max(0.55,Math.min(1.50,Number(val)/100));
+  FLOAT_ZOOM=z;
+  // Reset camera to standard framing as the window itself tightly fits the chosen zoom!
+  ORB.dist=18.4;
+  nativeMsg({action:'commitFloatingZoom',zoom:z});
+}
+window.commitFloatSlider=commitFloatSlider;
 
 function stepFloatZoom(delta){
   const pct=Math.round(Math.max(55,Math.min(150,(FLOAT_ZOOM+delta)*100)));
@@ -2473,13 +2541,19 @@ function renderMenuDashboard(){
   const qGrid=document.getElementById('drQuotaGrid');
   const live=document.getElementById('drLive');
   const offBtn=document.getElementById('drOfficeBtn');
+  const ghostBtn=document.getElementById('drGhostBtn');
   const todoBtn=document.getElementById('drTodoBtn');
   const voy=document.getElementById('drVoyage');
   if(!body)return;
 
+  if(ghostBtn){
+    const gh=!!DATA.floatingGhost;
+    ghostBtn.textContent=gh?T('👻 통과 중','👻 Ghost ON'):T('👻 통과','👻 Ghost');
+    ghostBtn.classList.toggle('on',gh);
+  }
   if(offBtn){
     const col=!!DATA.floatingCollapsed;
-    offBtn.textContent=col?T('🚀 오피스 열기','🚀 Open Office'):T('🚀 로켓트 접기','🚀 Fold Office');
+    offBtn.textContent=col?T('🚀 오피스','🚀 Office'):T('🚀 접기','🚀 Fold');
     offBtn.classList.toggle('on',!col);
   }
   if(todoBtn)todoBtn.classList.toggle('on',todoOpen);
@@ -2500,12 +2574,14 @@ function renderMenuDashboard(){
       if(st==='off')return;
       if(st==='work'&&a.tool!=='claude'&&s.t&&now-s.t>900)st='idle';
       const item={
-        tool:a.tool, name:a.sh||a.n, skin:a.k, st,
+        sid:s.id||a.id, tool:a.tool, name:a.sh||a.n, skin:a.k, st,
         proj:s.project||a.proj||'',
+        branch:s.branch||'',
         title:s.title||a.title||'',
         task:s.task||a.task||'',
         ask:s.ask||a.ask||'',
-        lastTool:a.lastTool||'',
+        lastTool:s.lastTool||a.lastTool||'',
+        toolLog:Array.isArray(s.toolLog)?s.toolLog:[],
         reply:a.reply||'',
         doneCnt:a.doneCnt||0,
         t:s.t||a.t||0,
@@ -2537,11 +2613,18 @@ function renderMenuDashboard(){
       :(workItems.length>0?`<i></i>${workItems.length}${T('건 진행 중',' running')}`:`<i></i>${AG.length}${T(' 출근',' online')}`);
   }
 
+  window._dashJumpList=[];
+  window._dashExp=window._dashExp||{};
+  let jumpIdx=0;
   const card=(it,mode)=>{
     const isAsk=mode==='ask';
     const isWork=mode==='work';
     const safeNm=esc(it.name).replace(/'/g,'&#39;');
-    const cls=isAsk?'ask':(isWork?'work':mode==='done'?'done':'');
+    const safeKey=esc(it.sid||it.tool).replace(/'/g,'&#39;');
+    let kNum=0;
+    if(jumpIdx<4){jumpIdx++;kNum=jumpIdx;window._dashJumpList.push({tool:it.tool,name:it.name})}
+    const stallMin=(isWork&&it.t&&(now-it.t)>=180)?Math.floor((now-it.t)/60):0;
+    const cls=(isAsk?'ask':(isWork?'work':mode==='done'?'done':''))+(window._dashExp[it.sid||it.tool]?' exp':'');
     const pill=isAsk?T('✋ 승인 필요','✋ Action')
       :isWork?(it.lastTool?`⌨ ${esc(it.lastTool)}`:T('⌨ 진행 중','⌨ Running'))
       :mode==='done'?T(`✦ 완료${it.doneCnt>1?' '+it.doneCnt+'건':''}`,`✦ Done`)
@@ -2556,15 +2639,23 @@ function renderMenuDashboard(){
       :(it.proj?`${it.proj} · ${T('다음 작업 대기 중','Ready for next task')}`:T('다음 작업 대기 중','Ready for next task'));
     const ago=it.t?fmtMin(Math.max(1,now-it.t)):'';
     const meta=isWork&&it.workAt?fmtMin(Math.max(1,now-it.workAt)):(it.proj?`📁 ${it.proj}`:ago);
-    return `<div class="drCard ${cls}">
+    const logArr=(it.toolLog&&it.toolLog.length)?it.toolLog:(it.lastTool?[it.lastTool]:[]);
+    const toolsHtml=logArr.length
+      ?`<div class="drTools"><span>🔧</span>${logArr.map(tn=>`<span class="drTchip">${esc(tn)}</span>`).join('<span style="opacity:.45">←</span>')}</div>`
+      :'';
+    return `<div class="drCard ${cls}" onclick="if(!event.target.closest('button')){window._dashExp['${safeKey}']=!window._dashExp['${safeKey}'];renderMenuDashboard();syncHeight()}">
       <div class="drIco">${(SK[it.skin]||SK.earth)[2]}</div>
       <div class="drMid">
         <div class="drTop">
+          ${kNum?`<span class="drKey">${kNum}</span>`:''}
           <span class="drName">${esc(it.name)}</span>
           <span class="drPill" style="${pillSt}">${pill}</span>
-          ${meta?`<span class="drMeta">${esc(meta)}</span>`:''}
+          ${it.branch?`<span class="drBranch">🌿${esc(it.branch)}</span>`:''}
+          ${stallMin?`<span class="drStall">⚠️ ${stallMin}${T('분 무응답','m idle')}</span>`:''}
+          ${meta&&!stallMin?`<span class="drMeta">${esc(meta)}</span>`:''}
         </div>
         <div class="drMsg">${esc(msg)}</div>
+        ${toolsHtml}
       </div>
       <button class="drGo" onclick="openChat('${esc(it.tool)}','${safeNm}')">${isAsk?T('확인 ↗','Check ↗'):T('열기 ↗','Open ↗')}</button>
     </div>`;
@@ -2755,13 +2846,23 @@ stageEl.addEventListener('wheel',e=>{
   ORB.dist=Math.max(8.5,Math.min(21.0,ORB.dist+e.deltaY*0.014));
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
 },{passive:false});
+// Menu Bar Dashboard keyboard shortcuts: 1-4 to instant-jump, Esc to close!
+if(IS_DASHBOARD){
+  window.addEventListener('keydown',e=>{
+    if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
+    if(e.key==='Escape'){nativeMsg({action:'closePopover'});return}
+    const idx=parseInt(e.key,10);
+    if(idx>=1&&idx<=4&&window._dashJumpList&&window._dashJumpList[idx-1]){
+      const t=window._dashJumpList[idx-1];
+      openChat(t.tool,t.name);
+    }
+  });
+}
+
 stageEl.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button,input,.shipBanner,.floatDock,.mDash,.fbub.clickable'))return;
-  if(IS_FLOATING&&(e.altKey||e.metaKey||e.button===2)){
-    nativeMsg({action:'startDrag'});
-    return;
-  }
+  if(e.target.closest('button,input,.shipBanner,.floatDock,.floatWard,.mDash,.fbub.clickable'))return;
   dragging=true;moved=false;downX=e.clientX;downY=e.clientY;
+  stageEl._rotMode=(!IS_FLOATING)||FLOAT_ROTATE||e.shiftKey||e.button===2;
   stageEl.classList.add('drag');
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
 });
@@ -2769,11 +2870,20 @@ window.addEventListener('pointermove',e=>{
   if(!dragging)return;
   const dx=e.clientX-downX, dy=e.clientY-downY;
   if(Math.abs(dx)>3||Math.abs(dy)>3)moved=true;
+  if(IS_FLOATING&&!stageEl._rotMode){
+    if(moved){
+      // Default floating drag = native 120Hz buttery-smooth OS window move!
+      dragging=false;stageEl.classList.remove('drag');
+      nativeMsg({action:'startDrag'});
+    }
+    return;
+  }
   downX=e.clientX;downY=e.clientY;
-  // Both Menu Bar & Floating 3D Office support smooth 3D orbit rotation on drag!
+  // 3D orbit rotation (default in Menu Bar / Demo, or 🔄 toggle / Shift+drag in Floating!)
   ORB.yaw=Math.max(-0.35,Math.min(1.95,ORB.yaw-dx*0.008));
   ORB.pitch=Math.max(0.05,Math.min(0.98,ORB.pitch+dy*0.006));
 });
+let _lastPlanetTap={id:null,t:0};
 window.addEventListener('pointerup',e=>{
   if(!dragging)return;
   dragging=false;stageEl.classList.remove('drag');
@@ -2788,9 +2898,22 @@ window.addEventListener('pointerup',e=>{
     if(hit&&hit.object.userData.agentId){
       const aid=hit.object.userData.agentId;
       if(IS_FLOATING){
-        const ag=AG.find(x=>x.id===aid);
-        HOPS[aid]=performance.now();
-        if(ag)openChat(ag.tool,ag.sh||ag.n);
+        const nowTap=performance.now();
+        if(_lastPlanetTap.id===aid&&nowTap-_lastPlanetTap.t<360){
+          // Double-click planet in floating mode -> open mini Style Wardrobe & Chat!
+          _lastPlanetTap={id:null,t:0};
+          pokeAgent(aid,true);
+          openFloatWardrobe(aid);
+        }else{
+          _lastPlanetTap={id:aid,t:nowTap};
+          HOPS[aid]=nowTap;
+          setTimeout(()=>{
+            if(_lastPlanetTap.id===aid&&_lastPlanetTap.t===nowTap){
+              const ag=AG.find(x=>x.id===aid);
+              if(ag)openChat(ag.tool,ag.sh||ag.n);
+            }
+          },320);
+        }
       }else{
         selectAgent(aid,true);
       }
@@ -2801,7 +2924,8 @@ window.addEventListener('pointerup',e=>{
       toggleMissionDash();
       return;
     }
-    if(selectedId)clearSelect();
+    if(IS_FLOATING&&floatWardAid)closeFloatWardrobe();
+    else if(selectedId)clearSelect();
   }
 });
 

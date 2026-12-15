@@ -4,6 +4,7 @@ import Cocoa
 import WebKit
 import UserNotifications
 import ServiceManagement
+import Carbon
 
 let FM = FileManager.default
 let HOME = FM.homeDirectoryForCurrentUser
@@ -46,6 +47,8 @@ struct SessionInfo {
     var task: String
     var ask: String
     var lastTool: String
+    var branch: String = ""
+    var toolLog: [String] = []
 }
 
 struct Agent {
@@ -117,6 +120,8 @@ func stateRank(_ s: String) -> Int {
     }
 }
 
+private weak var globalHotKeyDelegate: App?
+
 final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMessageHandler {
     var item: NSStatusItem!
     let pop = NSPopover()
@@ -144,6 +149,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var floatingWeb: WKWebView?
     var latestReplies: [String: String] = [:]
     var floatSaveTimer: Timer?
+    var hotKeyRef: EventHotKeyRef?
+    var gitBranchCache: [String: (String, Double)] = [:]
     var doneGlowUntil: Double = 0
     var connectedCache: [String: Bool] = [:]
     var lastIconStaticKey: String = ""
@@ -254,6 +261,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         pop.behavior = .transient
         pop.delegate = self
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        registerGlobalHotKey()
         if floatingEnabled() { setupFloatingPanel() }
         tick()
         drawIcon()
@@ -349,6 +357,21 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 config["floatingZoom"] = max(0.55, min(1.50, z))
                 scheduleSaveFloatingState()
             }
+        case "commitFloatingZoom":
+            if let z = num(body["zoom"]) {
+                config["floatingZoom"] = max(0.55, min(1.50, z))
+                applyFloatingFrame(animated: true)
+                saveConfig()
+                push(force: true)
+            }
+        case "toggleFloatingGhost":
+            let next = !floatingGhost()
+            config["floatingGhost"] = next
+            saveConfig()
+            applyFloatingGhost()
+            push(force: true)
+        case "closePopover":
+            if pop.isShown { pop.performClose(nil) }
         case "resizeFloatingDelta":
             if let dx = num(body["dx"]), let dy = num(body["dy"]), !floatingCollapsed() {
                 let cur = floatingZoom()
@@ -449,12 +472,15 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 try? FM.removeItem(at: f)
                 continue
             }
+            let rawLog = (j["tool_log"] as? String ?? "").split(separator: "|").map(String.init).filter { !$0.isEmpty }
+            let lt = j["last_tool"] as? String ?? ""
+            let tlog = rawLog.isEmpty ? (lt.isEmpty ? [] : [lt]) : rawLog
             sessions.append(SessionInfo(
                 id: id, tool: tool, sid: sid, state: st, t: t, on: on,
                 workAt: workAt, workSec: workSec, doneCnt: doneCnt, toolCnt: toolCnt,
                 cwd: cwd, project: proj, title: title, entry: entry,
                 task: j["task"] as? String ?? "", ask: j["ask"] as? String ?? "",
-                lastTool: j["last_tool"] as? String ?? ""
+                lastTool: lt, branch: gitBranch(for: cwd), toolLog: tlog
             ))
         }
 
@@ -471,7 +497,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 id: "claude__\(sid)", tool: "claude", sid: sid, state: st, t: updated, on: started,
                 workAt: st == "work" ? updated : 0, workSec: 0, doneCnt: 0, toolCnt: 0,
                 cwd: cwd, project: proj, title: title, entry: ep,
-                task: "", ask: "", lastTool: ""
+                task: "", ask: "", lastTool: "", branch: gitBranch(for: cwd), toolLog: []
             ))
         }
 
@@ -1124,8 +1150,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             let sessArr: [[String: Any]] = a.sessions.prefix(6).map { s in
                 [
                     "id": s.id, "state": s.state, "t": s.t, "on": s.on,
-                    "cwd": s.cwd, "project": s.project, "title": s.title,
-                    "entry": s.entry, "task": s.task, "ask": s.ask
+                    "cwd": s.cwd, "project": s.project, "branch": s.branch, "title": s.title,
+                    "entry": s.entry, "task": s.task, "ask": s.ask,
+                    "lastTool": s.lastTool, "toolLog": s.toolLog
                 ]
             }
             arr.append([
@@ -1155,7 +1182,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             "lang": appLang(), "claudePlan": claudePlan(), "appVersion": appVersion,
             "seenVersion": (config["seenVersion"] as? String ?? ""),
             "floatingLayer": floatingLayer(), "floatingZoom": floatingZoom(),
-            "floatingCollapsed": floatingCollapsed(),
+            "floatingCollapsed": floatingCollapsed(), "floatingGhost": floatingGhost(),
+            "muteSound": muteSound(),
             "voyageSec": Int(voyageSec),
             "now": Date().timeIntervalSince1970
         ]
@@ -1385,7 +1413,10 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             panel.contentView = fx
             panel.orderFrontRegardless()
             self.bannerPanel = panel
-            NSSound(named: "Pop")?.play()
+            if !self.muteSound() {
+                let sName = urgent ? "Ping" : (title.contains("✦") ? "Glass" : "Pop")
+                NSSound(named: NSSound.Name(sName))?.play()
+            }
 
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.24
@@ -1416,7 +1447,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 }
                 if a.state == "done" {
                     doneGlowUntil = Date().timeIntervalSince1970 + 15
-                    let detail = a.task.isEmpty ? tr("작업 완료", "Task completed") : a.task
+                    let reply = latestReplies[a.tool] ?? ""
+                    let detail = !reply.isEmpty ? reply : (a.task.isEmpty ? tr("작업 완료", "Task completed") : a.task)
                     let body = a.project.isEmpty ? detail : "\(a.project) · \(detail)"
                     notify(tr("✦ \(label(a)) 완료!", "✦ \(label(a)) finished!"),
                            body, tool: a.tool, agentId: a.id, urgent: false)
@@ -1592,25 +1624,79 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         item.button?.image = img
     }
 
-    // MARK: Borderless Transparent Floating Space Station (Spaceship Toggle + Free Zoom)
+    // MARK: Borderless Transparent Floating Space Station (Spaceship Toggle + Free Zoom + Ghost Mode + Global Hotkey)
     func floatingEnabled() -> Bool { (config["floatingEnabled"] as? Bool) ?? true }
     func floatingLayer() -> String { (config["floatingLayer"] as? String) == "desktop" ? "desktop" : "pip" }
     func floatingCollapsed() -> Bool { (config["floatingCollapsed"] as? Bool) ?? false }
+    func floatingGhost() -> Bool { (config["floatingGhost"] as? Bool) ?? false }
+    func muteSound() -> Bool { (config["muteSound"] as? Bool) ?? false }
     func floatingZoom() -> Double {
-        if let z = num(config["floatingZoom"]) { return max(0.55, min(1.85, z)) }
+        if let z = num(config["floatingZoom"]) { return max(0.55, min(1.50, z)) }
         let legacy = config["floatingScale"] as? String ?? "m"
         return legacy == "s" ? 0.78 : (legacy == "l" ? 1.25 : 1.0)
     }
     func currentFloatingSize() -> NSSize {
         if floatingCollapsed() { return NSSize(width: 118, height: 118) }
-        // Single clean transparent canvas size; 3D zoom slider scales the floating station inside smoothly at 60fps!
-        return NSSize(width: 540, height: 360)
+        let z = CGFloat(floatingZoom())
+        return NSSize(width: max(310, round(520 * z)), height: max(215, round(340 * z)))
+    }
+
+    func gitBranch(for cwd: String) -> String {
+        guard !cwd.isEmpty else { return "" }
+        let now = Date().timeIntervalSince1970
+        if let cached = gitBranchCache[cwd], now - cached.1 < 15 { return cached.0 }
+        var dir = URL(fileURLWithPath: cwd)
+        var found = ""
+        for _ in 0..<4 {
+            let dotGit = dir.appendingPathComponent(".git")
+            var isDir: ObjCBool = false
+            if FM.fileExists(atPath: dotGit.path, isDirectory: &isDir) {
+                var headURL = dotGit.appendingPathComponent("HEAD")
+                if !isDir.boolValue, let ptr = try? String(contentsOf: dotGit, encoding: .utf8),
+                   ptr.hasPrefix("gitdir:") {
+                    let rel = ptr.dropFirst(7).trimmingCharacters(in: .whitespacesAndNewlines)
+                    let base = rel.hasPrefix("/") ? URL(fileURLWithPath: rel) : dir.appendingPathComponent(rel)
+                    headURL = base.appendingPathComponent("HEAD")
+                }
+                if let head = try? String(contentsOf: headURL, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines) {
+                    if head.hasPrefix("ref: refs/heads/") { found = String(head.dropFirst(16)) }
+                    else if head.count >= 7 { found = String(head.prefix(7)) }
+                }
+                break
+            }
+            let parent = dir.deletingLastPathComponent()
+            if parent.path == dir.path { break }
+            dir = parent
+        }
+        gitBranchCache[cwd] = (found, now)
+        return found
+    }
+
+    func registerGlobalHotKey() {
+        globalHotKeyDelegate = self
+        var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ -> OSStatus in
+            DispatchQueue.main.async { globalHotKeyDelegate?.togglePopoverHotKey() }
+            return noErr
+        }, 1, &eventType, nil, nil)
+        let hotKeyID = EventHotKeyID(signature: OSType(0x53504F46), id: 1) // 'SPOF'
+        // Option + Shift + Space (keyCode 49) -> opens Mission Control anywhere without Accessibility prompt!
+        RegisterEventHotKey(UInt32(kVK_Space), UInt32(optionKey | shiftKey), hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef)
+    }
+
+    func togglePopoverHotKey() {
+        if pop.isShown {
+            pop.performClose(nil)
+        } else {
+            openPopoverMenu()
+        }
     }
 
     func setupFloatingPanel() {
         if let fp = floatingPanel {
             fp.orderFront(nil)
             applyFloatingLayer()
+            applyFloatingGhost()
             floatingWeb?.evaluateJavaScript("window.spaceVisible&&window.spaceVisible(true)")
             push(force: true)
             return
@@ -1642,7 +1728,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         let fw = WKWebView(frame: NSRect(origin: .zero, size: sz), configuration: cfg)
         fw.autoresizingMask = [.width, .height]
         fw.setValue(false, forKey: "drawsBackground")
+        if #available(macOS 12.0, *) { fw.underPageBackgroundColor = .clear }
         fw.wantsLayer = true
+        fw.layer?.isOpaque = false
         fw.layer?.backgroundColor = NSColor.clear.cgColor
         if let base = Bundle.main.url(forResource: "office", withExtension: "html"),
            var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) {
@@ -1658,11 +1746,19 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             if let o = self?.floatingPanel?.frame.origin { self?.scheduleSaveFloatingPos(o) }
         }
         applyFloatingLayer()
+        applyFloatingGhost()
         panel.orderFront(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [weak self] in
             self?.floatingWeb?.evaluateJavaScript("window.spaceVisible&&window.spaceVisible(true)")
             self?.push(force: true)
         }
+    }
+
+    func applyFloatingGhost() {
+        guard let panel = floatingPanel else { return }
+        let ghost = floatingGhost() && !floatingCollapsed()
+        panel.ignoresMouseEvents = ghost
+        panel.alphaValue = ghost ? 0.78 : 1.0
     }
 
     func applyFloatingLayer() {
@@ -1686,6 +1782,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         // Anchor to bottom-right corner so collapsing into the 🛸 spaceship stays pinned cleanly in the corner!
         let newOrigin = NSPoint(x: oldF.maxX - newSz.width, y: oldF.minY)
         panel.setFrame(NSRect(origin: newOrigin, size: newSz), display: true, animate: animated)
+        applyFloatingGhost()
         scheduleSaveFloatingPos(newOrigin)
     }
 
@@ -1744,6 +1841,17 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         if !floatingEnabled() { config["floatingEnabled"] = true; setupFloatingPanel() }
         saveConfig()
         applyFloatingLayer()
+        push(force: true)
+    }
+    @objc func toggleFloatingGhostMenu() {
+        config["floatingGhost"] = !floatingGhost()
+        saveConfig()
+        applyFloatingGhost()
+        push(force: true)
+    }
+    @objc func toggleMuteMenu() {
+        config["muteSound"] = !muteSound()
+        saveConfig()
         push(force: true)
     }
     @objc func setFloatingScaleMenu(_ s: NSMenuItem) {
@@ -1896,6 +2004,12 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         let pip = NSMenuItem(title: tr("📌 항상 위 (PiP) 모드", "📌 Always on Top (PiP)"), action: #selector(toggleFloatingLayerMenu), keyEquivalent: "")
         pip.target = self; pip.state = (floatingEnabled() && floatingLayer() == "pip") ? .on : .off
         m.addItem(pip)
+        let gh = NSMenuItem(title: tr("👻 클릭 통과 (고스트 모드)", "👻 Click-through (Ghost Mode)"), action: #selector(toggleFloatingGhostMenu), keyEquivalent: "")
+        gh.target = self; gh.state = floatingGhost() ? .on : .off
+        m.addItem(gh)
+        let mt = NSMenuItem(title: tr("🔇 알림 소리 끄기", "🔇 Mute Alert Sounds"), action: #selector(toggleMuteMenu), keyEquivalent: "")
+        mt.target = self; mt.state = muteSound() ? .on : .off
+        m.addItem(mt)
         let fsz = NSMenuItem(title: tr("📐 플로팅 크기", "📐 Floating Size"), action: nil, keyEquivalent: ""); let fszm = NSMenu()
         for (z, title) in [(0.72, "70%"), (1.0, "100%"), (1.3, "130%"), (1.6, "160%")] {
             let it = NSMenuItem(title: title, action: #selector(setFloatingScaleMenu(_:)), keyEquivalent: "")

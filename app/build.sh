@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 A="build/Space Office.app"
 rm -rf "$A"; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
-swiftc -O -o "$A/Contents/MacOS/SpaceOffice" SpaceOffice.swift -framework Cocoa -framework WebKit -framework UserNotifications -framework ServiceManagement
+swiftc -O -o "$A/Contents/MacOS/SpaceOffice" SpaceOffice.swift -framework Cocoa -framework WebKit -framework UserNotifications -framework ServiceManagement -framework Carbon
 cp office.html three.min.js hook.sh statusline.sh "$A/Contents/Resources/"
 chmod +x "$A/Contents/Resources/hook.sh" "$A/Contents/Resources/statusline.sh"
 if [ -f AppIcon.png ]; then
