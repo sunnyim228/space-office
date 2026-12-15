@@ -167,6 +167,43 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var lastVoyageTick: Double = Date().timeIntervalSince1970
     var lastVoyageSave: Double = 0
     var isSleeping: Bool = false
+    var missionLogDate: String = ""
+    var missionLog: [[String: Any]] = []
+
+    func loadMissionLog() {
+        let today = todayDayKey()
+        missionLogDate = today
+        if let j = readJSON(DATA.appendingPathComponent("mission_log.json")),
+           (j["date"] as? String) == today,
+           let items = j["items"] as? [[String: Any]] {
+            missionLog = items
+        } else {
+            missionLog = []
+        }
+    }
+    func saveMissionLog() {
+        let obj: [String: Any] = ["date": missionLogDate, "items": missionLog]
+        if let d = try? JSONSerialization.data(withJSONObject: obj) {
+            try? d.write(to: DATA.appendingPathComponent("mission_log.json"))
+        }
+    }
+    func appendMissionLog(kind: String, tool: String, project: String = "", branch: String = "", summary: String) {
+        let today = todayDayKey()
+        if today != missionLogDate { missionLogDate = today; missionLog = [] }
+        let clean = summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        let entry: [String: Any] = [
+            "t": Int(Date().timeIntervalSince1970),
+            "kind": kind,
+            "tool": tool,
+            "project": project,
+            "branch": branch,
+            "summary": clean.count > 90 ? String(clean.prefix(89)) + "…" : clean
+        ]
+        missionLog.insert(entry, at: 0)
+        if missionLog.count > 50 { missionLog = Array(missionLog.prefix(50)) }
+        saveMissionLog()
+    }
 
     func todayDayKey() -> String {
         let df = DateFormatter()
@@ -237,6 +274,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         installScripts()
         config = readJSON(DATA.appendingPathComponent("config.json")) ?? [:]
         loadVoyage()
+        loadMissionLog()
         let wnc = NSWorkspace.shared.notificationCenter
         wnc.addObserver(self, selector: #selector(onWillSleep), name: NSWorkspace.willSleepNotification, object: nil)
         wnc.addObserver(self, selector: #selector(onDidWake), name: NSWorkspace.didWakeNotification, object: nil)
@@ -302,7 +340,19 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 pb.clearContents()
                 pb.setString(clip, forType: .string)
             }
+            if let lk = body["logKind"] as? String, !lk.isEmpty {
+                let ls = (body["logSummary"] as? String) ?? (body["text"] as? String) ?? ""
+                let proj = (body["project"] as? String) ?? ""
+                appendMissionLog(kind: lk, tool: tool, project: proj, summary: ls)
+                push(force: true)
+            }
             focusTool(tool)
+        case "copyText":
+            if let txt = body["text"] as? String, !txt.isEmpty {
+                let pb = NSPasteboard.general
+                pb.clearContents()
+                pb.setString(txt, forType: .string)
+            }
         case "resize":
             if let h = num(body["height"]) {
                 let clamped = max(340, min(640, CGFloat(h)))
@@ -1183,7 +1233,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             "seenVersion": (config["seenVersion"] as? String ?? ""),
             "floatingLayer": floatingLayer(), "floatingZoom": floatingZoom(),
             "floatingCollapsed": floatingCollapsed(), "floatingGhost": floatingGhost(),
-            "muteSound": muteSound(),
+            "muteSound": muteSound(), "missionLog": missionLog,
             "voyageSec": Int(voyageSec),
             "now": Date().timeIntervalSince1970
         ]
@@ -1450,6 +1500,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                     let reply = latestReplies[a.tool] ?? ""
                     let detail = !reply.isEmpty ? reply : (a.task.isEmpty ? tr("작업 완료", "Task completed") : a.task)
                     let body = a.project.isEmpty ? detail : "\(a.project) · \(detail)"
+                    let br = a.sessions.first?.branch ?? ""
+                    appendMissionLog(kind: "done", tool: a.tool, project: a.project, branch: br, summary: detail)
                     notify(tr("✦ \(label(a)) 완료!", "✦ \(label(a)) finished!"),
                            body, tool: a.tool, agentId: a.id, urgent: false)
                 }

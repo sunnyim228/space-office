@@ -287,6 +287,46 @@ html.dashmode .dashRoot{display:flex}
 .dqConn{border:1px dashed #CFC3F2;background:#FAF8FF;color:#634DC0;border-radius:11px;padding:10px 8px;font-size:10.5px;font-weight:800;cursor:pointer;text-align:center}
 .dqConn:hover{background:#EFEAFF}
 .drFt{display:flex;align-items:center;justify-content:space-between;padding:7px 12px 8px;background:#fff;border-top:1px solid #EAE3FA;font-size:10px;font-weight:700;color:#867FA6}
+/* Quick Dispatch Bar + Handoff Button + Today's Mission Report Tab */
+.drTabs{display:flex;align-items:center;gap:5px;padding:7px 12px 0;background:#FCFBFF}
+.drTab{flex:1;border:1px solid #E7DFF9;background:#fff;color:#6E6692;font-size:11px;font-weight:800;padding:5px 0;border-radius:9px;cursor:pointer;transition:all .14s}
+.drTab:hover{background:#F5F1FF}
+.drTab.on{background:#6E52DE;color:#fff;border-color:#6E52DE;box-shadow:0 3px 10px rgba(110,82,222,0.22)}
+.drDispatch{display:flex;align-items:center;gap:5px;padding:8px 12px 2px}
+.drDispIn{flex:1;min-width:0;border:1.3px solid #E2D8FA;background:#fff;border-radius:10px;padding:6px 9px;font-size:11.2px;font-weight:600;color:#27224B;outline:none;font-family:inherit}
+.drDispIn:focus{border-color:#7456E8;box-shadow:0 0 0 2.5px rgba(116,86,232,0.14)}
+.drDispIn::placeholder{color:#A199BE;font-weight:500}
+.drDispAi{border:1px solid #DDD2FA;background:#F5F1FF;color:#5540AC;font-size:10px;font-weight:800;padding:5.5px 7.5px;border-radius:9px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.drDispAi:hover{background:#EAE1FF}
+.drDispSend{border:none;background:linear-gradient(135deg,#7456E8,#5778F2);color:#fff;font-size:10.5px;font-weight:800;padding:6px 9px;border-radius:9px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.drDispSend:hover{filter:brightness(1.06)}
+.drBtns{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.drHandoff{border:1px solid #E4DCFA;background:#FAF8FF;color:#5D47B8;border-radius:8px;padding:5px 6.5px;font-size:10.5px;font-weight:800;cursor:pointer;line-height:1;transition:all .14s}
+.drHandoff:hover{background:#EDE5FF;border-color:#C5B4F5}
+.drHandoff.hot{background:#FFF0E5;border-color:#FFBA88;color:#C85408}
+.drReport{display:none;padding:10px 12px 10px;flex-direction:column;gap:9px;max-height:430px;overflow-y:auto}
+.drReport.on{display:flex}
+.rpKpis{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rpKpi{background:#fff;border:1px solid #EAE3FA;border-radius:11px;padding:8px 8px;text-align:center}
+.rpKpi span{display:block;font-size:9.5px;font-weight:700;color:#837CA4;margin-bottom:2px}
+.rpKpi b{font-size:14px;font-weight:900;color:#27224B}
+.rpMix{background:#fff;border:1px solid #EAE3FA;border-radius:11px;padding:8px 10px}
+.rpMixHd{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;font-weight:800;color:#6A6290;margin-bottom:6px}
+.rpStack{height:9px;border-radius:99px;background:#F1ECFC;overflow:hidden;display:flex;gap:1.5px}
+.rpStack i{display:block;height:100%}
+.rpLegend{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:9.8px;font-weight:700;color:#524B78}
+.rpLegend span{display:inline-flex;align-items:center;gap:3px}
+.rpLegend em{width:7px;height:7px;border-radius:50%;display:inline-block;font-style:normal}
+.rpLogBox{background:#fff;border:1px solid #EAE3FA;border-radius:11px;padding:8px 10px}
+.rpLogHd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:10.5px;font-weight:800;color:#6A6290}
+.rpCopy{border:1px solid #DFD5FA;background:#F6F2FF;color:#5840B6;font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:99px;cursor:pointer}
+.rpCopy:hover{background:#EAE1FF}
+.rpList{display:flex;flex-direction:column;gap:5.5px;max-height:175px;overflow-y:auto}
+.rpRow{display:flex;align-items:flex-start;gap:7px;font-size:10.5px;line-height:1.35;padding-bottom:5px;border-bottom:1px dashed #F0EBFC}
+.rpRow:last-child{border-bottom:none;padding-bottom:0}
+.rpTime{font-family:"SF Mono",Menlo,monospace;font-size:9.5px;font-weight:700;color:#958EB5;flex-shrink:0;margin-top:1px}
+.rpTxt{flex:1;min-width:0;color:#39325A;word-break:keep-all}
+.rpTxt b{color:#26204A}
 </style>
 <div class="ufoDock" id="ufoDock">
   <div class="rocketStage" id="rocketStage" title="클릭해 우주 사무실 열기 · 드래그 이동">
@@ -318,14 +358,26 @@ html.dashmode .dashRoot{display:flex}
         <button class="drBtn" id="drTodoBtn" onclick="toggleTodos()">📌 할 일</button>
       </div>
     </div>
-    <div class="drBody" id="drBody"></div>
-    <div class="drQuotaSec">
-      <div class="drQuotaHd">
-        <span>🔋 사용량 & 회복 시간</span>
-        <span style="font-size:9.5px;font-weight:600;color:#938CB2" id="drPlanHint">0토큰 로컬</span>
-      </div>
-      <div class="drQuotaGrid" id="drQuotaGrid"></div>
+    <div class="drTabs">
+      <button class="drTab on" id="drTabLive" onclick="setDashTab('live')">📡 실시간 관제</button>
+      <button class="drTab" id="drTabReport" onclick="setDashTab('report')">📊 오늘의 리포트</button>
     </div>
+    <div id="drLivePane">
+      <div class="drDispatch">
+        <input class="drDispIn" id="drDispIn" type="text" placeholder="빠른 지시 입력 → 여유 AI로 바로 보내기…" onfocus="nativeMsg({action:'focusInput'})" onkeydown="if(event.key==='Enter')sendQuickDispatch()">
+        <button class="drDispAi" id="drDispAi" onclick="cycleDispatchAi()" title="클릭해 보낼 AI 변경">🌍 Agy</button>
+        <button class="drDispSend" onclick="sendQuickDispatch()">보내기 ↗</button>
+      </div>
+      <div class="drBody" id="drBody"></div>
+      <div class="drQuotaSec">
+        <div class="drQuotaHd">
+          <span>🔋 사용량 & 회복 시간</span>
+          <span style="font-size:9.5px;font-weight:600;color:#938CB2" id="drPlanHint">0토큰 로컬</span>
+        </div>
+        <div class="drQuotaGrid" id="drQuotaGrid"></div>
+      </div>
+    </div>
+    <div class="drReport" id="drReport"></div>
     <div class="drFt">
       <span id="drVoyage">🚀 오늘 항해 00:00</span>
       <span>⌥⇧Space · 1~4 점프</span>
@@ -2536,6 +2588,158 @@ if(IS_FLOATING){
   })(performance.now());
 }
 
+let DASH_TAB='live', DISPATCH_TOOL=null;
+function setDashTab(tab){
+  DASH_TAB=(tab==='report')?'report':'live';
+  const lp=document.getElementById('drLivePane'), rp=document.getElementById('drReport');
+  const tl=document.getElementById('drTabLive'), tr=document.getElementById('drTabReport');
+  if(lp)lp.style.display=(DASH_TAB==='live'?'block':'none');
+  if(rp)rp.classList.toggle('on',DASH_TAB==='report');
+  if(tl)tl.classList.toggle('on',DASH_TAB==='live');
+  if(tr)tr.classList.toggle('on',DASH_TAB==='report');
+  renderMenuDashboard();
+  syncHeight();
+}
+window.setDashTab=setDashTab;
+
+function remOfTool(tk){
+  const u=usageOf(tk);
+  if(!u)return 85;
+  if(u.limitKind)return 0;
+  const used=u.h5!=null?u.h5:(u.wk!=null?u.wk:0);
+  return Math.round(Math.max(0,100-used));
+}
+function pickBestAi(excludeTool){
+  const conn=DATA.connected||{};
+  const order=['claude','agy','codex','gemini'].filter(k=>k!==excludeTool);
+  const avail=order.filter(k=>conn[k]||usageOf(k)||AG.some(a=>a.tool===k));
+  const pool=avail.length?avail:order;
+  pool.sort((a,b)=>remOfTool(b)-remOfTool(a));
+  return pool[0]||'agy';
+}
+function updateDispatchChip(){
+  const btn=document.getElementById('drDispAi');if(!btn)return;
+  if(!DISPATCH_TOOL)DISPATCH_TOOL=pickBestAi(null);
+  const meta={claude:['☀','Claude'],agy:['🌍','Agy'],codex:['🔴','Codex'],gemini:['🔱','Gemini']}[DISPATCH_TOOL]||['🌍','Agy'];
+  const rem=remOfTool(DISPATCH_TOOL);
+  btn.textContent=`${meta[0]} ${meta[1]} ${rem}%`;
+}
+function cycleDispatchAi(){
+  const order=['claude','agy','codex','gemini'];
+  const cur=DISPATCH_TOOL||pickBestAi(null);
+  DISPATCH_TOOL=order[(order.indexOf(cur)+1)%order.length];
+  updateDispatchChip();
+}
+window.cycleDispatchAi=cycleDispatchAi;
+
+function sendQuickDispatch(){
+  const inp=document.getElementById('drDispIn');if(!inp)return;
+  const text=inp.value.trim();
+  const target=DISPATCH_TOOL||pickBestAi(null);
+  const nm={claude:'Claude',agy:'Antigravity',codex:'Codex',gemini:'Gemini'}[target]||target;
+  if(!text){
+    openChat(target,nm);
+    return;
+  }
+  inp.value='';
+  nativeMsg({action:'focus',tool:target,text,logKind:'dispatch',logSummary:text});
+  toast(`🚀 ${nm}${T('로 지시 복사 완료!',' ready!')}`,T('창이 열리면 ⌘V 로 바로 붙여넣으세요','Press ⌘V to paste your prompt'));
+}
+window.sendQuickDispatch=sendQuickDispatch;
+
+function handoffTask(idx){
+  const it=(window._dashCards||[])[idx];
+  if(!it)return;
+  const target=pickBestAi(it.tool);
+  const fromNm=it.name||it.tool;
+  const toNm={claude:'Claude',agy:'Antigravity',codex:'Codex',gemini:'Gemini'}[target]||target;
+  const lines=[
+    `[Space Office 인수인계: ${fromNm} → ${toNm}]`,
+    it.proj?`- 프로젝트: ${it.proj}${it.branch?` (브랜치: ${it.branch})`:''}`:null,
+    (it.title||it.task)?`- 진행 중이던 작업: ${it.title||it.task}`:null,
+    it.ask?`- 확인/승인 대기 내용: ${it.ask}`:null,
+    it.reply?`- 직전 AI 마지막 답변: ${it.reply}`:null,
+    (it.toolLog&&it.toolLog.length)?`- 최근 실행 도구: ${it.toolLog.join(' → ')}`:null,
+    `위 작업 맥락을 이어서 계속 진행해 주세요.`
+  ].filter(Boolean).join('\n');
+  const sum=`${fromNm} → ${toNm}: ${it.title||it.task||it.proj||'작업 인수인계'}`;
+  nativeMsg({action:'focus',tool:target,text:lines,logKind:'handoff',logSummary:sum,project:it.proj||''});
+  toast(`🔁 ${fromNm} → ${toNm} ${T('인수인계 복사!','Handoff copied!')}`,T(`${toNm} 창에서 ⌘V 눌러 바로 이어가세요`,`Press ⌘V in ${toNm} to continue`));
+}
+window.handoffTask=handoffTask;
+
+function copyDailyReport(){
+  const md=window._dailyReportMd||'';
+  if(!md)return;
+  nativeMsg({action:'copyText',text:md});
+  toast(`📋 ${T('오늘의 리포트 복사 완료!','Daily report copied!')}`,T('노션 · 슬랙에 ⌘V 로 바로 붙여넣으세요','Paste into Notion or Slack with ⌘V'));
+}
+window.copyDailyReport=copyDailyReport;
+
+function renderDailyReport(){
+  const host=document.getElementById('drReport');if(!host)return;
+  const logs=Array.isArray(DATA.missionLog)?DATA.missionLog:[];
+  const doneFromAgents=AG.reduce((s,a)=>s+(a.doneCnt||0),0);
+  const doneFromLogs=logs.filter(x=>x.kind==='done').length;
+  const totalDone=Math.max(doneFromAgents,doneFromLogs);
+  const totalWorkSec=AG.reduce((s,a)=>s+(a.workSec||0)+(a.raw==='work'&&a.workAt?Math.max(0,nowS()-a.workAt):0),0);
+
+  // Per-AI contribution breakdown (by done count + focus minutes)
+  const meta=[
+    {k:'claude',ic:'☀',n:'Claude',col:'#F59E2D'},
+    {k:'agy',ic:'🌍',n:'Antigravity',col:'#3B82F6'},
+    {k:'codex',ic:'🔴',n:'Codex',col:'#EF4444'},
+    {k:'gemini',ic:'🔱',n:'Gemini',col:'#8B5CF6'}
+  ];
+  const scores=meta.map(m=>{
+    const ag=AG.find(a=>a.tool===m.k);
+    const logCnt=logs.filter(x=>x.tool===m.k&&x.kind==='done').length;
+    const cnt=Math.max(ag?(ag.doneCnt||0):0,logCnt);
+    const mins=ag?Math.round(((ag.workSec||0)+(ag.raw==='work'&&ag.workAt?Math.max(0,nowS()-ag.workAt):0))/60):0;
+    const score=cnt*10+mins;
+    return {...m,cnt,mins,score};
+  }).filter(x=>x.score>0);
+  const sumScore=scores.reduce((s,x)=>s+x.score,0)||1;
+
+  const stackHtml=scores.length
+    ?`<div class="rpStack">${scores.map(x=>`<i style="width:${Math.max(6,Math.round(x.score/sumScore*100))}%;background:${x.col}"></i>`).join('')}</div>
+      <div class="rpLegend">${scores.map(x=>`<span><em style="background:${x.col}"></em>${x.ic} ${x.n} ${Math.round(x.score/sumScore*100)}% (${x.cnt}${T('건','')}·${x.mins}m)</span>`).join('')}</div>`
+    :`<div style="font-size:10.5px;color:#938CB2;text-align:center;padding:6px 0">${T('오늘 완료된 작업이 쌓이면 AI별 활약 비율이 표시돼요','AI contribution breakdown appears as tasks finish today')}</div>`;
+
+  const fmtHM=ts=>{const d=new Date(ts*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  const icMap={claude:'☀',agy:'🌍',codex:'🔴',gemini:'🔱'};
+  const nmMap={claude:'Claude',agy:'Agy',codex:'Codex',gemini:'Gemini'};
+  const kindIc={done:'✦',dispatch:'🚀',handoff:'🔁'};
+  const listHtml=logs.length
+    ?logs.slice(0,18).map(it=>`<div class="rpRow"><span class="rpTime">${fmtHM(it.t||nowS())}</span><div class="rpTxt"><b>${kindIc[it.kind]||'✦'} ${icMap[it.tool]||'🪐'} ${nmMap[it.tool]||it.tool}</b>${it.project?` <span style="color:#7C6CC8">[${esc(it.project)}]</span>`:''} ${esc(it.summary||'')}</div></div>`).join('')
+    :`<div style="font-size:10.5px;color:#938CB2;text-align:center;padding:12px 0">${T('오늘 완료 · 지시 · 인수인계 기록이 여기에 자동으로 쌓여요','Completed tasks, dispatches & handoffs appear here automatically')}</div>`;
+
+  // Build ready-to-paste Markdown daily report
+  const mdLines=[
+    `# 🛰 Space Office 오늘의 AI 미션 리포트 (${todayKey()})`,
+    `- 완료 작업: **${totalDone}건** · AI 집중 시간: **${fmtMin(totalWorkSec)}** · 항해: **${fmtVoyageHM(voyageSec)} (${fmtVoyageKm(voyageSec)})**`,
+    scores.length?('- AI별 활약: '+scores.map(x=>`${x.n} ${Math.round(x.score/sumScore*100)}% (${x.cnt}건)`).join(' · ')):null,
+    '',
+    ...(logs.slice(0,15).map(it=>`- \`${fmtHM(it.t||nowS())}\` ${kindIc[it.kind]||'✦'} **${nmMap[it.tool]||it.tool}**${it.project?` (${it.project})`:''}: ${it.summary}`))
+  ].filter(v=>v!==null);
+  window._dailyReportMd=mdLines.join('\n');
+
+  host.innerHTML=`
+    <div class="rpKpis">
+      <div class="rpKpi"><span>✦ ${T('오늘 완료','Done Today')}</span><b>${totalDone}${T('건','')}</b></div>
+      <div class="rpKpi"><span>🔥 ${T('AI 집중','AI Focus')}</span><b>${fmtMin(totalWorkSec)}</b></div>
+      <div class="rpKpi"><span>🚀 ${T('오늘 항해','Voyage')}</span><b>${fmtVoyageKm(voyageSec)}</b></div>
+    </div>
+    <div class="rpMix">
+      <div class="rpMixHd"><span>🤖 ${T('AI별 활약 비율','AI Contribution')}</span><span>${scores.length}${T('팀원 활약',' active')}</span></div>
+      ${stackHtml}
+    </div>
+    <div class="rpLogBox">
+      <div class="rpLogHd"><span>📜 ${T('오늘의 미션 타임라인','Today’s Timeline')}</span><button class="rpCopy" onclick="copyDailyReport()">📋 ${T('요약 복사','Copy MD')}</button></div>
+      <div class="rpList">${listHtml}</div>
+    </div>`;
+}
+
 function renderMenuDashboard(){
   const body=document.getElementById('drBody');
   const qGrid=document.getElementById('drQuotaGrid');
@@ -2558,6 +2762,8 @@ function renderMenuDashboard(){
   }
   if(todoBtn)todoBtn.classList.toggle('on',todoOpen);
   if(voy)voy.textContent=`🚀 ${T('오늘 항해','Voyage')} ${fmtVoyageHM(voyageSec)} · ${fmtVoyageKm(voyageSec)}`;
+  updateDispatchChip();
+  if(DASH_TAB==='report'){renderDailyReport();return}
 
   // Flatten multi-session live tasks so parallel jobs & multiple pending approvals all show up clearly!
   const now=nowS();
@@ -2614,16 +2820,20 @@ function renderMenuDashboard(){
   }
 
   window._dashJumpList=[];
+  window._dashCards=[];
   window._dashExp=window._dashExp||{};
   let jumpIdx=0;
   const card=(it,mode)=>{
     const isAsk=mode==='ask';
     const isWork=mode==='work';
+    const cardIdx=window._dashCards.length;
+    window._dashCards.push(it);
     const safeNm=esc(it.name).replace(/'/g,'&#39;');
     const safeKey=esc(it.sid||it.tool).replace(/'/g,'&#39;');
     let kNum=0;
     if(jumpIdx<4){jumpIdx++;kNum=jumpIdx;window._dashJumpList.push({tool:it.tool,name:it.name})}
     const stallMin=(isWork&&it.t&&(now-it.t)>=180)?Math.floor((now-it.t)/60):0;
+    const isHotHandoff=(stallMin>0||remOfTool(it.tool)<=10);
     const cls=(isAsk?'ask':(isWork?'work':mode==='done'?'done':''))+(window._dashExp[it.sid||it.tool]?' exp':'');
     const pill=isAsk?T('✋ 승인 필요','✋ Action')
       :isWork?(it.lastTool?`⌨ ${esc(it.lastTool)}`:T('⌨ 진행 중','⌨ Running'))
@@ -2657,7 +2867,10 @@ function renderMenuDashboard(){
         <div class="drMsg">${esc(msg)}</div>
         ${toolsHtml}
       </div>
-      <button class="drGo" onclick="openChat('${esc(it.tool)}','${safeNm}')">${isAsk?T('확인 ↗','Check ↗'):T('열기 ↗','Open ↗')}</button>
+      <div class="drBtns">
+        <button class="drHandoff${isHotHandoff?' hot':''}" onclick="handoffTask(${cardIdx})" title="${T('여유 AI로 문맥 인수인계','Handoff to freshest AI')}">🔁</button>
+        <button class="drGo" onclick="openChat('${esc(it.tool)}','${safeNm}')">${isAsk?T('확인 ↗','Check ↗'):T('열기 ↗','Open ↗')}</button>
+      </div>
     </div>`;
   };
 
