@@ -155,7 +155,8 @@ html.floating .stage{width:100vw;height:100vh;border-radius:0}
 html.floating.collapsed .ufoDock{display:flex}
 html.floating.collapsed .stage{display:none!important}
 .rocketStage{position:relative;width:108px;height:108px;display:flex;align-items:center;justify-content:center;background:transparent!important}
-.rocketRing{position:absolute;width:88px;height:88px;border-radius:50%;border:1.2px dashed rgba(174,226,255,0.42);pointer-events:none;animation:orbitSpin 14s linear infinite}
+.rocketRing{position:absolute;width:88px;height:88px;border-radius:50%;border:1px dashed rgba(174,226,255,0.28);pointer-events:none;animation:orbitSpin 32s linear infinite;opacity:0;transition:opacity .3s ease}
+.rocketRing.on{opacity:1}
 .rocketSvg{width:54px;height:54px;filter:drop-shadow(0 8px 14px rgba(14,10,42,0.52));animation:ufoFloat 2.4s ease-in-out infinite;transition:transform .16s ease;position:relative;z-index:2}
 .rocketStage:hover .rocketSvg{transform:scale(1.1) rotate(-4deg)}
 .rocketFlame{transform-origin:32px 49px;animation:flameFlicker .32s ease-in-out infinite alternate}
@@ -2332,6 +2333,7 @@ window.spaceUpdate=function(d){
       k:SK[a.skin]?a.skin:'earth',col:(SK[a.skin]||SK.earth)[1],
       ask:a.ask||'',cwd:a.cwd||'',proj:a.project||'',title:a.title||'',
       task:a.task||'',lastTool:a.lastTool||'',reply:a.reply||'',toolCnt:a.toolCnt||0,
+      sessions:Array.isArray(a.sessions)?a.sessions:[],
       workAt:a.workAt||0,workSec:a.workSec||0,doneCnt:a.doneCnt||0,
       on:a.on||0,t:a.t||0,raw:a.state||'off'
     };
@@ -2429,23 +2431,24 @@ function stepFloatZoom(delta){
 }
 window.stepFloatZoom=stepFloatZoom;
 
-// Orbiting planets around the collapsed transparent 🚀 Rocket!
+// Gentle slow-orbiting planets around the transparent 🚀 Rocket (only when actively working or awaiting approval!)
 let rocketOrbitNodes=[];
 function renderRocketOrbit(){
   const host=document.getElementById('rocketOrbit');if(!host)return;
-  const active=AG.map((a,i)=>({a,st:ST[i]?ST[i].s:'idle'})).filter(r=>r.st!=='off'&&r.st!=='leave');
-  const working=active.filter(r=>r.st==='work'||r.st==='ask');
-  const list=working.length?working:active;
-  const sig=list.map(r=>r.a.id+':'+r.a.k+':'+r.st).join('|');
+  const ring=document.querySelector('.rocketRing');
+  const working=AG.map((a,i)=>({a,st:ST[i]?ST[i].s:'idle'})).filter(r=>r.st==='work'||r.st==='ask');
+  if(ring)ring.classList.toggle('on',working.length>0);
+  const sig=working.map(r=>r.a.id+':'+r.a.k+':'+r.st).join('|');
   if(host.dataset.sig===sig)return;
   host.dataset.sig=sig;
   host.innerHTML='';
-  rocketOrbitNodes=list.map((r,idx)=>{
+  rocketOrbitNodes=working.map((r,idx)=>{
     const el=document.createElement('div');
     el.className='orbitSat'+(r.st==='work'?' work':r.st==='ask'?' ask':'');
     el.textContent=(SK[r.a.k]||SK.earth)[2];
     host.appendChild(el);
-    return {el, idx, total:list.length, speed:r.st==='work'?1.9:r.st==='ask'?2.4:0.85};
+    // Calm, serene orbit (~15s per revolution when working, ~10s when asking)
+    return {el, idx, total:working.length, speed:r.st==='ask'?0.62:0.40};
   });
 }
 function tickRocketOrbit(now){
@@ -2482,61 +2485,103 @@ function renderMenuDashboard(){
   if(todoBtn)todoBtn.classList.toggle('on',todoOpen);
   if(voy)voy.textContent=`🚀 ${T('오늘 항해','Voyage')} ${fmtVoyageHM(voyageSec)} · ${fmtVoyageKm(voyageSec)}`;
 
-  const all=AG.map((a,i)=>({a,st:ST[i]?ST[i].s:'idle',u:usageOf(a.tool),act:ST[i]?ST[i].act:null}))
-    .filter(r=>r.st!=='off'&&r.st!=='leave');
-  const askCnt=all.filter(r=>r.st==='ask').length;
-  const workCnt=all.filter(r=>r.st==='work').length;
+  // Flatten multi-session live tasks so parallel jobs & multiple pending approvals all show up clearly!
+  const now=nowS();
+  const askItems=[], workItems=[], doneItems=[], idleItems=[];
+  AG.forEach((a,i)=>{
+    const topSt=ST[i]?ST[i].s:'idle';
+    if(topSt==='off'||topSt==='leave')return;
+    const sessList=(a.sessions&&a.sessions.length)?a.sessions:[{
+      id:a.id,state:topSt,t:a.t,project:a.proj,title:a.title,task:a.task,ask:a.ask,entry:''
+    }];
+    let addedForTool=0;
+    sessList.forEach(s=>{
+      let st=s.state||'idle';
+      if(st==='off')return;
+      if(st==='work'&&a.tool!=='claude'&&s.t&&now-s.t>900)st='idle';
+      const item={
+        tool:a.tool, name:a.sh||a.n, skin:a.k, st,
+        proj:s.project||a.proj||'',
+        title:s.title||a.title||'',
+        task:s.task||a.task||'',
+        ask:s.ask||a.ask||'',
+        lastTool:a.lastTool||'',
+        reply:a.reply||'',
+        doneCnt:a.doneCnt||0,
+        t:s.t||a.t||0,
+        workAt:a.workAt||s.t||0,
+        entry:s.entry||''
+      };
+      if(st==='ask'){askItems.push(item);addedForTool++}
+      else if(st==='work'){workItems.push(item);addedForTool++}
+      else if(st==='done'||(s.t&&now-s.t<1800&&addedForTool===0&&(a.reply||a.doneCnt>0))){
+        doneItems.push(item);addedForTool++;
+      }
+    });
+    if(addedForTool===0){
+      idleItems.push({
+        tool:a.tool, name:a.sh||a.n, skin:a.k, st:topSt,
+        proj:a.proj||'', title:a.title||'', task:a.task||'', ask:'',
+        lastTool:'', reply:a.reply||'', doneCnt:a.doneCnt||0, t:a.t||0, workAt:0, entry:''
+      });
+    }
+  });
+  askItems.sort((x,y)=>(y.t||0)-(x.t||0));
+  workItems.sort((x,y)=>(y.t||0)-(x.t||0));
+  doneItems.sort((x,y)=>(y.t||0)-(x.t||0));
+
   if(live){
-    live.classList.toggle('ask',askCnt>0);
-    live.innerHTML=askCnt>0
-      ?`<i></i>✋ ${askCnt}${T(' 확인 필요',' needs input')}`
-      :(workCnt>0?`<i></i>${workCnt}${T(' 진행 중',' working')}`:`<i></i>${all.length}${T(' 출근',' online')}`);
+    live.classList.toggle('ask',askItems.length>0);
+    live.innerHTML=askItems.length>0
+      ?`<i></i>✋ ${askItems.length}${T('건 확인 필요',' needs action')}`
+      :(workItems.length>0?`<i></i>${workItems.length}${T('건 진행 중',' running')}`:`<i></i>${AG.length}${T(' 출근',' online')}`);
   }
 
-  const inProg=all.filter(r=>r.st==='ask'||r.st==='work');
-  const afterDone=all.filter(r=>r.st==='done'||(r.st!=='ask'&&r.st!=='work'&&(r.a.doneCnt>0||r.a.reply)));
-  const beforeIdle=all.filter(r=>!inProg.includes(r)&&!afterDone.includes(r));
-
-  const card=(r,mode)=>{
-    const a=r.a, st=r.st, isAsk=st==='ask';
-    const safeNm=esc(a.sh||a.n).replace(/'/g,'&#39;');
-    const cls=isAsk?'ask':(mode==='prog'?'work':mode==='done'?'done':'');
-    const pill=isAsk?T('✋ 승인 대기','✋ Approval')
-      :st==='work'?(a.lastTool?`⌨ ${esc(a.lastTool)}`:T('⌨ 작업 중','⌨ Working'))
-      :mode==='done'?T(`✦ 완료 ${a.doneCnt||1}건`,`✦ Done ${a.doneCnt||1}`)
-      :(st==='recover'?T('♨ 회복 휴식','♨ Recharging'):T('☕ 대기 중','☕ Ready'));
+  const card=(it,mode)=>{
+    const isAsk=mode==='ask';
+    const isWork=mode==='work';
+    const safeNm=esc(it.name).replace(/'/g,'&#39;');
+    const cls=isAsk?'ask':(isWork?'work':mode==='done'?'done':'');
+    const pill=isAsk?T('✋ 승인 필요','✋ Action')
+      :isWork?(it.lastTool?`⌨ ${esc(it.lastTool)}`:T('⌨ 진행 중','⌨ Running'))
+      :mode==='done'?T(`✦ 완료${it.doneCnt>1?' '+it.doneCnt+'건':''}`,`✦ Done`)
+      :(it.st==='recover'?T('♨ 충전 중','♨ Recharging'):T('☕ 대기','☕ Idle'));
     const pillSt=isAsk?'background:#FFE4E8;color:#D62B3A'
-      :st==='work'?'background:#E2FAF0;color:#147A4B'
+      :isWork?'background:#E2FAF0;color:#147A4B'
       :mode==='done'?'background:#F0EAFF;color:#5E42C4'
       :'background:#EEF4FF;color:#3562C8';
-    const msg=isAsk?(a.ask||a.title||T('확인이 필요해요','Needs confirmation'))
-      :st==='work'?(a.title||a.task||a.proj||T('작업 진행 중…','Working on task…'))
-      :mode==='done'?(a.reply||a.title||T('최근 작업을 마쳤어요','Finished latest task'))
-      :(a.proj?`${a.proj} · ${T('다음 작업 대기 중','Ready for next task')}`:T('다음 작업 대기 중','Ready for next task'));
-    const meta=st==='work'&&a.workAt?fmtMin(Math.max(1,nowS()-a.workAt)):(a.proj?`📁 ${a.proj}`:'');
+    const msg=isAsk?(it.ask||it.title||it.task||T('확인이 필요해요','Waiting for confirmation'))
+      :isWork?(it.title||it.task||it.proj||T('작업 진행 중…','Working on task…'))
+      :mode==='done'?(it.reply||it.title||it.task||T('최근 작업을 마쳤어요','Finished latest task'))
+      :(it.proj?`${it.proj} · ${T('다음 작업 대기 중','Ready for next task')}`:T('다음 작업 대기 중','Ready for next task'));
+    const ago=it.t?fmtMin(Math.max(1,now-it.t)):'';
+    const meta=isWork&&it.workAt?fmtMin(Math.max(1,now-it.workAt)):(it.proj?`📁 ${it.proj}`:ago);
     return `<div class="drCard ${cls}">
-      <div class="drIco">${(SK[a.k]||SK.earth)[2]}</div>
+      <div class="drIco">${(SK[it.skin]||SK.earth)[2]}</div>
       <div class="drMid">
         <div class="drTop">
-          <span class="drName">${esc(a.sh||a.n)}</span>
+          <span class="drName">${esc(it.name)}</span>
           <span class="drPill" style="${pillSt}">${pill}</span>
           ${meta?`<span class="drMeta">${esc(meta)}</span>`:''}
         </div>
         <div class="drMsg">${esc(msg)}</div>
       </div>
-      <button class="drGo" onclick="openChat('${esc(a.tool)}','${safeNm}')">${isAsk?T('확인 ↗','Check ↗'):T('열기 ↗','Open ↗')}</button>
+      <button class="drGo" onclick="openChat('${esc(it.tool)}','${safeNm}')">${isAsk?T('확인 ↗','Check ↗'):T('열기 ↗','Open ↗')}</button>
     </div>`;
   };
 
   let html='';
-  if(inProg.length){
-    html+=`<div class="drSec"><div class="drSecHd"><span>🟢 ${T('진행 중 · 확인 필요','IN PROGRESS')}</span><span class="drCnt">${inProg.length}</span></div>${inProg.map(r=>card(r,'prog')).join('')}</div>`;
+  if(askItems.length){
+    html+=`<div class="drSec"><div class="drSecHd" style="color:#D62B3A"><span>✋ ${T('지금 확인 · 승인 필요','NEEDS YOUR ACTION')}</span><span class="drCnt" style="background:#FFE7EA;color:#D62B3A">${askItems.length}</span></div>${askItems.map(it=>card(it,'ask')).join('')}</div>`;
   }
-  if(afterDone.length){
-    html+=`<div class="drSec"><div class="drSecHd"><span>🟣 ${T('진행 후 · 최근 완료 보고','COMPLETED')}</span><span class="drCnt">${afterDone.length}</span></div>${afterDone.map(r=>card(r,'done')).join('')}</div>`;
+  if(workItems.length){
+    html+=`<div class="drSec"><div class="drSecHd"><span>🟢 ${T('현재 진행 중','RUNNING NOW')}</span><span class="drCnt">${workItems.length}</span></div>${workItems.map(it=>card(it,'work')).join('')}</div>`;
   }
-  if(beforeIdle.length){
-    html+=`<div class="drSec"><div class="drSecHd"><span>🔵 ${T('진행 전 · 휴식 & 대기','READY')}</span><span class="drCnt">${beforeIdle.length}</span></div>${beforeIdle.map(r=>card(r,'idle')).join('')}</div>`;
+  if(doneItems.length){
+    html+=`<div class="drSec"><div class="drSecHd"><span>🟣 ${T('방금 완료 · 최근 보고','RECENTLY COMPLETED')}</span><span class="drCnt">${doneItems.length}</span></div>${doneItems.slice(0,4).map(it=>card(it,'done')).join('')}</div>`;
+  }
+  if(idleItems.length&&!askItems.length&&workItems.length<2){
+    html+=`<div class="drSec"><div class="drSecHd"><span>🔵 ${T('대기 · 휴식 중','STANDBY')}</span><span class="drCnt">${idleItems.length}</span></div>${idleItems.map(it=>card(it,'idle')).join('')}</div>`;
   }
   if(!html){
     html=`<div style="text-align:center;padding:24px 12px;color:#7B749C;font-size:12px"><b>🛰 ${T('출근한 AI가 아직 없어요','No active AI agents yet')}</b><div style="margin-top:4px;font-size:11px;color:#9A93B8">${T('아래에서 AI를 연결하거나 작업을 시작해보세요','Connect an AI below or start a session')}</div></div>`;
