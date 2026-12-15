@@ -1,17 +1,19 @@
 {
-  "version": "0.4.1",
-  "date": "2026-12-03",
-  "title_ko": "v0.4.1 — 유리 알림 원클릭 이동 · 초심플 작업 말풍선 & 바로 열기 바",
-  "title_en": "v0.4.1 — One-Click Glass Banner Jump · Simplified Task Bubble & Open Bar",
+  "version": "0.5.0",
+  "date": "2026-12-15",
+  "title_ko": "v0.5.0 — 투명 플로팅 3D 사무실 · 공전 로켓트 · 메뉴바 AI 관제탑",
+  "title_en": "v0.5.0 — Transparent Floating 3D Office · Orbiting Rocket · Mission Control",
   "notes_ko": [
-    "🔔 메뉴바 유리 알림에 '확인 ↗ / 열기 ↗' 원클릭 버튼 추가 — 팝오버 없이 바로 AI 앱으로 전환 (본문 클릭 시 해당 행성 자동 줌인)",
-    "💬 행성 말풍선을 1줄 현재 작업/상태 + 하단 '📁 프로젝트 · 열기 ↗' 통합 바로 간결하게 개편",
-    "✨ 왼쪽 아바타(✨) 및 행성 재클릭으로 AI별 개성 대사와 3D 리액션 그대로 유지"
+    "🚀 배경 100% 투명 플로팅 3D 우주 사무실: 창 위에 둥둥 띄워 120Hz 미끄러짐 이동 · 슬라이더 줌 · 3D 회전 · 👻 클릭 통과(고스트 모드) 지원, 접으면 일하는 행성이 천천히 공전하는 투명 로켓트!",
+    "🛰 메뉴바 전용 AI 관제탑 (⌥⇧Space): 다중 세션 진행 중/승인/완료 3단계 보드 · 🌿 Git 브랜치 · 최근 도구 타임라인 · 무응답(Stall) 감지 · 숫자키 1~4 즉시 점프",
+    "🔁 AI 인수인계(Handoff) · 🚀 빠른 지시 보내기 · 📊 오늘의 미션 리포트(AI별 활약 비율 & 마크다운 요약 복사)",
+    "🎨 3D 펫 활력·피로 연출 강화: 할당량 임박 시 과열 색 변화·땀방울, 여유 시 그림 그리기 🎨 · 요리 🍳 · 요가 🧘 · 티타임 ☕ & 뒷벽 3D LED 전광판"
   ],
   "notes_en": [
-    "🔔 Added one-click 'Check ↗ / Open ↗' action buttons directly on Liquid-Glass menu bar banners (plus auto-zoom to planet on body click)",
-    "💬 Streamlined planet detail panel to a crisp 1-line status/task bubble with an integrated '📁 Project · Open ↗' action bar",
-    "✨ Kept full per-AI personality lines & 3D reactions on avatar (✨) or planet re-tap"
+    "🚀 Borderless Transparent Floating 3D Office: native smooth drag, live zoom slider, 3D orbit toggle, 👻 Ghost click-through, and a transparent 🚀 Rocket with gently orbiting active planets",
+    "🛰 Dedicated Menu Bar Mission Control (⌥⇧Space): multi-session In-Progress / Approval / Completed stages, 🌿 Git branches, tool timeline, stall alerts, and 1–4 quick jump",
+    "🔁 1-Click AI Handoff prompt builder · 🚀 Quick Dispatch with auto freshest-AI picker · 📊 Today's Mission Report with Markdown copy",
+    "🎨 Lively 3D Pet Vitality & Fatigue: heated color & sweat under high load, painting 🎨 · cooking 🍳 · yoga 🧘 · tea time ☕ when relaxed, plus a live back-wall 3D LED board"
   ],
   "url": "https://github.com/sunnyim228/space-office"
 }
