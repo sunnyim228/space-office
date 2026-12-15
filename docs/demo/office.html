@@ -142,6 +142,21 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 .empty .btns{display:flex;justify-content:center;gap:5px;margin-top:9px;flex-wrap:wrap}
 .empty button{border:1px solid #D9CFF5;background:#F7F4FF;color:#5A43B0;border-radius:99px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer}
 .empty button:hover{background:#EAE2FB}
+/* Borderless Transparent Floating Mission Control Mode (?mode=floating) */
+body.floating,body.floating html{background:transparent!important;width:100vw;height:100vh;overflow:hidden}
+body.floating #wrap{width:100vw;height:100vh;background:transparent!important;box-shadow:none!important}
+body.floating .hd,body.floating .ft,body.floating .panel,body.floating .todoBox,body.floating .voyagePill,body.floating .zoomBadge,body.floating .orbitHint,body.floating .focusPill,body.floating .empty{display:none!important}
+body.floating .stage{width:100vw;height:100vh;background:transparent!important;border-radius:0}
+body.floating .stage canvas{background:transparent!important}
+.floatDock{display:none;position:absolute;left:50%;bottom:8px;transform:translateX(-50%) translateY(6px);opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;z-index:20;background:rgba(20,18,40,0.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,0.22);border-radius:99px;padding:4px 7px;align-items:center;gap:5px;box-shadow:0 8px 24px rgba(8,6,24,0.42)}
+body.floating .floatDock{display:inline-flex}
+body.floating:hover .floatDock,body.floating .floatDock:hover{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.fdBtn{border:none;background:rgba(255,255,255,0.12);color:#fff;font-size:10px;font-weight:700;padding:3.5px 8px;border-radius:99px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;transition:background .15s}
+.fdBtn:hover{background:rgba(255,255,255,0.24)}
+.fdBtn.on{background:#7456E8;color:#fff}
+.fdSep{width:1px;height:11px;background:rgba(255,255,255,0.2)}
+.fbub.clickable{pointer-events:auto;cursor:pointer}
+.fbub.clickable:hover{transform:translate(-50%,-100%) scale(1.05)}
 </style>
 <div id="wrap">
   <div class="hd" id="hd"></div>
@@ -151,6 +166,12 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
     <button class="zoomBadge" id="zoomBadge" onclick="clearSelect()">🔍 전체 보기</button>
     <div class="orbitHint" id="orbitHint">드래그 회전 · 클릭 줌</div>
     <button class="focusPill" id="focusPill" onclick="toggleTodos()"></button>
+    <div class="floatDock" id="floatDock">
+      <button class="fdBtn" id="fdLayer" onclick="nativeMsg({action:'toggleFloatingLayer'})">🖼 바탕화면</button>
+      <button class="fdBtn" id="fdSize" onclick="nativeMsg({action:'cycleFloatingScale'})">M</button>
+      <span class="fdSep"></span>
+      <button class="fdBtn" onclick="nativeMsg({action:'openPopover'})">📋 관제판</button>
+    </div>
   </div>
   <div class="panel" id="panel"></div>
   <div class="todoBox" id="todoBox"></div>
@@ -161,6 +182,8 @@ html,body{margin:0;background:#fff;font-family:-apple-system,"Apple SD Gothic Ne
 <script src="three.min.js"></script>
 <script>
 // ==================== 1. Data, i18n (KO/EN), State & Style Wardrobe ====================
+const IS_FLOATING=(new URLSearchParams(location.search).get('mode')==='floating');
+if(IS_FLOATING)document.body.classList.add('floating');
 let LANG=(new URLSearchParams(location.search).get('lang'))||(localStorage.getItem('so-lang'))||'ko';
 const T=(ko,en)=>LANG==='en'?en:ko;
 function applyStaticLang(){
@@ -243,7 +266,8 @@ const SPOT={
 const DONE=[3.0,3.2];
 const ROAM_SPOTS=[
   {pos:null, act:null, msg:'자리에서 잠깐 휴식 ☕', en:'Quick desk break ☕'},
-  {pos:[0.74,3.72], act:'coffee', msg:'에스프레소 한 잔 ☕', en:'Fresh espresso ☕'},
+  {pos:[0.74,3.72], act:'coffee', msg:'여유롭게 티타임 ☕♪', en:'Cozy tea time ☕♪'},
+  {pos:[1.35,4.15], act:'coffee', msg:'티타임 한 잔의 여유 🍵♪', en:'Relaxed tea break 🍵♪'},
   {pos:[0.92,0.78], act:'book', msg:'우주 도감 읽는 중 📚', en:'Reading space docs 📚'},
   {pos:[1.25,1.45], act:'beanbag', msg:'빈백에 폭 안겨 휴식 ♪', en:'Chilling on beanbag ♪'},
   {pos:[0.56,2.22], act:'window', msg:'창밖 우주 구경 🪐', en:'Stargazing 🪐'},
@@ -322,23 +346,34 @@ function syncHeight(){
 }
 
 // ==================== 2. Stylized 3D Engine (Three.js) ====================
-const W=400, H=282;
+let W=IS_FLOATING?Math.max(260,window.innerWidth||450):400;
+let H=IS_FLOATING?Math.max(200,window.innerHeight||316):282;
 const stageEl=document.getElementById('stage');
 const overlayEl=document.getElementById('overlay');
 const scene=new THREE.Scene();
 
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'default'});
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'default'});
 renderer.setSize(W,H);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.14;
+if(IS_FLOATING)renderer.setClearColor(0x000000,0);
 stageEl.insertBefore(renderer.domElement,overlayEl);
 
 const camera=new THREE.PerspectiveCamera(28,W/H,0.1,100);
-const ORB={yaw:Math.PI*0.25, pitch:0.48, dist:15.2, tx:0.04, ty:0.86, tz:0.10};
+const ORB={yaw:Math.PI*0.25, pitch:0.48, dist:IS_FLOATING?15.6:15.2, tx:0.04, ty:0.86, tz:0.10};
 const CUR={yaw:ORB.yaw, pitch:ORB.pitch, dist:ORB.dist, tx:ORB.tx, ty:ORB.ty, tz:ORB.tz};
+function syncStageSize(){
+  if(!IS_FLOATING)return;
+  W=Math.max(260,window.innerWidth||450);
+  H=Math.max(200,window.innerHeight||316);
+  camera.aspect=W/H;
+  camera.updateProjectionMatrix();
+  renderer.setSize(W,H);
+}
+if(IS_FLOATING)window.addEventListener('resize',syncStageSize);
 
 // Soft Pastel Lighting Rig (dynamically tinted by sunrise/day/sunset/night!)
 const hemi=new THREE.HemisphereLight(0xFFF6EC,0x8F7EE0,0.88);
@@ -656,7 +691,6 @@ function addPorthole(x,y,z,rotY){
   [[0,0.32],[0,-0.32],[0.32,0],[-0.32,0]].forEach(([rx,ry])=>g.add(mkSph(0.022,clay(0x7D71AE,0.3,0.4),rx,ry,0.045,false,false)));
   stationGrp.add(g);
 }
-addPorthole(gx2x(2.38),1.62,-2.49,0);
 addPorthole(-2.99,1.56,gz2z(2.3),Math.PI/2);
 addPorthole(-2.99,1.56,gz2z(4.2),Math.PI/2);
 
@@ -671,21 +705,176 @@ const doorLed=mkBox(0.52,0.07,0.06,clay(0x8D7FD0,0.3,0,0x8D7FD0,0.6),0,1.56,0.03
 doorGrp.add(doorL,doorR,doorLed);
 stationGrp.add(doorGrp);
 
-// 3D Star-Map Whiteboard (back wall) with procedural canvas texture + marker tray
-function makeBoardTex(){
-  const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');
-  x.fillStyle='#FCFBFF';x.fillRect(0,0,256,160);
-  x.strokeStyle='#8E7CE0';x.lineWidth=3;x.beginPath();x.moveTo(28,42);x.lineTo(78,66);x.lineTo(132,38);x.lineTo(170,74);x.stroke();
-  [[28,42,'#F0A020'],[78,66,'#7A5CD6'],[132,38,'#3F7FE8'],[170,74,'#FF7AA8']].forEach(([px,py,col])=>{x.fillStyle=col;x.beginPath();x.arc(px,py,6,0,7);x.fill()});
-  x.fillStyle='#4F7BE0';x.fillRect(26,98,110,6);x.fillStyle='#E0789A';x.fillRect(26,116,86,6);
-  [[192,38,'#FFE37D'],[218,56,'#FFB3CC'],[196,86,'#A8F0D4']].forEach(([sx,sy,sc])=>{x.fillStyle=sc;x.fillRect(sx,sy,26,26)});
-  const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx;
+// 3D Live LED Mission Control Board mounted on the Back Wall (updates dynamically from local logs!)
+const ledCanvas=document.createElement('canvas');ledCanvas.width=1024;ledCanvas.height=344;
+const ledCtx=ledCanvas.getContext('2d');
+const ledTex=new THREE.CanvasTexture(ledCanvas);ledTex.encoding=THREE.sRGBEncoding;
+const ledMat=new THREE.MeshStandardMaterial({
+  map:ledTex, emissiveMap:ledTex, emissive:new THREE.Color(0xFFFFFF),
+  emissiveIntensity:0.68, roughness:0.22, metalness:0.15
+});
+const ledBoardGrp=new THREE.Group();ledBoardGrp.position.set(gx2x(3.38),1.55,-2.46);
+// Dark metallic outer bezel + neon cyan accent top/bottom bars
+const ledFrame=mkBox(3.42,1.16,0.07,clay(0x2D3359,0.32,0.42),0,0,0,false,true);
+const ledScreen=mkBox(3.26,1.04,0.08,ledMat,0,0,0.012,false,false);
+ledScreen.userData.isLedBoard=true;
+ledFrame.userData.isLedBoard=true;
+ledBoardGrp.add(ledFrame,ledScreen);
+ledBoardGrp.add(mkBox(3.36,0.035,0.09,clay(0x7CE8FF,0.15,0.1,0x64DCFF,0.95),0,0.57,0.015,false,false));
+ledBoardGrp.add(mkBox(3.36,0.028,0.09,clay(0x9E84FF,0.15,0.1,0x8F72FF,0.85),0,-0.57,0.015,false,false));
+stationGrp.add(ledBoardGrp);
+
+let lastLedDraw=0, lastLedSig='';
+function drawLedBoard(force=false){
+  const nowMs=Date.now();
+  const d=new Date();
+  const hhmm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const blinkOn=(Math.floor(nowMs/900)%2)===0;
+  const sig=hhmm+'|'+blinkOn+'|'+AG.map((a,i)=>{
+    const st=ST[i]?ST[i].s:'idle', u=usageOf(a.tool);
+    return `${a.id}:${st}:${a.title}:${a.ask}:${a.reply||''}:${u?Math.round(Math.max(u.h5||0,u.wk||0)):-1}`;
+  }).join(',');
+  if(!force&&sig===lastLedSig&&nowMs-lastLedDraw<1200)return;
+  lastLedSig=sig;lastLedDraw=nowMs;
+
+  const x=ledCtx, Wc=1024, Hc=344;
+  // Deep mission-control OLED backdrop
+  const bg=x.createLinearGradient(0,0,0,Hc);
+  bg.addColorStop(0,'#0B1024');bg.addColorStop(1,'#141B38');
+  x.fillStyle=bg;x.fillRect(0,0,Wc,Hc);
+
+  // Subtle LED matrix scanlines
+  x.fillStyle='rgba(120,210,255,0.035)';
+  for(let y=0;y<Hc;y+=6)x.fillRect(0,y,Wc,2);
+
+  // Header bar
+  x.fillStyle='rgba(124,232,255,0.10)';x.fillRect(0,0,Wc,54);
+  x.strokeStyle='rgba(124,232,255,0.34)';x.lineWidth=2;
+  x.beginPath();x.moveTo(0,54);x.lineTo(Wc,54);x.stroke();
+
+  x.font='800 24px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+  x.fillStyle='#86EEFF';x.textBaseline='middle';
+  x.fillText('🛰  MISSION CONTROL',26,28);
+
+  // Live blinking LED indicator + Mac time
+  x.fillStyle=blinkOn?'#4DFFB0':'rgba(77,255,176,0.32)';
+  x.beginPath();x.arc(Wc-192,28,7,0,Math.PI*2);x.fill();
+  x.font='800 20px "SF Mono", Menlo, monospace';
+  x.fillStyle='#4DFFB0';x.fillText('LIVE',Wc-176,29);
+  x.fillStyle='#D4E0FF';x.fillText(hhmm,Wc-96,29);
+
+  // Active agent status & reply rows (up to 4 rows, prioritized: ask -> work -> done -> idle/recover)
+  const rankMap={ask:5,work:4,done:3,recover:2,idle:1,enter:1,wake:2,leave:0,off:0};
+  const rows=AG.map((a,i)=>({a,st:ST[i]?ST[i].s:'idle',u:usageOf(a.tool),act:ST[i]?ST[i].act:null}))
+    .filter(r=>r.st!=='off')
+    .sort((p,q)=>(rankMap[q.st]||0)-(rankMap[p.st]||0))
+    .slice(0,4);
+
+  const rowAreaTop=64, rowAreaH=216;
+  if(!rows.length){
+    x.font='700 26px -apple-system, "Apple SD Gothic Neo", sans-serif';
+    x.fillStyle='#9BA8D6';x.textAlign='center';
+    x.fillText(T('출근한 AI 에이전트 대기 중 · 메뉴바에서 연결하세요','Waiting for AI agents · Connect from menu bar'),Wc/2,rowAreaTop+rowAreaH/2);
+    x.textAlign='left';
+  }else{
+    const rh=Math.min(54,Math.floor(rowAreaH/rows.length));
+    rows.forEach((r,idx)=>{
+      const ry=rowAreaTop+idx*rh+4;
+      const midY=ry+rh/2-2;
+      const u=r.u;
+      const used=u?Math.max(u.h5||0,u.wk||0):0;
+      const isLim=!!(u&&(u.limitKind||used>=100));
+      const dotCol=r.st==='ask'?'#FF4D5A':isLim?'#FF6B7A':r.st==='work'?'#3CE8A2':r.st==='done'?'#B89EFF':'#7CC4FF';
+      const txtCol=r.st==='ask'?'#FFA6AE':isLim?'#FFB0B8':r.st==='work'?'#98FFE0':r.st==='done'?'#DFD2FF':'#CBD8FF';
+
+      if(r.st==='ask'){
+        x.fillStyle='rgba(255,77,90,0.16)';
+        x.fillRect(16,ry,Wc-32,rh-6);
+      }else if(idx%2===0){
+        x.fillStyle='rgba(255,255,255,0.03)';
+        x.fillRect(16,ry,Wc-32,rh-6);
+      }
+
+      // LED status dot
+      x.fillStyle=dotCol;
+      x.beginPath();x.arc(36,midY,7,0,Math.PI*2);x.fill();
+
+      // Agent short name
+      x.font='800 22px -apple-system, "Apple SD Gothic Neo", sans-serif';
+      x.fillStyle='#FFFFFF';
+      x.fillText((r.a.sh||r.a.n).slice(0,11),56,midY+1);
+
+      // Status pill
+      let badge=T('대기','IDLE'), detail='';
+      if(r.st==='ask'){
+        badge=T('✋ 승인','✋ ASK');
+        detail=r.a.ask||r.a.title||T('확인이 필요해요','Needs approval');
+      }else if(isLim){
+        badge=T('🚫 한도','🚫 LIMIT');
+        detail=r.act?`${r.act.e} ${T(r.act.n,r.act.en)}`:T('휴식 충전 중','Recharging');
+      }else if(r.st==='work'){
+        badge=r.a.lastTool?`⌨ ${r.a.lastTool.slice(0,10)}`:T('⌨ 작업','⌨ WORK');
+        detail=r.a.title||r.a.task||r.a.proj||T('작업 진행 중','Working…');
+      }else if(r.st==='done'){
+        badge=T('✦ 보고','✦ DONE');
+        detail=r.a.reply||r.a.title||T('작업 완료!','Finished!');
+      }else if(r.st==='recover'){
+        badge=T('♨ 휴식','♨ REST');
+        detail=r.act?`${r.act.e} ${T(r.act.n,r.act.en)}`:T('회복 중','Recharging');
+      }else{
+        badge=used<55?T('☕ 여유','☕ FRESH'):T('💤 대기','💤 IDLE');
+        detail=r.a.reply||r.a.proj||T('티타임 & 대기 중','Tea time & ready');
+      }
+
+      x.font='800 18px "SF Mono", "Apple SD Gothic Neo", monospace';
+      x.fillStyle=dotCol;
+      x.fillText(badge,212,midY+1);
+
+      // Live task / reply text (truncated cleanly)
+      x.font='600 21px -apple-system, "Apple SD Gothic Neo", sans-serif';
+      x.fillStyle=txtCol;
+      const maxChars=28;
+      const cleanDet=detail.length>maxChars?detail.slice(0,maxChars-1)+'…':detail;
+      x.fillText(cleanDet,352,midY+1);
+
+      // Right-side remaining % LED badge
+      if(u){
+        const rem=Math.round(Math.max(0,100-used));
+        x.font='800 19px "SF Mono", monospace';
+        x.fillStyle=rem<=10?'#FF6B7A':rem<=30?'#FFD066':'#7CF5C4';
+        x.textAlign='right';
+        x.fillText(`${rem}%`,Wc-28,midY+1);
+        x.textAlign='left';
+      }
+    });
+  }
+
+  // Bottom quota LED ticker strip
+  x.fillStyle='rgba(10,14,32,0.88)';x.fillRect(0,Hc-54,Wc,54);
+  x.strokeStyle='rgba(124,232,255,0.22)';x.lineWidth=1.5;
+  x.beginPath();x.moveTo(0,Hc-54);x.lineTo(Wc,Hc-54);x.stroke();
+  x.font='800 18px "SF Mono", "Apple SD Gothic Neo", monospace';
+  x.fillStyle='#7D90C4';x.fillText('QUOTA',24,Hc-26);
+  const tools=['claude','agy','codex','gemini'];
+  const emo={claude:'☀',agy:'🌍',codex:'🔴',gemini:'🔱'};
+  const nm={claude:'Claude',agy:'Agy',codex:'Codex',gemini:'Gemini'};
+  tools.forEach((tk,idx)=>{
+    const tx=118+idx*222;
+    const u=usageOf(tk);
+    const used=u?Math.max(u.h5||0,u.wk||0):null;
+    const rem=used!=null?Math.round(Math.max(0,100-used)):null;
+    const col=rem==null?'#64709A':rem<=10?'#FF5C6C':rem<=30?'#FFC857':'#4DFFB0';
+    x.fillStyle='#D6E2FF';
+    x.fillText(`${emo[tk]} ${nm[tk]}`,tx,Hc-26);
+    x.fillStyle=col;
+    x.fillText(rem!=null?`${rem}%`:'--',tx+128,Hc-26);
+    // Tiny LED progress bar under label
+    x.fillStyle='rgba(255,255,255,0.12)';x.fillRect(tx,Hc-11,182,5);
+    if(rem!=null){x.fillStyle=col;x.fillRect(tx,Hc-11,Math.round(182*(rem/100)),5)}
+  });
+  ledTex.needsUpdate=true;
 }
-const wbGrp=new THREE.Group();wbGrp.position.set(gx2x(3.92),1.42,-2.48);
-wbGrp.add(mkBox(1.52,0.96,0.06,clay(0xB8ADD9,0.4,0.2),0,0,0,false,true));
-wbGrp.add(mkBox(1.42,0.86,0.07,new THREE.MeshStandardMaterial({map:makeBoardTex(),roughness:0.4}),0,0,0.01,false,true));
-wbGrp.add(mkBox(1.2,0.06,0.12,clay(0x9E92C9,0.4,0.2),0,-0.48,0.05,false,true));
-stationGrp.add(wbGrp);
+drawLedBoard(true);
 
 // 3D Framed Space Rocket Poster (left wall)
 function makePosterTex(){
@@ -1289,7 +1478,9 @@ function createPlanetRig(a){
   ageHalo.rotation.x=Math.PI/2;ageHalo.position.y=0.52;ageHalo.visible=false;
   ageGrp.add(ageHalo);
 
-  const rig={root,bodyGrp,sphere,sphMat,glowSp,cloudShell,sunFlares,eyeL,eyeR,chL,chR,mouth,handL,handR,footL,footR,towel,dbL,dbR,bookProp,cupProp,sweat,selRing,styleSlot,ageSprout,ageRing1,ageRing2,ageSatGrp,ageMoon1,ageMoon2,ageHalo,kind,styleSig:''};
+  const baseEmissive=new THREE.Color(colHex);
+  const baseEmissiveInt=kind==='sun'?0.48:0.24;
+  const rig={root,bodyGrp,sphere,sphMat,baseEmissive,baseEmissiveInt,glowSp,cloudShell,sunFlares,eyeL,eyeR,chL,chR,mouth,handL,handR,footL,footR,towel,dbL,dbR,bookProp,cupProp,sweat,selRing,styleSlot,ageSprout,ageRing1,ageRing2,ageSatGrp,ageMoon1,ageMoon2,ageHalo,kind,styleSig:''};
   syncRigStyle(rig,a);
   scene.add(root);
   return rig;
@@ -1954,6 +2145,7 @@ window.spaceUpdate=function(d){
       id:a.id,tool:a.tool||a.id,n:a.name||a.id,sh:a.short||a.name||a.id,
       k:SK[a.skin]?a.skin:'earth',col:(SK[a.skin]||SK.earth)[1],
       ask:a.ask||'',cwd:a.cwd||'',proj:a.project||'',title:a.title||'',
+      task:a.task||'',lastTool:a.lastTool||'',reply:a.reply||'',toolCnt:a.toolCnt||0,
       workAt:a.workAt||0,workSec:a.workSec||0,doneCnt:a.doneCnt||0,
       on:a.on||0,t:a.t||0,raw:a.state||'off'
     };
@@ -1989,6 +2181,17 @@ window.spaceUpdate=function(d){
     if(s==='off'&&P[i].in)s='leave';
     if(s!==prev){ST[i].s=s;ST[i].since=performance.now();if(s==='recover')pick(i)}
   });
+  if(IS_FLOATING){
+    const flBtn=document.getElementById('fdLayer');
+    if(flBtn){
+      const isPip=(d.floatingLayer==='pip');
+      flBtn.textContent=isPip?T('📌 항상 위','📌 Always on Top'):T('🖼 바탕화면','🖼 Desktop');
+      flBtn.classList.toggle('on',isPip);
+    }
+    const fsBtn=document.getElementById('fdSize');
+    if(fsBtn)fsBtn.textContent=(d.floatingScale||'m').toUpperCase();
+  }
+  drawLedBoard(true);
   ui();
 };
 window.addEventListener('message',e=>{if(e.data&&e.data.spaceUpdate)window.spaceUpdate(e.data.spaceUpdate)});
@@ -2018,7 +2221,7 @@ stageEl.addEventListener('wheel',e=>{
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
 },{passive:false});
 stageEl.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button,.shipBanner'))return;
+  if(e.target.closest('button,.shipBanner,.floatDock,.fbub.clickable'))return;
   dragging=true;moved=false;downX=e.clientX;downY=e.clientY;
   stageEl.classList.add('drag');
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
@@ -2028,6 +2231,11 @@ window.addEventListener('pointermove',e=>{
   const dx=e.clientX-downX, dy=e.clientY-downY;
   if(Math.abs(dx)>3||Math.abs(dy)>3)moved=true;
   downX=e.clientX;downY=e.clientY;
+  if(IS_FLOATING&&!e.shiftKey){
+    // Smoothly drag the borderless floating Space Office anywhere on desktop!
+    nativeMsg({action:'moveFloating',dx,dy});
+    return;
+  }
   // Wide orbit + low pitch unlocked so dragging lets you gaze straight up into the cosmic sky & aurora!
   ORB.yaw=Math.max(-0.35,Math.min(1.95,ORB.yaw-dx*0.008));
   ORB.pitch=Math.max(0.05,Math.min(0.98,ORB.pitch+dy*0.006));
@@ -2043,8 +2251,24 @@ window.addEventListener('pointerup',e=>{
     const roots=[...planetMeshes.values()].map(v=>v.root);
     const hits=raycaster.intersectObjects(roots,true);
     const hit=hits.find(h=>h.object.userData&&h.object.userData.agentId);
-    if(hit&&hit.object.userData.agentId)selectAgent(hit.object.userData.agentId,true);
-    else if(selectedId)clearSelect();
+    if(hit&&hit.object.userData.agentId){
+      const aid=hit.object.userData.agentId;
+      if(IS_FLOATING){
+        const ag=AG.find(x=>x.id===aid);
+        HOPS[aid]=performance.now();
+        if(ag)openChat(ag.tool,ag.sh||ag.n);
+      }else{
+        selectAgent(aid,true);
+      }
+      return;
+    }
+    const ledHits=raycaster.intersectObjects([ledBoardGrp],true);
+    if(ledHits.length){
+      if(IS_FLOATING)nativeMsg({action:'openPopover'});
+      else if(selectedId)clearSelect();
+      return;
+    }
+    if(selectedId)clearSelect();
   }
 });
 
@@ -2059,6 +2283,7 @@ function target(i){
 }
 function scaleOf(i){const u=usageOf(AG[i].tool);if(!u)return 0.90;const p=Math.min(100,Math.max(u.h5||0,u.wk||0)),st=ageStageOf(u).stage,fr=Math.min(1,(p%25)/25);return [0.68,0.88,1.06,1.22][st]+(st<3?0.07*fr:0.04*fr)}
 
+const STRAIN_RED=new THREE.Color(0xFF453A);
 let lastNow=0, lastFrame=0, isVisible=true, rafId=0, lastSkyPhase='';
 const projV=new THREE.Vector3();
 function toScreen(x,y,z){
@@ -2080,17 +2305,25 @@ function draw(now){
   const t=now/1000, dt=lastNow?Math.min(.06,(now-lastNow)/1000):0.03;lastNow=now;
   const usedOv=new Set();
 
-  // 1. Update Automatic Cosmic Sky & Lighting
+  // 1. Update Automatic Cosmic Sky & Lighting (transparent borderless in floating mode!)
   const sky=window.currentSky();
   if(sky.phase!==lastSkyPhase){
     lastSkyPhase=sky.phase;
     const m=SKY_META[sky.phase]||SKY_META.night;
-    scene.background=getSkyTex(sky.phase);
+    if(IS_FLOATING){
+      scene.background=null;
+      cosmosGrp.visible=false;
+      renderer.setClearColor(0x000000,0);
+    }else{
+      scene.background=getSkyTex(sky.phase);
+      cosmosGrp.visible=true;
+    }
     sunLight.color.setHex(m.sunCol);sunLight.intensity=m.sunInt;
     hemi.color.setHex(m.hemiTop);hemi.groundColor.setHex(m.hemiBot);
     starMat.opacity=m.starA;
     skyOrb.material.color.setHex(m.orb);skyOrb.material.emissive.setHex(m.orb);
   }
+  drawLedBoard(false);
   starField.rotation.y=t*0.025;
   distPlanet.rotation.y=t*0.18;
   // Voyage Time subtly deepens the outer nebula glow & orbital stardust shimmer!
@@ -2178,10 +2411,20 @@ function draw(now){
       if(selectedId===a.id)renderPanel();
     }
 
+    const uAg=usageOf(a.tool), age=ageStageOf(uAg), stCur=styleOf(a.id);
+    // ---- Living Vitality & Fatigue Simulation (heavy/overheated when strained, bouncy/fresh when relaxed!) ----
+    const usedPct=uAg?Math.max(uAg.h5||0,uAg.wk||0):0;
+    const isLimit=!!(uAg&&(uAg.limitKind||(!uAg.est&&usedPct>=100)));
+    const quotaStress=isLimit?0:Math.max(0,Math.min(1,(usedPct-60)/36));
+    const workLoad=(s==='work'&&(a.toolCnt||0)>=16)?Math.min(0.45,((a.toolCnt||0)-14)*0.03):0;
+    const strain=isLimit?0:Math.min(1,quotaStress+workLoad);
+    const isFresh=!isLimit&&strain<0.15;
+
     const tg=target(i);
     const tgKey=tg[0].toFixed(2)+','+tg[1].toFixed(2);
     if(p.tgKey!==tgKey){p.tgKey=tgKey;p.path=buildPath(p.x,p.y,tg[0],tg[1])}
-    const sp=(s==='idle'?1.25:2.25)*dt;
+    const speedMult=isLimit?0.56:(strain>0.2?(1.0-strain*0.40):(isFresh?1.26:1.0));
+    const sp=(s==='idle'?1.25:2.25)*speedMult*dt;
     if(p.path&&p.path.length){
       const wp=p.path[0];
       const dx=wp[0]-p.x, dy=wp[1]-p.y, dd=Math.hypot(dx,dy);
@@ -2208,6 +2451,7 @@ function draw(now){
     const onTreadmill=curAct==='gym'||curAct==='treadmill';
     const onBeanbag=curAct==='beanbag';
     const lifting=curAct==='dumbbell';
+    const teaTime=(curAct==='coffee'||curAct==='water')&&isFresh;
     const seated=at&&near(i,seatOf(i))&&['work','ask','wake','idle','enter'].includes(s);
     if(onBeanbag)anyBeanbag=true;
 
@@ -2217,7 +2461,11 @@ function draw(now){
     const rcActive=rc&&now<rc.until;
     const rcProg=rcActive?Math.min(1,(now-rc.start)/(rc.until-rc.start)):0;
     const joyExtra=rcActive&&rc.type==='joy'?Math.abs(Math.sin(rcProg*Math.PI*2))*0.28:0;
-    const bob=p.walk?Math.abs(Math.sin(t*14))*0.09:s==='ask'?Math.abs(Math.sin(t*9))*0.14:onTreadmill?Math.abs(Math.sin(t*15))*0.11:lifting?Math.abs(Math.sin(t*5))*0.04:Math.sin(t*2+i)*0.025;
+    const walkFreq=isFresh?16:(strain>0.25?9.5:13.5);
+    const walkAmp=isFresh?0.125:(strain>0.25?0.045:0.09);
+    const teaBounce=teaTime?Math.abs(Math.sin(t*4.2+i))*0.045:0;
+    const heavySag=(strain>0.25&&!p.walk)?-0.03*strain:0;
+    const bob=p.walk?Math.abs(Math.sin(t*walkFreq))*walkAmp:s==='ask'?Math.abs(Math.sin(t*9))*0.14:onTreadmill?Math.abs(Math.sin(t*15))*0.11:lifting?Math.abs(Math.sin(t*5))*0.04:(Math.sin(t*(strain>0.25?3.6:2.2)+i)*(strain>0.25?0.018:0.028)+teaBounce+heavySag);
 
     let baseY=0.44*p.sc;
     if(inOnsen)baseY=0.35; // Submerged waist-deep in turquoise water with full smiling face & towel clear!
@@ -2229,9 +2477,12 @@ function draw(now){
     const wx=gx2x(p.x), wz=gz2z(p.y);
     rig.root.position.set(wx,0,wz);
     rig.bodyGrp.position.y=baseY+bob+hopY+joyExtra+(s==='done'&&at?Math.abs(Math.sin(t*8))*0.24:0);
-    rig.bodyGrp.scale.setScalar(p.sc);
+    // Heavy breathing squash when strained/overworked vs crisp bouncy scale when fresh!
+    const breathSquash=strain>0.25?(1-strain*0.08+Math.sin(t*4.5+i)*0.03*strain):1.0;
+    const breathWide=strain>0.25?(1+strain*0.05):1.0;
+    rig.bodyGrp.scale.set(p.sc*breathWide, p.sc*breathSquash, p.sc*breathWide);
 
-    // Natural facing angle + playful 3D reaction spin / head-tilt wiggle!
+    // Natural facing angle + playful 3D reaction spin / heavy weary sway / cheerful tea-time tilt!
     let wantYaw=(selectedId===a.id&&!p.walk)?CUR.yaw:p.walk?p.dir:seated?0.18:onTreadmill?0.25:curAct==='book'?Math.PI:curAct==='coffee'||curAct==='window'?-Math.PI/2:0.55;
     if(rcActive&&rc.type==='spin'){
       rig.bodyGrp.rotation.y=wantYaw+rcProg*Math.PI*2;
@@ -2240,10 +2491,28 @@ function draw(now){
       while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
       rig.bodyGrp.rotation.y+=diff*Math.min(1,dt*10);
     }
-    rig.bodyGrp.rotation.z=(rcActive&&rc.type==='wiggle')?Math.sin(rcProg*Math.PI*4)*0.22:0;
+    const tiredSway=strain>0.25?Math.sin(t*2.8+i)*0.11*strain:(teaTime?Math.sin(t*3.6+i)*0.07:0);
+    rig.bodyGrp.rotation.z=(rcActive&&rc.type==='wiggle')?Math.sin(rcProg*Math.PI*4)*0.22:tiredSway;
+
+    // Dynamic Planet Color Shift: Fresh (vivid) -> Strained (heated coral/red pulse!) -> Limit Reached (drained pale gray!)
+    if(isLimit){
+      rig.sphMat.color.setHex(0x9A95B2);
+      rig.sphMat.emissive.setHex(0x4E4A66);
+      rig.sphMat.emissiveIntensity=0.08;
+    }else if(strain>0.12){
+      // Smoothly tint warmer coral-red as quota/load climbs!
+      const gCh=Math.max(0.42,1.0-strain*0.52);
+      const bCh=Math.max(0.36,1.0-strain*0.58);
+      rig.sphMat.color.setRGB(1.0,gCh,bCh);
+      rig.sphMat.emissive.copy(rig.baseEmissive).lerp(STRAIN_RED,strain*0.72);
+      rig.sphMat.emissiveIntensity=rig.baseEmissiveInt+strain*(0.30+0.14*Math.sin(t*5.5+i));
+    }else{
+      rig.sphMat.color.setHex(0xFFFFFF);
+      rig.sphMat.emissive.copy(rig.baseEmissive);
+      rig.sphMat.emissiveIntensity=rig.baseEmissiveInt+(isFresh?0.05:0);
+    }
 
     // ---- 3D Planet Maturity Evolution (0% Sprout -> 25% Ring -> 55% Moon -> 85%+ Elder Star!) ----
-    const uAg=usageOf(a.tool), age=ageStageOf(uAg), stCur=styleOf(a.id);
     const hasCustomHat=!!stCur.hat;
     rig.ageSprout.visible=(age.stage===0&&!hasCustomHat&&!inOnsen);
     if(rig.ageSprout.visible){rig.ageSprout.rotation.z=Math.sin(t*3.2+i)*0.12}
@@ -2257,33 +2526,39 @@ function draw(now){
     if(age.stage>=2)rig.ageSatGrp.rotation.y=t*1.1+i;
     rig.ageHalo.visible=(age.stage>=3&&stCur.aura!=='halo');
     if(rig.ageHalo.visible)rig.ageHalo.position.y=(hasCustomHat?0.68:0.52)+Math.sin(t*2.4)*0.025;
-    // Luminous aura warms & expands subtly with maturity
-    const glowSc=1.22+age.stage*0.14;
+    // Luminous aura dims when drained, pulses warm when strained
+    const glowSc=(1.22+age.stage*0.14)*(isLimit?0.78:1.0);
     rig.glowSp.scale.set(glowSc,glowSc,1);
 
-    // Living planet details (cloud spin, sun flare spin, aura spin, aging eyes, blinking, talking mouth!)
+    // Living planet details (cloud spin, sun flare spin, aura spin, tired/sparkly eyes, talking mouth!)
     if(rig.cloudShell)rig.cloudShell.rotation.y=t*0.35;
-    if(rig.sunFlares)rig.sunFlares.rotation.z=t*0.5;
+    if(rig.sunFlares)rig.sunFlares.rotation.z=t*(isLimit?0.12:0.5);
     const orbA=rig.styleSlot.getObjectByName('orbitAura');if(orbA)orbA.rotation.y=t*1.4;
-    const blink=((t+i*1.3)%4.2)<0.12||rk==='sleep'||rk==='massage';
-    const eyeBase=age.stage===0?1.12:age.stage===3?0.48:1.0; // Big sparkly sprout eyes -> serene smiling elder eyes!
-    rig.eyeL.scale.set(age.stage===0?1.1:1.0,blink?0.16:eyeBase,1);
-    rig.eyeR.scale.set(age.stage===0?1.1:1.0,blink?0.16:eyeBase,1);
+    const blink=((t+i*1.3)%4.2)<0.12||rk==='sleep'||rk==='massage'||(isLimit&&inOnsen);
+    const baseEye=age.stage===0?1.12:age.stage===3?0.55:1.0;
+    const eyeH=isLimit?0.32:(strain>0.25?baseEye*(1-strain*0.42):(isFresh?Math.max(1.06,baseEye):baseEye));
+    rig.eyeL.scale.set(isFresh?1.1:1.0,blink?0.16:eyeH,1);
+    rig.eyeR.scale.set(isFresh?1.1:1.0,blink?0.16:eyeH,1);
     const isTalking=selectedId===a.id&&now<talkUntil;
-    rig.mouth.scale.y=isTalking?(0.6+Math.abs(Math.sin(t*14))*1.1):(rcActive?0.95:0.55);
+    rig.mouth.scale.y=isTalking?(0.6+Math.abs(Math.sin(t*14))*1.1):(strain>0.4?0.85:(rcActive?0.95:0.55));
 
     // Physical 3D limb & prop animations!
     rig.footL.visible=rig.footR.visible=!inOnsen&&!seated&&!onBeanbag;
     if(p.walk||onTreadmill){
-      const sw=Math.sin(t*15)*0.12;
+      const sw=Math.sin(t*walkFreq)*0.12;
       rig.footL.position.z=sw;rig.footR.position.z=-sw;
     }else{rig.footL.position.z=0.02;rig.footR.position.z=0.02}
 
+    const showStrainSweat=(strain>=0.28&&!inOnsen);
     rig.towel.visible=inOnsen;
     rig.dbL.visible=rig.dbR.visible=lifting;
     rig.bookProp.visible=(curAct==='book');
     rig.cupProp.visible=(curAct==='coffee'||curAct==='water');
-    rig.sweat.visible=onTreadmill;
+    rig.sweat.visible=onTreadmill||showStrainSweat;
+    if(showStrainSweat&&!onTreadmill){
+      const sd=(t*2.4+i)%1;
+      rig.sweat.position.set(0.32,0.24-sd*0.28,0.22);
+    }
     if(rcActive&&(rc.type==='wave'||rc.type==='joy')){
       const wv=Math.sin(t*22)*0.14;
       rig.handL.position.set(-0.38,0.22+wv,0.14);rig.handR.position.set(0.38,0.22-wv,0.14);
@@ -2295,13 +2570,13 @@ function draw(now){
       const lf=Math.sin(t*5.5)*0.22;
       rig.handL.position.set(-0.42,0.08+lf,0.14);rig.handR.position.set(0.42,0.08+lf,0.14);
     }else if(seated&&s==='work'){
-      const tp=Math.sin(t*24)*0.05;
+      const tp=Math.sin(t*(strain>0.4?16:24))*0.05;
       rig.handL.position.set(-0.22,-0.12+tp,0.34);rig.handR.position.set(0.22,-0.12-tp,0.34);
     }else if(s==='ask'){
       const wv=Math.sin(t*16)*0.12;
       rig.handL.position.set(-0.38,0.22+wv,0.12);rig.handR.position.set(0.38,0.22-wv,0.12);
     }else if(curAct==='coffee'||curAct==='water'){
-      const sp2=Math.sin(t*3)>0.5?0.10:0;
+      const sp2=Math.sin(t*3.2)>0.35?0.12:0;
       rig.handL.position.set(-0.41,-0.06,0.10);rig.handR.position.set(0.36,-0.02+sp2,0.22);
     }else{
       rig.handL.position.set(-0.41,-0.06,0.10);rig.handR.position.set(0.41,-0.06,0.10);
@@ -2314,26 +2589,38 @@ function draw(now){
       rig.selRing.scale.setScalar(s==='ask'?(1+0.12*Math.sin(t*8)):1);
     }
 
-    // Clean 3D view: NO cluttered nameplates or room labels! Only expressive bubbles on chat/alerts
-    let spTxt=null, spCol='#6A52C4';
-    if(s==='ask'){spTxt=T('✋ 확인 필요!','✋ Needs Input!');spCol='#D62B3A'}
+    // Clean 3D Mission Bubbles (real task/reply/ask + fatigue/tea-time vibe; ask bubble clickable!)
+    let spTxt=null, spCol='#6A52C4', spClick=false;
+    if(s==='ask'){
+      spTxt='✋ '+(a.ask?a.ask.slice(0,22):T('확인 필요!','Needs Input!'))+(IS_FLOATING?' ↗':'');
+      spCol='#D62B3A'; spClick=true;
+    }
     else if(rc&&now<rc.bubbleUntil){spTxt=rc.bubble;spCol=a.col||'#6A52C4'}
-    else if(s==='done'&&at){spTxt=T('✦ 완료!','✦ Done!');spCol='#177A4D'}
+    else if(s==='done'&&at){
+      const rep=a.reply||a.title;
+      spTxt='✦ '+(rep?(rep.length>24?rep.slice(0,23)+'…':rep):T('완료!','Done!'));
+      spCol='#177A4D'; spClick=IS_FLOATING;
+    }
     else if(rk&&now-(ST[i].actSince||ST[i].since)<4500){spTxt=act.e+' '+T(act.n,act.en)}
     else if(!selectedId&&i===turnIdx&&!p.walk){
       if(s==='recover'&&act){spTxt=act.e+' '+T(act.n,act.en);spCol='#3F66C8'}
-      else if(s==='idle'&&rObj&&rObj.idx>0&&ROAM_SPOTS[rObj.idx])spTxt=T(ROAM_SPOTS[rObj.idx].msg,ROAM_SPOTS[rObj.idx].en);
-      else{const bSet=BANTER[LANG]||BANTER.ko;const pool=(uAg&&uAg.h5>=75)?bSet.tired:(s==='work'?bSet.work:bSet.idle);spTxt=pool[Math.floor(t/7+i)%pool.length];if(s==='work')spCol='#177A4D'}
+      else if(strain>=0.45&&s==='work'){spTxt=T('🥵 일이 많아서 헉헉…','🥵 Heavy load…');spCol='#D6453A'}
+      else if(s==='idle'&&rObj&&rObj.idx>0&&ROAM_SPOTS[rObj.idx]){spTxt=T(ROAM_SPOTS[rObj.idx].msg,ROAM_SPOTS[rObj.idx].en);spCol=teaTime?'#1C8C54':'#6A52C4'}
+      else if(s==='work'&&(a.title||a.task)){const wt=a.title||a.task;spTxt='⌨ '+(wt.length>22?wt.slice(0,21)+'…':wt);spCol='#177A4D'}
+      else if(a.reply&&s==='idle'&&isFresh&&Math.floor(t/7)%2===0){spTxt='💬 '+(a.reply.length>22?a.reply.slice(0,21)+'…':a.reply);spCol='#5A43B0'}
+      else{const bSet=BANTER[LANG]||BANTER.ko;const pool=(strain>=0.35)?bSet.tired:(s==='work'?bSet.work:bSet.idle);spTxt=pool[Math.floor(t/7+i)%pool.length];if(s==='work')spCol='#177A4D'}
     }
     if(spTxt){
       const[bx2,by2]=toScreen(wx,rig.bodyGrp.position.y+0.72*p.sc,wz);
       const bKey='bub_'+a.id; usedOv.add(bKey);
       const bEl=getOvEl(bKey,'fbub');
       bEl.style.display='block';
+      bEl.classList.toggle('clickable',spClick);
+      bEl.onclick=spClick?(()=>openChat(a.tool,a.sh||a.n)):null;
       if(bEl.textContent!==spTxt)bEl.textContent=spTxt;
       bEl.style.borderColor=spCol;bEl.style.color=spCol;
       bEl.style.left=Math.max(58,Math.min(W-58,bx2)).toFixed(1)+'px';
-      bEl.style.top=Math.max(26,by2).toFixed(1)+'px';
+      bEl.style.top=Math.max(24,by2).toFixed(1)+'px';
     }
   });
 

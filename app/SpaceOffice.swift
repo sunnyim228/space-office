@@ -140,6 +140,10 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     var agyLimitCache: [String: (mtime: Double, size: Int, ts: Double, resetAt: Double)] = [:]
     var desktopLastActive: [String: Double] = [:]
     var lastCodexLogMtime: Double = 0
+    var floatingPanel: NSPanel?
+    var floatingWeb: WKWebView?
+    var latestReplies: [String: String] = [:]
+    var floatSaveTimer: Timer?
     var doneGlowUntil: Double = 0
     var connectedCache: [String: Bool] = [:]
     var lastIconStaticKey: String = ""
@@ -246,6 +250,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         pop.behavior = .transient
         pop.delegate = self
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        if floatingEnabled() { setupFloatingPanel() }
         tick()
         drawIcon()
         Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in self?.tick() }
@@ -315,6 +320,33 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             NSApp.activate(ignoringOtherApps: true)
             web.window?.makeKeyAndOrderFront(nil)
             web.window?.makeFirstResponder(web)
+        case "toggleFloatingLayer":
+            let next = floatingLayer() == "pip" ? "desktop" : "pip"
+            config["floatingLayer"] = next
+            saveConfig()
+            applyFloatingLayer()
+            push(force: true)
+        case "cycleFloatingScale":
+            let cur = floatingScale()
+            let next = cur == "s" ? "m" : (cur == "m" ? "l" : "s")
+            config["floatingScale"] = next
+            saveConfig()
+            applyFloatingScale()
+            push(force: true)
+        case "moveFloating":
+            if let fp = floatingPanel, let dx = num(body["dx"]), let dy = num(body["dy"]) {
+                var o = fp.frame.origin
+                o.x += CGFloat(dx)
+                o.y -= CGFloat(dy)
+                fp.setFrameOrigin(o)
+                scheduleSaveFloatingPos(o)
+            }
+        case "openPopover":
+            openPopoverMenu(selectAgentId: body["agentId"] as? String)
+        case "hideFloating":
+            config["floatingEnabled"] = false
+            saveConfig()
+            hideFloatingPanel()
         default: break
         }
     }
@@ -516,12 +548,14 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             let estA = needAgy ? self?.estimateLocalAgyUsage(now: now, resetAt: agyReset, budget: agyBudget, calibUsed: agyCalibUsed) : nil
             let estG = needGemini ? self?.estimateLocalGeminiUsage(now: now) : nil
             let estX = needCodex ? self?.estimateLocalCodexUsage(now: now) : nil
+            let replies = self?.scanLatestReplies(now: now) ?? [:]
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 if let c = estC { self.cachedLocalClaude = c }
                 if let a = estA { self.cachedLocalAgy = a }
                 if let g = estG { self.cachedLocalGemini = g }
                 if let x = estX { self.cachedLocalCodex = x }
+                for (k, v) in replies where !v.isEmpty { self.latestReplies[k] = v }
                 self.isScanningUsage = false
                 if self.usage["claude"]?.h5 == nil, let c = self.cachedLocalClaude { self.usage["claude"] = c }
                 if self.usage["agy"]?.h5 == nil, let a = self.cachedLocalAgy { self.usage["agy"] = a }
@@ -855,7 +889,6 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
     func estimateLocalClaudeUsage(now: Double, plan: String, weekStart: Double?) -> Usage? {
         let root = HOME.appendingPathComponent(".claude/projects")
         guard let en = FM.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey], options: [.skipsHiddenFiles]) else { return nil }
-        let cut5 = now - 18000
         let cut7 = now - 7 * 86400
         let isoFmt = ISO8601DateFormatter()
         isoFmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -1044,8 +1077,10 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         tip += String(format: "\n🚀 오늘 항해 %02d:%02d", vh, vm)
         item.button?.toolTip = tip
 
-        // Skip expensive WKWebView IPC when popover is closed!
-        guard force || pop.isShown else { return }
+        // Skip expensive WKWebView IPC only when BOTH popover and floating station are hidden!
+        let needPop = force || pop.isShown
+        let needFloat = (floatingPanel?.isVisible == true && floatingWeb != nil)
+        guard needPop || needFloat else { return }
 
         var arr: [[String: Any]] = []
         for a in agents {
@@ -1062,6 +1097,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 "workAt": a.workAt, "workSec": a.workSec, "doneCnt": a.doneCnt, "toolCnt": a.toolCnt,
                 "cwd": a.cwd, "project": a.project, "title": a.title, "entry": a.entry,
                 "task": a.task, "ask": a.ask, "lastTool": a.lastTool,
+                "reply": latestReplies[a.tool] ?? "",
                 "sessionCount": a.sessions.count, "sessions": sessArr
             ])
         }
@@ -1081,12 +1117,15 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             "agents": arr, "usage": us, "connected": connectedCache,
             "lang": appLang(), "claudePlan": claudePlan(), "appVersion": appVersion,
             "seenVersion": (config["seenVersion"] as? String ?? ""),
+            "floatingLayer": floatingLayer(), "floatingScale": floatingScale(),
             "voyageSec": Int(voyageSec),
             "now": Date().timeIntervalSince1970
         ]
         if hasUpdate, let rel = latestRelease { payload["update"] = rel }
         guard let d = try? JSONSerialization.data(withJSONObject: payload), let s = String(data: d, encoding: .utf8) else { return }
-        web.evaluateJavaScript("window.spaceUpdate&&window.spaceUpdate(\(s))")
+        let js = "window.spaceUpdate&&window.spaceUpdate(\(s))"
+        if needPop { web.evaluateJavaScript(js) }
+        if needFloat { floatingWeb?.evaluateJavaScript(js) }
     }
 
     func focusTool(_ tool: String) {
@@ -1515,6 +1554,260 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         item.button?.image = img
     }
 
+    // MARK: Borderless Transparent Floating Space Station + Zero-Token Latest Reply Briefing
+    func floatingEnabled() -> Bool { (config["floatingEnabled"] as? Bool) ?? true }
+    func floatingLayer() -> String { (config["floatingLayer"] as? String) == "pip" ? "pip" : "desktop" }
+    func floatingScale() -> String {
+        let s = config["floatingScale"] as? String ?? "m"
+        return (s == "s" || s == "l") ? s : "m"
+    }
+    func floatingSize(for sc: String) -> NSSize {
+        switch sc {
+        case "s": return NSSize(width: 360, height: 256)
+        case "l": return NSSize(width: 540, height: 376)
+        default:  return NSSize(width: 450, height: 316)
+        }
+    }
+
+    func setupFloatingPanel() {
+        if let fp = floatingPanel {
+            fp.orderFront(nil)
+            applyFloatingLayer()
+            floatingWeb?.evaluateJavaScript("window.spaceVisible&&window.spaceVisible(true)")
+            push(force: true)
+            return
+        }
+        let sz = floatingSize(for: floatingScale())
+        let vis = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let savedX = num(config["floatingX"]).map { CGFloat($0) }
+        let savedY = num(config["floatingY"]).map { CGFloat($0) }
+        let ox = savedX ?? (vis.maxX - sz.width - 28)
+        let oy = savedY ?? (vis.minY + 34)
+        let rect = NSRect(x: max(vis.minX - 60, min(vis.maxX - 100, ox)),
+                          y: max(vis.minY - 40, min(vis.maxY - 100, oy)),
+                          width: sz.width, height: sz.height)
+
+        let panel = NSPanel(
+            contentRect: rect,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.hidesOnDeactivate = false
+        panel.isMovableByWindowBackground = true
+
+        let cfg = WKWebViewConfiguration()
+        cfg.userContentController.add(self, name: "spaceAction")
+        let fw = WKWebView(frame: NSRect(origin: .zero, size: sz), configuration: cfg)
+        fw.autoresizingMask = [.width, .height]
+        fw.setValue(false, forKey: "drawsBackground")
+        if let base = Bundle.main.url(forResource: "office", withExtension: "html"),
+           var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) {
+            comps.queryItems = [URLQueryItem(name: "mode", value: "floating")]
+            if let fu = comps.url {
+                fw.loadFileURL(fu, allowingReadAccessTo: base.deletingLastPathComponent())
+            }
+        }
+        panel.contentView = fw
+        floatingPanel = panel
+        floatingWeb = fw
+        applyFloatingLayer()
+        panel.orderFront(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [weak self] in
+            self?.floatingWeb?.evaluateJavaScript("window.spaceVisible&&window.spaceVisible(true)")
+            self?.push(force: true)
+        }
+    }
+
+    func applyFloatingLayer() {
+        guard let panel = floatingPanel else { return }
+        if floatingLayer() == "pip" {
+            panel.level = .floating
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            panel.orderFront(nil)
+        } else {
+            let desktopLvl = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+            panel.level = desktopLvl
+            panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+            panel.orderFront(nil)
+        }
+    }
+
+    func applyFloatingScale() {
+        guard let panel = floatingPanel else { return }
+        let newSz = floatingSize(for: floatingScale())
+        let oldF = panel.frame
+        let newOrigin = NSPoint(x: oldF.maxX - newSz.width, y: oldF.minY)
+        panel.setFrame(NSRect(origin: newOrigin, size: newSz), display: true, animate: true)
+        scheduleSaveFloatingPos(newOrigin)
+    }
+
+    func hideFloatingPanel() {
+        floatingWeb?.evaluateJavaScript("window.spaceVisible&&window.spaceVisible(false)")
+        floatingPanel?.orderOut(nil)
+    }
+
+    func scheduleSaveFloatingPos(_ origin: NSPoint) {
+        floatSaveTimer?.invalidate()
+        floatSaveTimer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
+            guard let self = self else { return }
+            self.config["floatingX"] = Double(origin.x)
+            self.config["floatingY"] = Double(origin.y)
+            self.saveConfig()
+        }
+    }
+
+    func openPopoverMenu(selectAgentId: String? = nil) {
+        guard let b = item.button else { return }
+        if !pop.isShown {
+            pop.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        web.window?.makeKeyAndOrderFront(nil)
+        web.window?.makeFirstResponder(web)
+        web.evaluateJavaScript("window.spaceVisible&&window.spaceVisible(true)")
+        push(force: true)
+        if let aid = selectAgentId, !aid.isEmpty {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+                self?.web.evaluateJavaScript("window.selectAgent&&window.selectAgent('\(aid)',true)")
+            }
+        }
+    }
+
+    @objc func toggleFloatingMenu() {
+        let next = !floatingEnabled()
+        config["floatingEnabled"] = next
+        saveConfig()
+        if next { setupFloatingPanel() } else { hideFloatingPanel() }
+    }
+    @objc func toggleFloatingLayerMenu() {
+        let next = floatingLayer() == "pip" ? "desktop" : "pip"
+        config["floatingLayer"] = next
+        if !floatingEnabled() { config["floatingEnabled"] = true; setupFloatingPanel() }
+        saveConfig()
+        applyFloatingLayer()
+        push(force: true)
+    }
+    @objc func setFloatingScaleMenu(_ s: NSMenuItem) {
+        guard let sc = s.representedObject as? String else { return }
+        config["floatingScale"] = sc
+        if !floatingEnabled() { config["floatingEnabled"] = true; setupFloatingPanel() }
+        saveConfig()
+        applyFloatingScale()
+        push(force: true)
+    }
+
+    /// Cleanly trim a local assistant reply into a concise 1-line briefing for the 3D LED board (0 tokens).
+    func cleanReplyLine(_ raw: String) -> String {
+        let stripped = raw
+            .replacingOccurrences(of: "```[\\s\\S]*?```", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "\\[([^\\]]+)\\]\\([^\\)]+\\)", with: "$1", options: .regularExpression)
+        for part in stripped.components(separatedBy: .newlines) {
+            var line = part.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty { continue }
+            while line.hasPrefix("#") || line.hasPrefix("-") || line.hasPrefix("*") || line.hasPrefix(">") || line.hasPrefix(" ") {
+                line.removeFirst()
+            }
+            line = line.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.count >= 4 {
+                return line.count > 44 ? String(line.prefix(43)) + "…" : line
+            }
+        }
+        return ""
+    }
+
+    func tailString(of url: URL, maxBytes: UInt64 = 65536) -> String? {
+        guard let fh = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? fh.close() }
+        let end = fh.seekToEndOfFile()
+        let start = end > maxBytes ? end - maxBytes : 0
+        fh.seek(toFileOffset: start)
+        return String(data: fh.readDataToEndOfFile(), encoding: .utf8)
+    }
+
+    func newestFile(in root: URL, ext: String, matching: ((URL) -> Bool)? = nil) -> URL? {
+        guard let en = FM.enumerator(at: root, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles]) else { return nil }
+        var best: (URL, Double)? = nil
+        for case let f as URL in en where f.pathExtension == ext {
+            if let m = matching, !m(f) { continue }
+            let mt = (try? f.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate?.timeIntervalSince1970 ?? 0
+            if best == nil || mt > best!.1 { best = (f, mt) }
+        }
+        return best?.0
+    }
+
+    func scanLatestReplies(now: Double) -> [String: String] {
+        var out: [String: String] = [:]
+        // 1. Claude: newest JSONL tail -> last assistant text block
+        if let cf = newestFile(in: HOME.appendingPathComponent(".claude/projects"), ext: "jsonl"),
+           let txt = tailString(of: cf) {
+            for line in txt.split(separator: "\n").reversed() {
+                guard line.contains("\"type\":\"assistant\""), line.contains("\"type\":\"text\""),
+                      !line.contains("\"isApiErrorMessage\":true"),
+                      let d = String(line).data(using: .utf8),
+                      let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                      let msg = obj["message"] as? [String: Any],
+                      let arr = msg["content"] as? [[String: Any]] else { continue }
+                for blk in arr {
+                    if (blk["type"] as? String) == "text", let t = blk["text"] as? String {
+                        let c = cleanReplyLine(t)
+                        if !c.isEmpty { out["claude"] = c; break }
+                    }
+                }
+                if out["claude"] != nil { break }
+            }
+        }
+        // 2. Antigravity: newest brain transcript -> last PLANNER_RESPONSE content
+        let agyRoot = HOME.appendingPathComponent(".gemini/antigravity/brain")
+        if let dirs = try? FM.contentsOfDirectory(at: agyRoot, includingPropertiesForKeys: nil) {
+            var bestA: (URL, Double)? = nil
+            for d in dirs {
+                let tf = d.appendingPathComponent(".system_generated/logs/transcript.jsonl")
+                let mt = (try? tf.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate?.timeIntervalSince1970 ?? 0
+                if mt > 0 && (bestA == nil || mt > bestA!.1) { bestA = (tf, mt) }
+            }
+            if let af = bestA?.0, let txt = tailString(of: af) {
+                for line in txt.split(separator: "\n").reversed() {
+                    guard line.contains("\"PLANNER_RESPONSE\""),
+                          let d = String(line).data(using: .utf8),
+                          let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                          let content = obj["content"] as? String, !content.isEmpty else { continue }
+                    let c = cleanReplyLine(content)
+                    if !c.isEmpty { out["agy"] = c; break }
+                }
+            }
+        }
+        // 3. Codex: newest session JSONL -> last assistant message text
+        if let xf = newestFile(in: HOME.appendingPathComponent(".codex/sessions"), ext: "jsonl"),
+           let txt = tailString(of: xf) {
+            for line in txt.split(separator: "\n").reversed() {
+                guard line.contains("\"agent_message\"") || line.contains("\"assistant\""),
+                      let d = String(line).data(using: .utf8),
+                      let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { continue }
+                if let p = obj["payload"] as? [String: Any] {
+                    if let msg = p["message"] as? String {
+                        let c = cleanReplyLine(msg)
+                        if !c.isEmpty { out["codex"] = c; break }
+                    }
+                    if let arr = p["content"] as? [[String: Any]] {
+                        for blk in arr {
+                            if let t = blk["text"] as? String {
+                                let c = cleanReplyLine(t)
+                                if !c.isEmpty { out["codex"] = c; break }
+                            }
+                        }
+                    }
+                }
+                if out["codex"] != nil { break }
+            }
+        }
+        return out
+    }
+
     // MARK: menu
     @objc func click() {
         dismissBanner(animated: false)
@@ -1541,6 +1834,22 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                       action: #selector(triggerUpdateMenu), keyEquivalent: "").target = self
             m.addItem(.separator())
         }
+        let fl = NSMenuItem(title: tr("🛰 바탕화면 우주 사무실", "🛰 Floating Desktop Station"), action: #selector(toggleFloatingMenu), keyEquivalent: "")
+        fl.target = self; fl.state = floatingEnabled() ? .on : .off
+        m.addItem(fl)
+        let pip = NSMenuItem(title: tr("📌 항상 위 (PiP) 모드", "📌 Always on Top (PiP)"), action: #selector(toggleFloatingLayerMenu), keyEquivalent: "")
+        pip.target = self; pip.state = (floatingEnabled() && floatingLayer() == "pip") ? .on : .off
+        m.addItem(pip)
+        let fsz = NSMenuItem(title: tr("📐 플로팅 크기", "📐 Floating Size"), action: nil, keyEquivalent: ""); let fszm = NSMenu()
+        for (k, title) in [("s", tr("작게 (S)", "Small (S)")), ("m", tr("보통 (M)", "Medium (M)")), ("l", tr("크게 (L)", "Large (L)"))] {
+            let it = NSMenuItem(title: title, action: #selector(setFloatingScaleMenu(_:)), keyEquivalent: "")
+            it.target = self; it.representedObject = k
+            it.state = floatingScale() == k ? .on : .off
+            fszm.addItem(it)
+        }
+        fsz.submenu = fszm; m.addItem(fsz)
+        m.addItem(.separator())
+
         let cc = claudeConnected()
         m.addItem(withTitle: cc ? tr("✓ Claude Code 연결됨 — 연결 끊기", "✓ Claude Code Connected — Disconnect") : tr("Claude Code 연결…", "Connect Claude Code…"),
                   action: cc ? #selector(disconnectClaude) : #selector(connectClaude), keyEquivalent: "").target = self
