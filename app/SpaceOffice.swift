@@ -338,7 +338,6 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 config["floatingZoom"] = clamped
                 applyFloatingFrame(animated: false)
                 scheduleSaveFloatingState()
-                push(force: true)
             }
         case "resizeFloatingDelta":
             if let dx = num(body["dx"]), let dy = num(body["dy"]), !floatingCollapsed() {
@@ -356,6 +355,11 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             saveConfig()
             applyFloatingFrame(animated: true)
             push(force: true)
+        case "startDrag":
+            if let fp = floatingPanel, let ev = NSApp.currentEvent {
+                fp.performDrag(with: ev)
+                scheduleSaveFloatingPos(fp.frame.origin)
+            }
         case "moveFloating":
             if let fp = floatingPanel, let dx = num(body["dx"]), let dy = num(body["dy"]) {
                 var o = fp.frame.origin
@@ -1588,7 +1592,7 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         return legacy == "s" ? 0.78 : (legacy == "l" ? 1.25 : 1.0)
     }
     func currentFloatingSize() -> NSSize {
-        if floatingCollapsed() { return NSSize(width: 88, height: 88) }
+        if floatingCollapsed() { return NSSize(width: 118, height: 118) }
         let z = CGFloat(floatingZoom())
         return NSSize(width: round(520 * z), height: round(340 * z))
     }
@@ -1640,6 +1644,9 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         panel.contentView = fw
         floatingPanel = panel
         floatingWeb = fw
+        NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
+            if let o = self?.floatingPanel?.frame.origin { self?.scheduleSaveFloatingPos(o) }
+        }
         applyFloatingLayer()
         panel.orderFront(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [weak self] in

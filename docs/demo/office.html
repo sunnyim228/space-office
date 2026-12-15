@@ -149,73 +149,95 @@ html.floating #wrap{width:100vw;height:100vh;box-shadow:none!important;border:no
 html.floating .hd,html.floating .ft,html.floating .panel,html.floating .todoBox,html.floating .voyagePill,html.floating .zoomBadge,html.floating .orbitHint,html.floating .focusPill,html.floating .empty{display:none!important}
 html.floating .stage{width:100vw;height:100vh;border-radius:0}
 
-/* Collapsed Floating Spaceship Toggle Button (88x88 transparent window!) */
-.ufoDock{display:none;position:fixed;inset:0;align-items:center;justify-content:center;cursor:grab;user-select:none;z-index:40}
+/* Collapsed Floating Transparent Rocket with Orbiting Working Planets! */
+.ufoDock{display:none;position:fixed;inset:0;align-items:center;justify-content:center;cursor:grab;user-select:none;z-index:40;background:transparent!important}
 .ufoDock:active{cursor:grabbing}
 html.floating.collapsed .ufoDock{display:flex}
 html.floating.collapsed .stage{display:none!important}
-.ufoOrb{position:relative;width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(148,132,255,0.92),rgba(48,38,108,0.94) 68%,rgba(24,20,58,0.96));border:1.8px solid rgba(164,224,255,0.65);box-shadow:0 10px 26px rgba(10,8,34,0.52),0 0 18px rgba(124,232,255,0.36);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:ufoFloat 2.8s ease-in-out infinite;transition:transform .16s ease}
-.ufoOrb:hover{transform:scale(1.08)}
-.ufoGlyph{font-size:28px;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.4))}
-.ufoLbl{font-size:8.5px;font-weight:800;color:#C8F4FF;letter-spacing:.2px;margin-top:2px}
-.ufoBadge{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#FF4D5A;color:#fff;font-size:10px;font-weight:900;display:none;align-items:center;justify-content:center;border:2px solid #1C1742;box-shadow:0 3px 10px rgba(255,77,90,0.55)}
+.rocketStage{position:relative;width:108px;height:108px;display:flex;align-items:center;justify-content:center;background:transparent!important}
+.rocketRing{position:absolute;width:88px;height:88px;border-radius:50%;border:1.2px dashed rgba(174,226,255,0.42);pointer-events:none;animation:orbitSpin 14s linear infinite}
+.rocketSvg{width:54px;height:54px;filter:drop-shadow(0 8px 14px rgba(14,10,42,0.52));animation:ufoFloat 2.4s ease-in-out infinite;transition:transform .16s ease;position:relative;z-index:2}
+.rocketStage:hover .rocketSvg{transform:scale(1.1) rotate(-4deg)}
+.rocketFlame{transform-origin:32px 49px;animation:flameFlicker .32s ease-in-out infinite alternate}
+.rocketOrbit{position:absolute;inset:0;pointer-events:none;z-index:3}
+.orbitSat{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;display:flex;align-items:center;justify-content:center;font-size:15px;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.45))}
+.orbitSat.work{filter:drop-shadow(0 0 8px rgba(77,255,176,0.9))}
+.orbitSat.ask{filter:drop-shadow(0 0 9px rgba(255,77,90,0.95));animation:askPulse .7s ease-in-out infinite alternate}
+.ufoBadge{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#FF4D5A;color:#fff;font-size:10px;font-weight:900;display:none;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.9);box-shadow:0 3px 10px rgba(255,77,90,0.6);z-index:5}
 .ufoBadge.on{display:inline-flex}
-.ufoDot{position:absolute;bottom:4px;right:5px;width:10px;height:10px;border-radius:50%;background:#3CE8A2;border:2px solid #1E1846;box-shadow:0 0 8px #3CE8A2;display:none}
-.ufoDot.on{display:block}
-@keyframes ufoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes ufoFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes flameFlicker{0%{transform:scaleY(0.84) scaleX(0.92)}100%{transform:scaleY(1.18) scaleX(1.06)}}
+@keyframes orbitSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes askPulse{from{transform:scale(0.95)}to{transform:scale(1.18)}}
 
-/* Hover-only Floating Mini Bar + Free-Resize Corner Grip */
-.floatDock{display:none;position:absolute;left:50%;bottom:8px;transform:translateX(-50%) translateY(6px);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:22;background:rgba(18,16,38,0.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.22);border-radius:99px;padding:4px 7px;align-items:center;gap:4px;box-shadow:0 8px 24px rgba(8,6,24,0.46)}
+/* Minimal Hover-only Floating Bar: Smooth Zoom Slider + Rocket Collapse (NO cluttered pin/dash buttons!) */
+.floatDock{display:none;position:absolute;left:50%;bottom:8px;transform:translateX(-50%) translateY(6px);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:22;background:rgba(18,16,38,0.76);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.22);border-radius:99px;padding:5px 10px;align-items:center;gap:7px;box-shadow:0 8px 24px rgba(8,6,24,0.45)}
 html.floating:not(.collapsed) .floatDock{display:inline-flex}
 html.floating:not(.collapsed):hover .floatDock,html.floating .floatDock:hover{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
-.fdBtn{border:none;background:rgba(255,255,255,0.12);color:#fff;font-size:10px;font-weight:700;padding:3.5px 7.5px;border-radius:99px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;transition:background .15s}
-.fdBtn:hover{background:rgba(255,255,255,0.26)}
-.fdBtn.on{background:#7456E8;color:#fff}
-.fdBtn.dash{background:linear-gradient(135deg,#38C8B8,#5B6EF5);color:#fff}
+.fdBtn{border:none;background:rgba(255,255,255,0.14);color:#fff;font-size:10.5px;font-weight:700;padding:3.5px 8px;border-radius:99px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;transition:background .15s}
+.fdBtn:hover{background:rgba(255,255,255,0.28)}
+.fdSlider{-webkit-appearance:none;appearance:none;width:92px;height:4px;border-radius:99px;background:rgba(255,255,255,0.26);outline:none;cursor:pointer}
+.fdSlider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:13px;height:13px;border-radius:50%;background:#8EF2FF;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.4);cursor:pointer}
 .fdZoom{font-size:9.5px;font-weight:800;color:#C8E8FF;min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
-.fdSep{width:1px;height:11px;background:rgba(255,255,255,0.2)}
-.floatResize{display:none;position:absolute;right:8px;bottom:8px;width:24px;height:24px;border-radius:99px;background:rgba(18,16,38,0.68);border:1px solid rgba(255,255,255,0.24);color:#CFE8FF;font-size:11px;align-items:center;justify-content:center;cursor:nwse-resize;opacity:0;transition:opacity .2s;z-index:23}
-html.floating:not(.collapsed) .floatResize{display:flex}
-html.floating:not(.collapsed):hover .floatResize{opacity:0.9}
+.fdSep{width:1px;height:12px;background:rgba(255,255,255,0.22)}
 
-/* Mission Control Glass Dashboard Overlay (opens when clicking the back-wall LED board or 📡 관제!) */
-.mDash{display:none;position:absolute;inset:12px;z-index:30;background:rgba(16,18,38,0.90);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1.5px solid rgba(132,226,255,0.34);border-radius:18px;box-shadow:0 20px 52px rgba(6,5,24,0.62);color:#fff;flex-direction:column;overflow:hidden}
+/* Menu Bar Mission Control Dashboard (Stages: Before / In Progress / Done + Bottom Quota & Recovery Time) */
+.mDash{display:none;border-top:1.5px solid #EAE2FA;background:linear-gradient(180deg,#161834 0%,#1E1F42 100%);color:#fff;flex-direction:column;max-height:330px}
 .mDash.on{display:flex}
-.mdHd{display:flex;align-items:center;justify-content:space-between;padding:10px 13px 8px;border-bottom:1px solid rgba(255,255,255,0.10);background:rgba(124,232,255,0.06)}
-.mdTitle{font-size:12.5px;font-weight:800;color:#92F0FF;display:flex;align-items:center;gap:6px}
-.mdLive{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;color:#4DFFB0;background:rgba(77,255,176,0.14);padding:2px 7px;border-radius:99px}
-.mdLive i{width:5.5px;height:5.5px;border-radius:50%;background:#4DFFB0;display:inline-block}
-.mdX{border:none;background:rgba(255,255,255,0.12);color:#fff;width:24px;height:24px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+html.floating .mDash{display:none!important}
+.mdHd{display:flex;align-items:center;justify-content:space-between;padding:9px 12px 7px;border-bottom:1px solid rgba(255,255,255,0.10);background:rgba(124,232,255,0.06)}
+.mdTitle{font-size:12px;font-weight:800;color:#92F0FF;display:flex;align-items:center;gap:6px}
+.mdLive{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:800;color:#4DFFB0;background:rgba(77,255,176,0.15);padding:2px 6px;border-radius:99px}
+.mdLive i{width:5px;height:5px;border-radius:50%;background:#4DFFB0;display:inline-block}
+.mdX{border:none;background:rgba(255,255,255,0.12);color:#fff;width:22px;height:22px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer}
 .mdX:hover{background:rgba(255,255,255,0.24)}
-.mdBody{flex:1;overflow-y:auto;padding:9px 11px;display:flex;flex-direction:column;gap:7px}
-.mdCard{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:8px 10px;display:flex;align-items:center;gap:9px;transition:background .14s}
-.mdCard:hover{background:rgba(255,255,255,0.11)}
-.mdCard.ask{background:rgba(255,77,90,0.16);border-color:rgba(255,77,90,0.48)}
+.mdBody{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.mdSec{display:flex;flex-direction:column;gap:5px}
+.mdSecHd{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;font-weight:800;letter-spacing:.3px;color:rgba(186,204,244,0.82);padding:0 2px}
+.mdSecHd b{font-size:9.5px;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,0.1)}
+.mdCard{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.11);border-radius:10px;padding:7px 9px;display:flex;align-items:center;gap:8px}
+.mdCard.ask{background:rgba(255,77,90,0.17);border-color:rgba(255,77,90,0.48)}
 .mdCard.work{border-color:rgba(60,232,162,0.42)}
-.mdIco{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,0.10);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.mdCard.done{border-color:rgba(184,158,255,0.34)}
+.mdIco{width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,0.10);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
 .mdMid{flex:1;min-width:0}
-.mdTop{display:flex;align-items:center;gap:6px;margin-bottom:2px}
-.mdName{font-size:11.5px;font-weight:800;color:#fff}
-.mdPill{font-size:9.5px;font-weight:800;padding:1.5px 6px;border-radius:99px}
-.mdPct{margin-left:auto;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
-.mdMsg{font-size:11px;color:rgba(235,242,255,0.88);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mdSub{font-size:9.5px;color:rgba(182,196,232,0.72);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mdGo{border:none;border-radius:8px;padding:5px 9px;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;background:rgba(148,124,255,0.28);color:#E5DCFF}
-.mdGo:hover{background:rgba(148,124,255,0.48)}
+.mdTop{display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.mdName{font-size:11px;font-weight:800;color:#fff}
+.mdPill{font-size:9px;font-weight:800;padding:1px 5.5px;border-radius:99px}
+.mdTime{margin-left:auto;font-size:9px;color:rgba(186,200,235,0.72)}
+.mdMsg{font-size:10.8px;color:rgba(238,244,255,0.92);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdGo{border:none;border-radius:7px;padding:4.5px 8px;font-size:9.5px;font-weight:800;cursor:pointer;flex-shrink:0;background:rgba(148,124,255,0.28);color:#ECE4FF}
+.mdGo:hover{background:rgba(148,124,255,0.5)}
 .mdCard.ask .mdGo{background:#E83848;color:#fff}
-.mdFt{padding:7px 11px;border-top:1px solid rgba(255,255,255,0.10);display:flex;align-items:center;justify-content:space-between;font-size:10px;color:rgba(190,206,242,0.78);background:rgba(0,0,0,0.18)}
-.mdFtBtn{border:none;background:rgba(255,255,255,0.12);color:#DDE8FF;font-size:10px;font-weight:700;padding:3.5px 9px;border-radius:99px;cursor:pointer}
-.mdFtBtn:hover{background:rgba(255,255,255,0.22)}
+/* Bottom Usage & Recovery Strip inside Mission Control */
+.mdQuota{padding:7px 10px 8px;border-top:1px solid rgba(255,255,255,0.10);background:rgba(8,10,24,0.42);display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.mqItem{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.10);border-radius:9px;padding:5.5px 7.5px;display:flex;flex-direction:column;gap:3px}
+.mqTop{display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:800}
+.mqBar{height:4px;background:rgba(255,255,255,0.14);border-radius:99px;overflow:hidden}
+.mqBar i{display:block;height:100%;border-radius:99px}
+.mqRst{font-size:9px;color:rgba(184,202,240,0.76);display:flex;justify-content:space-between}
 
 .fbub.clickable{pointer-events:auto;cursor:pointer}
 .fbub.clickable:hover{transform:translate(-50%,-100%) scale(1.06)}
 </style>
 <div class="ufoDock" id="ufoDock">
-  <div class="ufoOrb" id="ufoOrb" title="클릭해 우주 사무실 열기 · 드래그 이동">
-    <span class="ufoGlyph">🛸</span>
-    <span class="ufoLbl" id="ufoLbl">OFFICE</span>
+  <div class="rocketStage" id="rocketStage" title="클릭해 우주 사무실 열기 · 드래그 이동">
+    <div class="rocketRing"></div>
+    <svg class="rocketSvg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g class="rocketFlame">
+        <path d="M26 48 C27 57 32 61 32 61 C32 61 37 57 38 48 Z" fill="#FF8B3D"/>
+        <path d="M29 48 C29.5 54 32 57 32 57 C32 57 34.5 54 35 48 Z" fill="#FFE66D"/>
+      </g>
+      <path d="M21 38 L13 46 L22 45 Z" fill="#FF5D73"/>
+      <path d="M43 38 L51 46 L42 45 Z" fill="#FF5D73"/>
+      <path d="M32 7 C23 16 21 29 22 45 L42 45 C43 29 41 16 32 7 Z" fill="#F6F4FF" stroke="#CFC4F5" stroke-width="1.6"/>
+      <path d="M32 7 C28 11 25.5 16 24.4 20 L39.6 20 C38.5 16 36 11 32 7 Z" fill="#FF5D73"/>
+      <circle cx="32" cy="30" r="6.2" fill="#46C8FF" stroke="#6E58D6" stroke-width="2.2"/>
+      <circle cx="30" cy="28" r="2" fill="#FFFFFF" opacity="0.85"/>
+      <rect x="25" y="45" width="14" height="4" rx="2" fill="#5D528E"/>
+    </svg>
+    <div class="rocketOrbit" id="rocketOrbit"></div>
     <span class="ufoBadge" id="ufoBadge"></span>
-    <span class="ufoDot" id="ufoDot"></span>
   </div>
 </div>
 <div id="wrap">
@@ -227,31 +249,26 @@ html.floating:not(.collapsed):hover .floatResize{opacity:0.9}
     <div class="orbitHint" id="orbitHint">드래그 회전 · 클릭 줌</div>
     <button class="focusPill" id="focusPill" onclick="toggleTodos()"></button>
     <div class="floatDock" id="floatDock">
-      <button class="fdBtn dash" onclick="toggleMissionDash()">📡 관제</button>
+      <span class="fdBtn" id="fdMove" style="cursor:grab" title="드래그해 창 이동">✥</span>
       <span class="fdSep"></span>
-      <button class="fdBtn" onclick="stepFloatZoom(-0.12)" title="작게">−</button>
+      <span style="font-size:10px;opacity:.85">🔍</span>
+      <input class="fdSlider" id="fdSlider" type="range" min="55" max="185" step="2" value="100" oninput="onFloatSlider(this.value)">
       <span class="fdZoom" id="fdZoom">100%</span>
-      <button class="fdBtn" onclick="stepFloatZoom(0.12)" title="크게">+</button>
       <span class="fdSep"></span>
-      <button class="fdBtn on" id="fdLayer" onclick="nativeMsg({action:'toggleFloatingLayer'})">📌 위</button>
-      <button class="fdBtn" onclick="nativeMsg({action:'toggleFloatingCollapse'})" title="우주선으로 접기">🛸</button>
+      <button class="fdBtn" onclick="nativeMsg({action:'toggleFloatingCollapse'})" title="로켓트로 접기">🚀</button>
     </div>
-    <div class="floatResize" id="floatResize" title="드래그해 자유 배율 조절">⤡</div>
-    <div class="mDash" id="mDash">
-      <div class="mdHd">
-        <div class="mdTitle">🛰 AI 관제 대시보드 <span class="mdLive"><i></i>LIVE</span></div>
-        <button class="mdX" onclick="toggleMissionDash(false)">✕</button>
-      </div>
-      <div class="mdBody" id="mdBody"></div>
-      <div class="mdFt">
-        <span id="mdMeta">0토큰 로컬 관제</span>
-        <button class="mdFtBtn" onclick="nativeMsg({action:'openPopover'})">⚙ 설정 · 스타일</button>
-      </div>
+  </div>
+  <div class="mDash" id="mDash">
+    <div class="mdHd">
+      <div class="mdTitle">🛰 AI 관제탑 <span class="mdLive"><i></i>LIVE</span></div>
+      <button class="mdX" onclick="toggleMissionDash(false)">✕</button>
     </div>
+    <div class="mdBody" id="mdBody"></div>
+    <div class="mdQuota" id="mdQuota"></div>
   </div>
   <div class="panel" id="panel"></div>
   <div class="todoBox" id="todoBox"></div>
-  <div class="ft"><div class="tabs" id="tabs"><span>출근 대기 중</span></div><button class="todoBtn" id="todoBtn" onclick="toggleTodos()">📌 오늘 할 일</button></div>
+  <div class="ft"><div class="tabs" id="tabs"><span>출근 대기 중</span></div><button class="todoBtn" id="dashBtn" onclick="toggleMissionDash()">📡 관제</button><button class="todoBtn" id="todoBtn" onclick="toggleTodos()">📌 할 일</button></div>
   <div class="toast" id="toast"><b id="tt"></b><span id="tb"></span></div>
   <div class="empty" id="empty"></div>
 </div>
@@ -306,15 +323,17 @@ const WARDROBE={
 };
 const RC=[
   {k:'onsen',e:'♨',n:'우주 온천 반신욕',en:'Hot spring soak',w:3},
+  {k:'paint',e:'🎨',n:'우주 풍경 그림 그리기',en:'Painting space art',w:3},
+  {k:'cook',e:'🍳',n:'우주 셰프 요리 타임',en:'Cooking in kitchen',w:3},
+  {k:'yoga',e:'🧘',n:'요가 매트 스트레칭',en:'Yoga stretching',w:2},
   {k:'treadmill',e:'🏃',n:'러닝머신 달리기',en:'Treadmill run',w:2},
   {k:'dumbbell',e:'💪',n:'덤벨 운동',en:'Lifting weights',w:2},
-  {k:'beanbag',e:'🛋',n:'빈백 낮잠',en:'Beanbag chill',w:3},
+  {k:'beanbag',e:'🛋',n:'빈백 낮잠',en:'Beanbag chill',w:2},
   {k:'book',e:'📚',n:'우주 도감 독서',en:'Space reading',w:2},
-  {k:'coffee',e:'☕',n:'에스프레소 휴식',en:'Espresso break',w:2},
+  {k:'coffee',e:'☕',n:'여유로운 티타임',en:'Tea time break',w:3},
   {k:'eat',e:'🍜',n:'휴게실 라면 타임',en:'Ramen break',w:2},
   {k:'window',e:'🪐',n:'창밖 별구경',en:'Stargazing',w:2},
-  {k:'charge',e:'🔌',n:'크리스탈 충전',en:'Crystal recharge',w:2},
-  {k:'sleep',e:'💤',n:'수면 캡슐 낮잠',en:'Sleep pod nap',w:2}
+  {k:'charge',e:'🔌',n:'크리스탈 충전',en:'Crystal recharge',w:1}
 ];
 const BANTER={
   ko:{work:['코딩 집중 중 ⌨','코드 정리하는 중','작업 진행 중 ✨','거의 마무리 단계'],idle:['에스프레소 한 잔 ☕','잠깐 숨 고르는 중','다음 작업 대기 중','정거장 산책 중'],tired:['에너지 얼마 안 남음 💦','곧 회복하러 가야 할 듯']},
@@ -340,18 +359,21 @@ function seatOf(i){const arr=AG.length>3?SEAT4:SEAT3;return arr[Math.min(i,arr.l
 const DOOR=[5.7,1.8];
 const SPOT={
   eat:[1.42,4.22],charge:[2.75,2.65],sleep:[0.58,2.75],gym:[5.14,3.96],treadmill:[5.14,3.96],
-  dumbbell:[3.82,3.44],beanbag:[1.25,1.45],book:[0.92,0.78],coffee:[0.74,3.72],
+  dumbbell:[3.82,3.44],yoga:[4.22,3.88],paint:[2.06,3.48],cook:[0.76,4.28],
+  beanbag:[1.25,1.45],book:[0.92,0.78],coffee:[0.74,3.72],
   window:[0.56,2.22],massage:[1.85,2.75],onsen:[2.76,4.46]
 };
 const DONE=[3.0,3.2];
 const ROAM_SPOTS=[
   {pos:null, act:null, msg:'자리에서 잠깐 휴식 ☕', en:'Quick desk break ☕'},
+  {pos:[2.06,3.48], act:'paint', msg:'우주 그림 그리는 중 🎨', en:'Painting cosmic art 🎨'},
+  {pos:[0.76,4.28], act:'cook', msg:'보글보글 우주 요리 중 🍳', en:'Cooking space meal 🍳'},
+  {pos:[4.22,3.88], act:'yoga', msg:'요가 매트 스트레칭 🧘', en:'Yoga stretching 🧘'},
   {pos:[0.74,3.72], act:'coffee', msg:'여유롭게 티타임 ☕♪', en:'Cozy tea time ☕♪'},
   {pos:[1.35,4.15], act:'coffee', msg:'티타임 한 잔의 여유 🍵♪', en:'Relaxed tea break 🍵♪'},
   {pos:[0.92,0.78], act:'book', msg:'우주 도감 읽는 중 📚', en:'Reading space docs 📚'},
   {pos:[1.25,1.45], act:'beanbag', msg:'빈백에 폭 안겨 휴식 ♪', en:'Chilling on beanbag ♪'},
   {pos:[0.56,2.22], act:'window', msg:'창밖 우주 구경 🪐', en:'Stargazing 🪐'},
-  {pos:[5.32,2.24], act:'water', msg:'시원한 물 한 잔 💧', en:'Hydrating 💧'},
   {pos:[5.14,3.96], act:'treadmill', msg:'러닝머신 달리는 중 🏃', en:'Treadmill run 🏃'},
   {pos:[3.82,3.44], act:'dumbbell', msg:'덤벨 운동 중 💪', en:'Lifting weights 💪'},
   {pos:[1.42,4.22], act:'snack', msg:'휴게실 라면 타임 🍜', en:'Ramen break 🍜'},
@@ -988,6 +1010,33 @@ function addPlant(gx,gz,scale=1){
   stationGrp.add(g);
 }
 addPlant(2.02,0.32,1.0);
+
+// 4.3b 3D Art Easel (Painting Canvas 🎨) & Mini Cooking Stove (Cooking 🍳) for lively pet activities!
+const easelGrp=new THREE.Group();easelGrp.position.set(gx2x(2.05),0.04,gz2z(3.08));
+// Wooden A-frame easel legs
+const el1=mkCyl(0.022,0.026,0.92,6,woodSide,-0.16,0.44,0.04);el1.rotation.z=-0.12;easelGrp.add(el1);
+const el2=mkCyl(0.022,0.026,0.92,6,woodSide,0.16,0.44,0.04);el2.rotation.z=0.12;easelGrp.add(el2);
+const el3=mkCyl(0.022,0.026,0.92,6,woodSide,0,0.42,-0.18);el3.rotation.x=0.35;easelGrp.add(el3);
+easelGrp.add(mkBox(0.56,0.04,0.08,woodTop,0,0.38,0.10));
+// Colorful cosmic canvas on easel
+function makeArtTex(){
+  const c=document.createElement('canvas');c.width=128;c.height=96;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,128,96);g.addColorStop(0,'#2B2168');g.addColorStop(0.6,'#8E5CE8');g.addColorStop(1,'#FFB2C8');
+  x.fillStyle=g;x.fillRect(0,0,128,96);
+  x.fillStyle='#FFE680';x.beginPath();x.arc(38,34,15,0,7);x.fill();
+  x.fillStyle='#6CE8FF';x.beginPath();x.arc(92,56,12,0,7);x.fill();
+  x.strokeStyle='#FFF4C2';x.lineWidth=3;x.beginPath();x.ellipse(92,58,22,6,-0.25,0,7);x.stroke();
+  const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx;
+}
+const artBoard=mkBox(0.50,0.40,0.035,new THREE.MeshStandardMaterial({map:makeArtTex(),roughness:0.5}),0,0.60,0.06);
+artBoard.rotation.x=-0.14;easelGrp.add(artBoard);
+stationGrp.add(easelGrp);
+
+// Mini Induction Stove & Glowing Burner on Kitchen Counter (for 🍳 Cooking!)
+const stoveGrp=new THREE.Group();stoveGrp.position.set(gx2x(0.36),0.56,gz2z(4.28));
+stoveGrp.add(mkBox(0.38,0.04,0.38,clay(0x2E3252,0.3,0.4),0,0,0));
+stoveGrp.add(mkCyl(0.11,0.11,0.02,16,clay(0xFF6B4A,0.2,0,0xFF6B4A,0.85),0,0.025,0,false,false));
+stationGrp.add(stoveGrp);
 addPlant(5.74,4.58,0.85);
 
 // 4.4 3D Workstations (Dynamic 3 or 4 desks + swivel chairs + glowing laptops + mugs!)
@@ -1474,6 +1523,24 @@ function createPlanetRig(a){
   bookProp.add(pgL,pgR);bookProp.visible=false;bodyGrp.add(bookProp);
   // 4. Steaming Cup in right hand!
   const cupProp=mkCyl(0.055,0.048,0.11,10,clay(0xFFFFFF,0.3,0),0,0.04,0.08);cupProp.visible=false;handR.add(cupProp);
+  // 4b. Paint Brush (right hand) & Artist Palette (left hand) for 🎨 Painting!
+  const brushProp=new THREE.Group();
+  brushProp.add(mkCyl(0.014,0.018,0.24,8,clay(0xD89A58,0.6,0),0,0.08,0.08));
+  brushProp.add(mkSph(0.032,clay(0xFF7AA8,0.35,0,0xFF7AA8,0.35),0,0.20,0.08,false,false));
+  brushProp.rotation.x=0.65;brushProp.visible=false;handR.add(brushProp);
+  // 4c. Chef Toque Hat (head) & Frying Pan with Egg (right hand) for 🍳 Cooking!
+  const chefHat=new THREE.Group();chefHat.position.set(0,0.36,0);
+  chefHat.add(mkCyl(0.16,0.15,0.12,14,clay(0xFFFFFF,0.75,0),0,0.06,0));
+  chefHat.add(mkSph(0.14,clay(0xFFFFFF,0.8,0),-0.07,0.17,0));
+  chefHat.add(mkSph(0.14,clay(0xFFFFFF,0.8,0),0.07,0.17,0));
+  chefHat.add(mkSph(0.15,clay(0xFFFFFF,0.8,0),0,0.20,0));
+  chefHat.visible=false;bodyGrp.add(chefHat);
+  const panProp=new THREE.Group();
+  panProp.add(mkCyl(0.016,0.016,0.16,8,clay(0x3A3656,0.4,0.4),0,0,0.08).rotateX(Math.PI/2));
+  panProp.add(mkCyl(0.11,0.10,0.035,14,clay(0x2B2942,0.35,0.45),0,0,0.24));
+  panProp.add(mkCyl(0.06,0.06,0.015,12,clay(0xFFFDF5,0.4,0),0,0.02,0.24,false,false));
+  panProp.add(mkSph(0.028,clay(0xFFC83D,0.3,0,0xFFB82E,0.3),0,0.03,0.24,false,false));
+  panProp.visible=false;handR.add(panProp);
   // 5. Flying cyan sweat drop (treadmill / strained workload)
   const sweat=mkSph(0.036,clay(0x7CE8FF,0.15,0,0x7CE8FF,0.7),-0.34,0.22,0.15,false,false);sweat.visible=false;bodyGrp.add(sweat);
   // 6. Floating holographic work sparks rising above the planet when actively coding/working!
@@ -1522,7 +1589,7 @@ function createPlanetRig(a){
 
   const baseEmissive=new THREE.Color(colHex);
   const baseEmissiveInt=kind==='sun'?0.48:0.24;
-  const rig={root,bodyGrp,sphere,sphMat,baseEmissive,baseEmissiveInt,glowSp,cloudShell,sunFlares,eyeL,eyeR,chL,chR,mouth,handL,handR,footL,footR,towel,dbL,dbR,bookProp,cupProp,sweat,workSparks,selRing,styleSlot,ageSprout,ageRing1,ageRing2,ageSatGrp,ageMoon1,ageMoon2,ageHalo,kind,styleSig:''};
+  const rig={root,bodyGrp,sphere,sphMat,baseEmissive,baseEmissiveInt,glowSp,cloudShell,sunFlares,eyeL,eyeR,chL,chR,mouth,handL,handR,footL,footR,towel,dbL,dbR,bookProp,cupProp,brushProp,chefHat,panProp,sweat,workSparks,selRing,styleSlot,ageSprout,ageRing1,ageRing2,ageSatGrp,ageMoon1,ageMoon2,ageHalo,kind,styleSig:''};
   syncRigStyle(rig,a);
   scene.add(root);
   return rig;
@@ -1878,11 +1945,12 @@ function renderHeader(){
   const tools=['claude','agy','gemini','codex'].filter(t=>usageOf(t));
   const ic={claude:'☀',agy:'🌍',gemini:'🔱',codex:'🔴'};
   const nm={claude:'Claude',agy:'AGY',gemini:'Gemini',codex:'GPT'};
+  const effUsed=u=>u.limitKind?100:(u.h5!=null?u.h5:(u.wk!=null?u.wk:0));
   if(tools.length>=3){
     hd.innerHTML=(askN?`<span class="askpill">✋${askN}</span>`:'')+tools.map((t,idx)=>{
-      const u=usageOf(t);
-      const rem=Math.round(Math.max(0,100-u.h5));
-      const col=u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
+      const u=usageOf(t), used=effUsed(u);
+      const rem=Math.round(Math.max(0,100-used));
+      const col=used>=90?'#E0473F':used>=70?'#F0A020':'#2FBF8A';
       return (idx?'<div class="sep"></div>':'')+`<div class="ubox" onclick="selectAgent('${t}')" title="${nm[t]} ${rem}%">
         <span class="lbl">${ic[t]}</span>
         <div class="bb"><i style="width:${rem}%;background:${col}"></i></div>
@@ -1891,24 +1959,25 @@ function renderHeader(){
     }).join('');
   }else if(tools.length===2){
     hd.innerHTML=(askN?`<span class="askpill">✋ ${askN}</span>`:'')+tools.map((t,idx)=>{
-      const u=usageOf(t);
-      const rem=Math.round(Math.max(0,100-u.h5));
-      const col=u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
-      const wkRem=u.wk!=null?Math.round(Math.max(0,100-u.wk)):null;
-      const wkCol=u.wk>=90?'#E0473F':u.wk>=70?'#F0A020':'#2F9E8A';
+      const u=usageOf(t), used=effUsed(u);
+      const rem=Math.round(Math.max(0,100-used));
+      const col=used>=90?'#E0473F':used>=70?'#F0A020':'#2FBF8A';
+      const wkRem=u.h5!=null&&u.wk!=null?Math.round(Math.max(0,100-u.wk)):null;
+      const wkCol=(u.wk||0)>=90?'#E0473F':(u.wk||0)>=70?'#F0A020':'#2F9E8A';
       const wkTag=wkRem!=null?`<span class="rst" style="color:${wkCol}">${T('주','W')}${u.est?'~':''}${wkRem}%</span>`:'';
       return (idx?'<div class="sep"></div>':'')+`<div class="ubox" onclick="selectAgent('${t}')" title="${nm[t]}">
         <span class="lbl">${ic[t]}</span>
         <div class="bb"><i style="width:${rem}%;background:${col}"></i></div>
-        <span class="pct" style="color:${col}">5h ${u.est?'~':''}${rem}%</span>
+        <span class="pct" style="color:${col}">${u.h5!=null?'5h ':''}${u.est?'~':''}${rem}%</span>
         ${wkTag}
       </div>`;
     }).join('');
   }else if(tools.length===1){
-    const t=tools[0], u=usageOf(t);
-    const rem=Math.round(Math.max(0,100-u.h5));
-    const col=u.h5>=90?'#E0473F':u.h5>=70?'#F0A020':'#2FBF8A';
-    const rst=u.r5?T('리셋 ','Reset ')+fmtReset(u.r5-nowS()):'';
+    const t=tools[0], u=usageOf(t), used=effUsed(u);
+    const rem=Math.round(Math.max(0,100-used));
+    const col=used>=90?'#E0473F':used>=70?'#F0A020':'#2FBF8A';
+    const rTs=u.r5||u.rw;
+    const rst=rTs?T('리셋 ','Reset ')+fmtReset(rTs-nowS()):'';
     hd.innerHTML=`${askN?`<span class="askpill">✋ ${T('확인','Ask')} ${askN}</span>`:''}<span class="lbl">${ic[t]} ${nm[t]} ${T('남음','left')}</span><div class="bb"><i style="width:${rem}%;background:${col}"></i></div><span class="pct" style="color:${col}">${u.est?'~':''}${rem}%</span>${rst?`<span class="rst">· ${rst}</span>`:''}`;
   }else{
     const wkN=ST.filter(x=>x&&x.s==='work').length;
@@ -2227,129 +2296,191 @@ window.spaceUpdate=function(d){
     if(typeof d.floatingZoom==='number')FLOAT_ZOOM=d.floatingZoom;
     FLOAT_COLLAPSED=!!d.floatingCollapsed;
     document.documentElement.classList.toggle('collapsed',FLOAT_COLLAPSED);
-    const flBtn=document.getElementById('fdLayer');
-    if(flBtn){
-      const isPip=(d.floatingLayer!=='desktop');
-      flBtn.textContent=isPip?T('📌 위','📌 Top'):T('🖼 바탕','🖼 Desk');
-      flBtn.classList.toggle('on',isPip);
-    }
-    const fzEl=document.getElementById('fdZoom');
-    if(fzEl)fzEl.textContent=Math.round(FLOAT_ZOOM*100)+'%';
-    // Update collapsed 🛸 spaceship orb live badges
+    const pct=Math.round(FLOAT_ZOOM*100);
+    const fzEl=document.getElementById('fdZoom');if(fzEl)fzEl.textContent=pct+'%';
+    const fsl=document.getElementById('fdSlider');if(fsl&&document.activeElement!==fsl)fsl.value=String(pct);
+    // Update collapsed transparent 🚀 Rocket + orbiting working/active planets!
     const askCnt=AG.filter((_,i)=>ST[i]&&ST[i].s==='ask').length;
-    const workCnt=AG.filter((_,i)=>ST[i]&&ST[i].s==='work').length;
     const ub=document.getElementById('ufoBadge');
-    const ud=document.getElementById('ufoDot');
-    const ul=document.getElementById('ufoLbl');
     if(ub){ub.textContent='✋'+askCnt;ub.classList.toggle('on',askCnt>0)}
-    if(ud)ud.classList.toggle('on',workCnt>0&&askCnt===0);
-    if(ul)ul.textContent=askCnt>0?T('확인!','ASK'):workCnt>0?`${workCnt} WORK`:'OFFICE';
+    renderRocketOrbit();
     if(!FLOAT_COLLAPSED)syncStageSize();
   }
-  if(DASH_OPEN)renderMissionDash();
+  if(!IS_FLOATING&&DASH_OPEN)renderMissionDash();
   drawLedBoard(true);
   ui();
 };
 window.addEventListener('message',e=>{if(e.data&&e.data.spaceUpdate)window.spaceUpdate(e.data.spaceUpdate)});
 
-// ---- Mission Control Dashboard Overlay + Free Zoom + Collapsed 🛸 Spaceship Drag/Click ----
+// ---- Menu Bar Mission Control Dashboard (3 Stages: In Progress / Completed / Ready + Bottom Quota & Reset) ----
 function toggleMissionDash(force){
+  if(IS_FLOATING){nativeMsg({action:'openPopover'});return}
   DASH_OPEN=(typeof force==='boolean')?force:!DASH_OPEN;
-  const el=document.getElementById('mDash');
-  if(el)el.classList.toggle('on',DASH_OPEN);
+  if(DASH_OPEN){todoOpen=false;const tb=document.getElementById('todoBox');if(tb)tb.classList.remove('on')}
+  const el=document.getElementById('mDash');if(el)el.classList.toggle('on',DASH_OPEN);
+  const btn=document.getElementById('dashBtn');if(btn)btn.classList.toggle('on',DASH_OPEN);
   if(DASH_OPEN)renderMissionDash();
+  syncHeight();
 }
 window.toggleMissionDash=toggleMissionDash;
 
+function onFloatSlider(val){
+  const z=Math.max(0.55,Math.min(1.85,Number(val)/100));
+  FLOAT_ZOOM=z;
+  const fzEl=document.getElementById('fdZoom');if(fzEl)fzEl.textContent=Math.round(z*100)+'%';
+  nativeMsg({action:'setFloatingZoom',zoom:z});
+}
+window.onFloatSlider=onFloatSlider;
+
 function stepFloatZoom(delta){
-  FLOAT_ZOOM=Math.max(0.55,Math.min(1.85,Math.round((FLOAT_ZOOM+delta)*100)/100));
-  const fzEl=document.getElementById('fdZoom');
-  if(fzEl)fzEl.textContent=Math.round(FLOAT_ZOOM*100)+'%';
-  nativeMsg({action:'setFloatingZoom',zoom:FLOAT_ZOOM});
+  const pct=Math.round(Math.max(55,Math.min(185,(FLOAT_ZOOM+delta)*100)));
+  const fsl=document.getElementById('fdSlider');if(fsl)fsl.value=String(pct);
+  onFloatSlider(pct);
 }
 window.stepFloatZoom=stepFloatZoom;
 
+// Orbiting planets around the collapsed transparent 🚀 Rocket!
+let rocketOrbitNodes=[];
+function renderRocketOrbit(){
+  const host=document.getElementById('rocketOrbit');if(!host)return;
+  const active=AG.map((a,i)=>({a,st:ST[i]?ST[i].s:'idle'})).filter(r=>r.st!=='off'&&r.st!=='leave');
+  const working=active.filter(r=>r.st==='work'||r.st==='ask');
+  const list=working.length?working:active;
+  const sig=list.map(r=>r.a.id+':'+r.a.k+':'+r.st).join('|');
+  if(host.dataset.sig===sig)return;
+  host.dataset.sig=sig;
+  host.innerHTML='';
+  rocketOrbitNodes=list.map((r,idx)=>{
+    const el=document.createElement('div');
+    el.className='orbitSat'+(r.st==='work'?' work':r.st==='ask'?' ask':'');
+    el.textContent=(SK[r.a.k]||SK.earth)[2];
+    host.appendChild(el);
+    return {el, idx, total:list.length, speed:r.st==='work'?1.9:r.st==='ask'?2.4:0.85};
+  });
+}
+function tickRocketOrbit(now){
+  if(!FLOAT_COLLAPSED||!rocketOrbitNodes.length)return;
+  const t=now/1000;
+  rocketOrbitNodes.forEach(n=>{
+    const ang=t*n.speed+(n.idx*Math.PI*2/n.total);
+    const rx=42, ry=34;
+    const x=Math.cos(ang)*rx, y=Math.sin(ang)*ry;
+    n.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+  });
+}
+if(IS_FLOATING){
+  (function rocketLoop(now){
+    if(FLOAT_COLLAPSED)tickRocketOrbit(now);
+    requestAnimationFrame(rocketLoop);
+  })(performance.now());
+}
+
 function renderMissionDash(){
   const body=document.getElementById('mdBody');
+  const qEl=document.getElementById('mdQuota');
   if(!body)return;
-  const rank={ask:5,work:4,done:3,recover:2,idle:1,enter:1,wake:2,leave:0,off:0};
-  const rows=AG.map((a,i)=>({a,st:ST[i]?ST[i].s:'idle',u:usageOf(a.tool),act:ST[i]?ST[i].act:null}))
-    .filter(r=>r.st!=='off')
-    .sort((p,q)=>(rank[q.st]||0)-(rank[p.st]||0));
-  if(!rows.length){
-    body.innerHTML=`<div style="text-align:center;padding:28px 10px;color:rgba(200,214,245,0.75);font-size:12px">🛰 ${T('출근한 AI 에이전트가 아직 없어요','No active AI agents yet')}</div>`;
-    return;
-  }
-  body.innerHTML=rows.map(r=>{
-    const a=r.a, st=r.st, u=r.u;
-    const used=u?Math.max(u.h5||0,u.wk||0):null;
-    const rem=used!=null?Math.round(Math.max(0,100-used)):null;
-    const isLim=!!(u&&(u.limitKind||(!u.est&&used>=100)));
-    const stCol=st==='ask'?'#FF4D5A':isLim?'#FF6B7A':st==='work'?'#3CE8A2':st==='done'?'#B89EFF':'#7CC4FF';
-    const stBg=st==='ask'?'rgba(255,77,90,0.22)':st==='work'?'rgba(60,232,162,0.18)':st==='done'?'rgba(184,158,255,0.2)':'rgba(124,196,255,0.16)';
-    const pill=st==='ask'?T('✋ 확인 필요','✋ Needs Input')
-      :isLim?T('🚫 한도 도달','🚫 Limit')
-      :st==='work'?(a.lastTool?`⌨ ${esc(a.lastTool)}`:T('⌨ 일하는 중','⌨ Working'))
-      :st==='done'?T('✦ 완료 보고','✦ Done')
-      :st==='recover'?T('♨ 충전 휴식','♨ Recharging')
-      :T('☕ 여유·대기','☕ Fresh');
-    const mainMsg=st==='ask'?(a.ask||a.title||T('승인을 기다리고 있어요','Waiting for approval'))
-      :st==='work'?(a.title||a.task||a.proj||T('작업 진행 중…','Working on task…'))
-      :(a.reply||a.title||(r.act?`${r.act.e} ${T(r.act.n,r.act.en)}`:T('대기 중','Standing by')));
-    const subTxt=(a.proj?`📁 ${a.proj}`:'')+(st==='work'&&a.reply?` · 💬 ${a.reply}`:'');
-    const pctCol=rem==null?'#8D9BC2':rem<=10?'#FF6B7A':rem<=30?'#FFD066':'#4DFFB0';
+  const all=AG.map((a,i)=>({a,st:ST[i]?ST[i].s:'idle',u:usageOf(a.tool),act:ST[i]?ST[i].act:null,rObj:ROAM[a.id]}))
+    .filter(r=>r.st!=='off'&&r.st!=='leave');
+
+  const inProg=all.filter(r=>r.st==='ask'||r.st==='work');
+  const afterDone=all.filter(r=>r.st==='done'||(r.st!=='ask'&&r.st!=='work'&&(r.a.doneCnt>0||r.a.reply)));
+  const beforeIdle=all.filter(r=>!inProg.includes(r)&&!afterDone.includes(r));
+
+  const cardHtml=(r,mode)=>{
+    const a=r.a, st=r.st;
     const safeNm=esc(a.sh||a.n).replace(/'/g,'&#39;');
-    return `<div class="mdCard ${st==='ask'?'ask':st==='work'?'work':''}">
+    const isAsk=st==='ask';
+    const cls=isAsk?'ask':(mode==='prog'?'work':mode==='done'?'done':'');
+    const pill=isAsk?T('✋ 승인 대기','✋ Approval')
+      :st==='work'?(a.lastTool?`⌨ ${esc(a.lastTool)}`:T('⌨ 진행 중','⌨ Working'))
+      :mode==='done'?T(`✦ 완료 ${a.doneCnt||1}건`,`✦ Done ${a.doneCnt||1}`)
+      :(st==='recover'&&r.act?`${r.act.e} ${T(r.act.n,r.act.en)}`:T('☕ 진행 전 · 대기','☕ Ready'));
+    const pillStyle=isAsk?'background:rgba(255,77,90,0.24);color:#FF9DA6'
+      :st==='work'?'background:rgba(60,232,162,0.2);color:#6DFFD0'
+      :mode==='done'?'background:rgba(184,158,255,0.22);color:#DECFFF'
+      :'background:rgba(124,196,255,0.18);color:#A8DCFF';
+    let msg='';
+    if(isAsk)msg=a.ask||a.title||T('확인이 필요해요','Needs confirmation');
+    else if(st==='work')msg=a.title||a.task||a.proj||T('작업 진행 중…','Working…');
+    else if(mode==='done')msg=a.reply||a.title||T('최근 작업 완료!','Task finished!');
+    else{
+      const sp=(r.rObj&&r.rObj.idx>0&&ROAM_SPOTS[r.rObj.idx])?T(ROAM_SPOTS[r.rObj.idx].msg,ROAM_SPOTS[r.rObj.idx].en):null;
+      msg=sp||(r.act?`${r.act.e} ${T(r.act.n,r.act.en)}`:T('다음 지시 대기 중','Waiting for next task'));
+    }
+    const elapsed=st==='work'&&a.workAt?fmtMin(Math.max(1,nowS()-a.workAt)):(a.proj?`📁 ${a.proj}`:'');
+    return `<div class="mdCard ${cls}">
       <div class="mdIco">${(SK[a.k]||SK.earth)[2]}</div>
       <div class="mdMid">
         <div class="mdTop">
           <span class="mdName">${esc(a.sh||a.n)}</span>
-          <span class="mdPill" style="background:${stBg};color:${stCol}">${pill}</span>
-          ${rem!=null?`<span class="mdPct" style="color:${pctCol}">${u.est?'~':''}${rem}%</span>`:''}
+          <span class="mdPill" style="${pillStyle}">${pill}</span>
+          ${elapsed?`<span class="mdTime">${esc(elapsed)}</span>`:''}
         </div>
-        <div class="mdMsg">${esc(mainMsg)}</div>
-        ${subTxt?`<div class="mdSub">${esc(subTxt)}</div>`:''}
+        <div class="mdMsg">${esc(msg)}</div>
       </div>
-      <button class="mdGo" onclick="openChat('${esc(a.tool)}','${safeNm}')">${st==='ask'?T('확인 ↗','Check ↗'):T('열기 ↗','Open ↗')}</button>
+      <button class="mdGo" onclick="openChat('${esc(a.tool)}','${safeNm}')">${isAsk?T('확인 ↗','Check ↗'):T('열기 ↗','Open ↗')}</button>
     </div>`;
-  }).join('');
-  const meta=document.getElementById('mdMeta');
-  if(meta){
-    const wk=rows.filter(r=>r.st==='work').length;
-    meta.textContent=`🛰 ${rows.length}${T('명 출근',' active')} · ⌨ ${wk}${T('명 작업 중',' working')}`;
+  };
+
+  let html='';
+  if(inProg.length){
+    html+=`<div class="mdSec"><div class="mdSecHd"><span>🟢 ${T('진행 중 · 확인 필요','IN PROGRESS')}</span><b>${inProg.length}</b></div>${inProg.map(r=>cardHtml(r,'prog')).join('')}</div>`;
   }
+  if(afterDone.length){
+    html+=`<div class="mdSec"><div class="mdSecHd"><span>🟣 ${T('진행 후 · 최근 완료 보고','COMPLETED')}</span><b>${afterDone.length}</b></div>${afterDone.map(r=>cardHtml(r,'done')).join('')}</div>`;
+  }
+  if(beforeIdle.length){
+    html+=`<div class="mdSec"><div class="mdSecHd"><span>🔵 ${T('진행 전 · 휴식 & 대기','READY / RESTING')}</span><b>${beforeIdle.length}</b></div>${beforeIdle.map(r=>cardHtml(r,'idle')).join('')}</div>`;
+  }
+  if(!html){
+    html=`<div style="text-align:center;padding:22px 8px;color:rgba(200,214,245,0.72);font-size:11.5px">🛰 ${T('출근한 AI 에이전트가 아직 없어요','No active AI agents yet')}</div>`;
+  }
+  body.innerHTML=html;
+
+  // Bottom 4-AI Usage & Recovery Countdown Strip
+  if(qEl){
+    const meta=[['claude','☀','Claude'],['agy','🌍','Antigravity'],['codex','🔴','Codex'],['gemini','🔱','Gemini']];
+    const items=meta.filter(([k])=>usageOf(k)).map(([k,ic,nm])=>{
+      const u=usageOf(k);
+      const used=u.limitKind?100:(u.h5!=null?u.h5:(u.wk!=null?u.wk:0));
+      const rem=Math.round(Math.max(0,100-used));
+      const col=used>=90?'#FF5C6C':used>=70?'#FFC857':'#4DFFB0';
+      const rstTs=(u.limitKind==='weekly'||u.h5==null)?u.rw:(u.r5||u.rw);
+      const rstTxt=rstTs&&rstTs>nowS()?T(`${fmtReset(rstTs-nowS())} 후 회복`,`Resets in ${fmtReset(rstTs-nowS())}`):T('회복 완료','Ready');
+      const wkStr=(u.h5!=null&&u.wk!=null)?`${T('주','W')} ${Math.round(Math.max(0,100-u.wk))}%`:'';
+      return `<div class="mqItem">
+        <div class="mqTop"><span>${ic} ${nm}</span><span style="color:${col}">${u.est?'~':''}${rem}%</span></div>
+        <div class="mqBar"><i style="width:${rem}%;background:${col}"></i></div>
+        <div class="mqRst"><span>⏱ ${rstTxt}</span><span>${wkStr}</span></div>
+      </div>`;
+    });
+    qEl.innerHTML=items.join('');
+    qEl.style.display=items.length?'grid':'none';
+  }
+  syncHeight();
 }
 
-// Collapsed 🛸 Spaceship orb: drag to move anywhere, click to expand transparent 3D office!
+// Native buttery-smooth OS performDrag for collapsed 🚀 Rocket & Move Handle!
 (function bindFloatingChrome(){
   const ufo=document.getElementById('ufoDock');
   if(ufo){
-    let uDrag=false, uMoved=false, ux=0, uy=0;
-    ufo.addEventListener('pointerdown',e=>{uDrag=true;uMoved=false;ux=e.clientX;uy=e.clientY;ufo.setPointerCapture(e.pointerId)});
+    let down=false, dragged=false, sx=0, sy=0;
+    ufo.addEventListener('pointerdown',e=>{down=true;dragged=false;sx=e.clientX;sy=e.clientY});
     ufo.addEventListener('pointermove',e=>{
-      if(!uDrag)return;
-      const dx=e.clientX-ux, dy=e.clientY-uy;
-      if(Math.abs(dx)>3||Math.abs(dy)>3)uMoved=true;
-      ux=e.clientX;uy=e.clientY;
-      if(uMoved)nativeMsg({action:'moveFloating',dx,dy});
+      if(!down||dragged)return;
+      if(Math.hypot(e.clientX-sx,e.clientY-sy)>4){
+        dragged=true;down=false;
+        nativeMsg({action:'startDrag'});
+      }
     });
-    ufo.addEventListener('pointerup',e=>{
-      if(!uDrag)return;
-      uDrag=false;
-      if(!uMoved)nativeMsg({action:'toggleFloatingCollapse'});
+    ufo.addEventListener('pointerup',()=>{
+      if(down&&!dragged)nativeMsg({action:'toggleFloatingCollapse'});
+      down=false;dragged=false;
     });
   }
-  const rz=document.getElementById('floatResize');
-  if(rz){
-    let rDrag=false, rx=0, ry=0;
-    rz.addEventListener('pointerdown',e=>{e.stopPropagation();rDrag=true;rx=e.clientX;ry=e.clientY;rz.setPointerCapture(e.pointerId)});
-    rz.addEventListener('pointermove',e=>{
-      if(!rDrag)return;
-      const dx=e.clientX-rx, dy=e.clientY-ry;
-      rx=e.clientX;ry=e.clientY;
-      nativeMsg({action:'resizeFloatingDelta',dx,dy});
-    });
-    rz.addEventListener('pointerup',()=>{rDrag=false});
+  const mv=document.getElementById('fdMove');
+  if(mv){
+    mv.addEventListener('pointerdown',e=>{e.stopPropagation();nativeMsg({action:'startDrag'})});
   }
 })();
 
@@ -2384,7 +2515,11 @@ stageEl.addEventListener('wheel',e=>{
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
 },{passive:false});
 stageEl.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button,.shipBanner,.floatDock,.floatResize,.mDash,.fbub.clickable'))return;
+  if(e.target.closest('button,input,.shipBanner,.floatDock,.mDash,.fbub.clickable'))return;
+  if(IS_FLOATING&&(e.altKey||e.metaKey||e.button===2)){
+    nativeMsg({action:'startDrag'});
+    return;
+  }
   dragging=true;moved=false;downX=e.clientX;downY=e.clientY;
   stageEl.classList.add('drag');
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
@@ -2394,12 +2529,7 @@ window.addEventListener('pointermove',e=>{
   const dx=e.clientX-downX, dy=e.clientY-downY;
   if(Math.abs(dx)>3||Math.abs(dy)>3)moved=true;
   downX=e.clientX;downY=e.clientY;
-  if(IS_FLOATING&&!e.shiftKey){
-    // Smoothly drag the borderless floating Space Office anywhere on desktop!
-    nativeMsg({action:'moveFloating',dx,dy});
-    return;
-  }
-  // Wide orbit + low pitch unlocked so dragging lets you gaze straight up into the cosmic sky & aurora!
+  // Both Menu Bar & Floating 3D Office support smooth 3D orbit rotation on drag!
   ORB.yaw=Math.max(-0.35,Math.min(1.95,ORB.yaw-dx*0.008));
   ORB.pitch=Math.max(0.05,Math.min(0.98,ORB.pitch+dy*0.006));
 });
@@ -2644,8 +2774,8 @@ function draw(now){
     const breathWide=strain>0.25?(1+strain*0.05):1.0;
     rig.bodyGrp.scale.set(p.sc*breathWide, p.sc*breathSquash, p.sc*breathWide);
 
-    // Natural facing angle + playful 3D reaction spin / heavy weary sway / cheerful tea-time tilt!
-    let wantYaw=(selectedId===a.id&&!p.walk)?CUR.yaw:p.walk?p.dir:seated?0.18:onTreadmill?0.25:curAct==='book'?Math.PI:curAct==='coffee'||curAct==='window'?-Math.PI/2:0.55;
+    // Natural facing angle + playful 3D reaction spin / heavy weary sway / cheerful tea-time or yoga tilt!
+    let wantYaw=(selectedId===a.id&&!p.walk)?CUR.yaw:p.walk?p.dir:seated?0.18:onTreadmill?0.25:curAct==='book'||curAct==='paint'?Math.PI:curAct==='coffee'||curAct==='window'||curAct==='cook'?-Math.PI/2:curAct==='yoga'?0.35:0.55;
     if(rcActive&&rc.type==='spin'){
       rig.bodyGrp.rotation.y=wantYaw+rcProg*Math.PI*2;
     }else{
@@ -2653,7 +2783,8 @@ function draw(now){
       while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
       rig.bodyGrp.rotation.y+=diff*Math.min(1,dt*10);
     }
-    const tiredSway=strain>0.25?Math.sin(t*2.8+i)*0.11*strain:(teaTime?Math.sin(t*3.6+i)*0.07:0);
+    const yogaTilt=(curAct==='yoga')?Math.sin(t*1.8+i)*0.24:0;
+    const tiredSway=strain>0.25?Math.sin(t*2.8+i)*0.11*strain:(teaTime?Math.sin(t*3.6+i)*0.07:yogaTilt);
     rig.bodyGrp.rotation.z=(rcActive&&rc.type==='wiggle')?Math.sin(rcProg*Math.PI*4)*0.22:tiredSway;
 
     // Dynamic Planet Color Shift: Fresh (vivid) -> Strained (heated coral/red pulse!) -> Limit Reached (drained pale gray!)
@@ -2712,10 +2843,14 @@ function draw(now){
     }else{rig.footL.position.z=0.02;rig.footR.position.z=0.02}
 
     const showStrainSweat=(strain>=0.28&&!inOnsen);
+    const isPainting=(curAct==='paint'), isCooking=(curAct==='cook'), isYoga=(curAct==='yoga');
     rig.towel.visible=inOnsen;
     rig.dbL.visible=rig.dbR.visible=lifting;
     rig.bookProp.visible=(curAct==='book');
     rig.cupProp.visible=(curAct==='coffee'||curAct==='water');
+    if(rig.brushProp)rig.brushProp.visible=isPainting;
+    if(rig.chefHat)rig.chefHat.visible=isCooking;
+    if(rig.panProp)rig.panProp.visible=isCooking;
     rig.sweat.visible=onTreadmill||showStrainSweat;
     if(showStrainSweat&&!onTreadmill){
       const sd=(t*2.4+i)%1;
@@ -2731,6 +2866,19 @@ function draw(now){
     }else if(lifting){
       const lf=Math.sin(t*5.5)*0.22;
       rig.handL.position.set(-0.42,0.08+lf,0.14);rig.handR.position.set(0.42,0.08+lf,0.14);
+    }else if(isPainting){
+      // Painting strokes on easel!
+      rig.handL.position.set(-0.38,-0.04,0.18);
+      rig.handR.position.set(0.32+Math.sin(t*6.5)*0.10, 0.08+Math.cos(t*4.5)*0.12, 0.28);
+    }else if(isCooking){
+      // Tossing frying pan rhythmically!
+      const toss=Math.abs(Math.sin(t*7.5))*0.12;
+      rig.handL.position.set(-0.38,-0.04,0.16);
+      rig.handR.position.set(0.34, -0.02+toss, 0.26);
+    }else if(isYoga){
+      // Slow peaceful yoga arm stretch!
+      const stY=0.14+Math.sin(t*1.8+i)*0.14;
+      rig.handL.position.set(-0.44,stY,0.06);rig.handR.position.set(0.44,stY,0.06);
     }else if(seated&&s==='work'){
       const tp=Math.sin(t*(strain>0.4?16:24))*0.05;
       rig.handL.position.set(-0.22,-0.12+tp,0.34);rig.handR.position.set(0.22,-0.12-tp,0.34);
