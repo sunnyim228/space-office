@@ -560,8 +560,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         ]
         let running = NSWorkspace.shared.runningApplications
         let activeHookTools = Set(sessions.filter { $0.state != "off" }.map { $0.tool })
+        let busyHookTools = Set(sessions.filter { $0.state == "work" || $0.state == "ask" }.map { $0.tool })
         for (tool, bids, labelName) in desktopMap {
-            if activeHookTools.contains(tool) { continue }
             if let app = running.first(where: { app in
                 guard let bid = app.bundleIdentifier else { return false }
                 return bids.contains(bid) && !app.isTerminated
@@ -571,6 +571,18 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
                 let recentlyActive = (now - (desktopLastActive[tool] ?? 0)) < 60
                 let codexLogBusy = (tool == "codex" && now - lastCodexLogMtime < 25)
                 let isWorking = app.isActive || recentlyActive || codexLogBusy
+                if activeHookTools.contains(tool) {
+                    // Even when hook sessions exist (e.g. idle/done Claude Code), reflect active Desktop app usage!
+                    if isWorking && !busyHookTools.contains(tool) {
+                        sessions.append(SessionInfo(
+                            id: "\(tool)__desktop", tool: tool, sid: "desktop", state: "work", t: now, on: onAt,
+                            workAt: desktopLastActive[tool] ?? now, workSec: 0, doneCnt: 0, toolCnt: 0,
+                            cwd: "", project: labelName, title: "\(labelName) 사용 중", entry: "Desktop",
+                            task: "", ask: "", lastTool: ""
+                        ))
+                    }
+                    continue
+                }
                 let st = isWorking ? "work" : "idle"
                 sessions.append(SessionInfo(
                     id: "\(tool)__desktop", tool: tool, sid: "desktop", state: st, t: now, on: onAt,

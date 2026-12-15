@@ -183,6 +183,7 @@ html.floating.collapsed .stage{display:none!important}
 .orbitSat{position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;display:flex;align-items:center;justify-content:center;font-size:15px;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.45))}
 .orbitSat.work{filter:drop-shadow(0 0 8px rgba(77,255,176,0.9))}
 .orbitSat.ask{filter:drop-shadow(0 0 9px rgba(255,77,90,0.95));animation:askPulse .7s ease-in-out infinite alternate}
+.orbitSat.idle{opacity:0.74;font-size:13.5px;filter:drop-shadow(0 2px 5px rgba(80,70,130,0.35))}
 .ufoBadge{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#FF4D5A;color:#fff;font-size:10px;font-weight:900;display:none;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.9);box-shadow:0 3px 10px rgba(255,77,90,0.6);z-index:5}
 .ufoBadge.on{display:inline-flex}
 @keyframes ufoFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
@@ -2571,24 +2572,27 @@ function stepFloatZoom(delta){
 }
 window.stepFloatZoom=stepFloatZoom;
 
-// Gentle slow-orbiting planets around the transparent 🚀 Rocket (only when actively working or awaiting approval!)
+// Gentle slow-orbiting planets around the transparent 🚀 Rocket (all online agents: glowing when working/asking, soft slow drift when standing by!)
 let rocketOrbitNodes=[];
 function renderRocketOrbit(){
   const host=document.getElementById('rocketOrbit');if(!host)return;
   const ring=document.querySelector('.rocketRing');
-  const working=AG.map((a,i)=>({a,st:ST[i]?ST[i].s:'idle'})).filter(r=>r.st==='work'||r.st==='ask');
-  if(ring)ring.classList.toggle('on',working.length>0);
-  const sig=working.map(r=>r.a.id+':'+r.a.k+':'+r.st).join('|');
+  const online=AG.map((a,i)=>({a,st:ST[i]?ST[i].s:'idle'})).filter(r=>r.st!=='off'&&r.st!=='leave');
+  if(ring)ring.classList.toggle('on',online.length>0);
+  const sig=online.map(r=>r.a.id+':'+r.a.k+':'+r.st).join('|');
   if(host.dataset.sig===sig)return;
   host.dataset.sig=sig;
   host.innerHTML='';
-  rocketOrbitNodes=working.map((r,idx)=>{
+  rocketOrbitNodes=online.map((r,idx)=>{
     const el=document.createElement('div');
-    el.className='orbitSat'+(r.st==='work'?' work':r.st==='ask'?' ask':'');
-    el.textContent=(SK[r.a.k]||SK.earth)[2];
+    const isWork=r.st==='work', isAsk=r.st==='ask';
+    el.className='orbitSat'+(isWork?' work':isAsk?' ask':' idle');
+    const ic=(SK[r.a.k]||SK.earth)[2];
+    el.textContent=(ic==='☀'?'☀️':ic);
+    el.title=(r.a.sh||r.a.n)+' · '+(isAsk?T('승인 대기','Needs input'):isWork?T('작업 중','Working'):T('켜짐 · 대기','Ready'));
     host.appendChild(el);
-    // Calm, serene orbit (~15s per revolution when working, ~10s when asking)
-    return {el, idx, total:working.length, speed:r.st==='ask'?0.62:0.40};
+    // Calm, serene orbit (~15s working, ~10s asking, ~34s peaceful drift when idle/ready)
+    return {el, idx, total:online.length, speed:isAsk?0.62:isWork?0.40:0.18};
   });
 }
 function tickRocketOrbit(now){
