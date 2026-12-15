@@ -326,12 +326,35 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             saveConfig()
             applyFloatingLayer()
             push(force: true)
-        case "cycleFloatingScale":
-            let cur = floatingScale()
-            let next = cur == "s" ? "m" : (cur == "m" ? "l" : "s")
-            config["floatingScale"] = next
+        case "toggleFloatingCollapse":
+            let next = !floatingCollapsed()
+            config["floatingCollapsed"] = next
             saveConfig()
-            applyFloatingScale()
+            applyFloatingFrame(animated: true)
+            push(force: true)
+        case "setFloatingZoom":
+            if let z = num(body["zoom"]) {
+                let clamped = max(0.55, min(1.85, z))
+                config["floatingZoom"] = clamped
+                applyFloatingFrame(animated: false)
+                scheduleSaveFloatingState()
+                push(force: true)
+            }
+        case "resizeFloatingDelta":
+            if let dx = num(body["dx"]), let dy = num(body["dy"]), !floatingCollapsed() {
+                let cur = floatingZoom()
+                let delta = (dx - dy) / 560.0
+                let clamped = max(0.55, min(1.85, cur + delta))
+                config["floatingZoom"] = clamped
+                applyFloatingFrame(animated: false)
+                scheduleSaveFloatingState()
+            }
+        case "cycleFloatingScale":
+            let cur = floatingZoom()
+            let next: Double = cur < 0.85 ? 1.0 : (cur < 1.25 ? 1.35 : 0.72)
+            config["floatingZoom"] = next
+            saveConfig()
+            applyFloatingFrame(animated: true)
             push(force: true)
         case "moveFloating":
             if let fp = floatingPanel, let dx = num(body["dx"]), let dy = num(body["dy"]) {
@@ -1117,7 +1140,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             "agents": arr, "usage": us, "connected": connectedCache,
             "lang": appLang(), "claudePlan": claudePlan(), "appVersion": appVersion,
             "seenVersion": (config["seenVersion"] as? String ?? ""),
-            "floatingLayer": floatingLayer(), "floatingScale": floatingScale(),
+            "floatingLayer": floatingLayer(), "floatingZoom": floatingZoom(),
+            "floatingCollapsed": floatingCollapsed(),
             "voyageSec": Int(voyageSec),
             "now": Date().timeIntervalSince1970
         ]
@@ -1554,19 +1578,19 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         item.button?.image = img
     }
 
-    // MARK: Borderless Transparent Floating Space Station + Zero-Token Latest Reply Briefing
+    // MARK: Borderless Transparent Floating Space Station (Spaceship Toggle + Free Zoom)
     func floatingEnabled() -> Bool { (config["floatingEnabled"] as? Bool) ?? true }
-    func floatingLayer() -> String { (config["floatingLayer"] as? String) == "pip" ? "pip" : "desktop" }
-    func floatingScale() -> String {
-        let s = config["floatingScale"] as? String ?? "m"
-        return (s == "s" || s == "l") ? s : "m"
+    func floatingLayer() -> String { (config["floatingLayer"] as? String) == "desktop" ? "desktop" : "pip" }
+    func floatingCollapsed() -> Bool { (config["floatingCollapsed"] as? Bool) ?? false }
+    func floatingZoom() -> Double {
+        if let z = num(config["floatingZoom"]) { return max(0.55, min(1.85, z)) }
+        let legacy = config["floatingScale"] as? String ?? "m"
+        return legacy == "s" ? 0.78 : (legacy == "l" ? 1.25 : 1.0)
     }
-    func floatingSize(for sc: String) -> NSSize {
-        switch sc {
-        case "s": return NSSize(width: 360, height: 256)
-        case "l": return NSSize(width: 540, height: 376)
-        default:  return NSSize(width: 450, height: 316)
-        }
+    func currentFloatingSize() -> NSSize {
+        if floatingCollapsed() { return NSSize(width: 88, height: 88) }
+        let z = CGFloat(floatingZoom())
+        return NSSize(width: round(520 * z), height: round(340 * z))
     }
 
     func setupFloatingPanel() {
@@ -1577,14 +1601,14 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             push(force: true)
             return
         }
-        let sz = floatingSize(for: floatingScale())
+        let sz = currentFloatingSize()
         let vis = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let savedX = num(config["floatingX"]).map { CGFloat($0) }
         let savedY = num(config["floatingY"]).map { CGFloat($0) }
-        let ox = savedX ?? (vis.maxX - sz.width - 28)
-        let oy = savedY ?? (vis.minY + 34)
-        let rect = NSRect(x: max(vis.minX - 60, min(vis.maxX - 100, ox)),
-                          y: max(vis.minY - 40, min(vis.maxY - 100, oy)),
+        let ox = savedX ?? (vis.maxX - sz.width - 24)
+        let oy = savedY ?? (vis.minY + 28)
+        let rect = NSRect(x: max(vis.minX - 60, min(vis.maxX - 80, ox)),
+                          y: max(vis.minY - 40, min(vis.maxY - 80, oy)),
                           width: sz.width, height: sz.height)
 
         let panel = NSPanel(
@@ -1604,6 +1628,8 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         let fw = WKWebView(frame: NSRect(origin: .zero, size: sz), configuration: cfg)
         fw.autoresizingMask = [.width, .height]
         fw.setValue(false, forKey: "drawsBackground")
+        fw.wantsLayer = true
+        fw.layer?.backgroundColor = NSColor.clear.cgColor
         if let base = Bundle.main.url(forResource: "office", withExtension: "html"),
            var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) {
             comps.queryItems = [URLQueryItem(name: "mode", value: "floating")]
@@ -1636,12 +1662,13 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         }
     }
 
-    func applyFloatingScale() {
+    func applyFloatingFrame(animated: Bool) {
         guard let panel = floatingPanel else { return }
-        let newSz = floatingSize(for: floatingScale())
+        let newSz = currentFloatingSize()
         let oldF = panel.frame
+        // Anchor to bottom-right corner so collapsing into the 🛸 spaceship stays pinned cleanly in the corner!
         let newOrigin = NSPoint(x: oldF.maxX - newSz.width, y: oldF.minY)
-        panel.setFrame(NSRect(origin: newOrigin, size: newSz), display: true, animate: true)
+        panel.setFrame(NSRect(origin: newOrigin, size: newSz), display: true, animate: animated)
         scheduleSaveFloatingPos(newOrigin)
     }
 
@@ -1656,6 +1683,17 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
             guard let self = self else { return }
             self.config["floatingX"] = Double(origin.x)
             self.config["floatingY"] = Double(origin.y)
+            self.saveConfig()
+        }
+    }
+    func scheduleSaveFloatingState() {
+        floatSaveTimer?.invalidate()
+        floatSaveTimer = Timer.scheduledTimer(withTimeInterval: 0.45, repeats: false) { [weak self] _ in
+            guard let self = self else { return }
+            if let o = self.floatingPanel?.frame.origin {
+                self.config["floatingX"] = Double(o.x)
+                self.config["floatingY"] = Double(o.y)
+            }
             self.saveConfig()
         }
     }
@@ -1692,11 +1730,12 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         push(force: true)
     }
     @objc func setFloatingScaleMenu(_ s: NSMenuItem) {
-        guard let sc = s.representedObject as? String else { return }
-        config["floatingScale"] = sc
+        guard let z = s.representedObject as? Double else { return }
+        config["floatingZoom"] = z
+        config["floatingCollapsed"] = false
         if !floatingEnabled() { config["floatingEnabled"] = true; setupFloatingPanel() }
         saveConfig()
-        applyFloatingScale()
+        applyFloatingFrame(animated: true)
         push(force: true)
     }
 
@@ -1841,10 +1880,10 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         pip.target = self; pip.state = (floatingEnabled() && floatingLayer() == "pip") ? .on : .off
         m.addItem(pip)
         let fsz = NSMenuItem(title: tr("📐 플로팅 크기", "📐 Floating Size"), action: nil, keyEquivalent: ""); let fszm = NSMenu()
-        for (k, title) in [("s", tr("작게 (S)", "Small (S)")), ("m", tr("보통 (M)", "Medium (M)")), ("l", tr("크게 (L)", "Large (L)"))] {
+        for (z, title) in [(0.72, "70%"), (1.0, "100%"), (1.3, "130%"), (1.6, "160%")] {
             let it = NSMenuItem(title: title, action: #selector(setFloatingScaleMenu(_:)), keyEquivalent: "")
-            it.target = self; it.representedObject = k
-            it.state = floatingScale() == k ? .on : .off
+            it.target = self; it.representedObject = z
+            it.state = abs(floatingZoom() - z) < 0.12 ? .on : .off
             fszm.addItem(it)
         }
         fsz.submenu = fszm; m.addItem(fsz)
