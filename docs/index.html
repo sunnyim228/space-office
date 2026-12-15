@@ -29,40 +29,57 @@ nav a:hover{background:#fff}
 .cta.sec{background:#ffffffcc;color:var(--ink);box-shadow:0 6px 20px #221D4214;border:1px solid var(--line)}
 .cta:hover{transform:translateY(-1px)}
 
-/* Interactive MacBook Pro Mockup with Clickable Menu Bar -> Live 3D Popover Zoom! */
+/* Interactive MacBook Pro Mockup with Live Transparent Floating 3D + Orbiting Rocket + Menu Bar Mission Control! */
 .mac-shell{position:relative;border-radius:20px;background:#111322;padding:9px 9px 12px;box-shadow:0 32px 84px #2B1B6B44,0 0 0 1px #ffffff55;overflow:hidden}
-.mac-screen{position:relative;width:100%;aspect-ratio:640/430;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 20% 20%,#2C215E 0%,#14162E 58%,#0B0F22 100%)}
-.mac-cam{position:absolute;inset:0;transform-origin:68% 52%;transition:transform .85s cubic-bezier(.22,1,.36,1)}
-.mac-cam.zoomed{transform:scale(1.42) translate(-10.5%,-2%)}
+.mac-screen{position:relative;width:100%;aspect-ratio:640/450;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 78% 24%,#4B358C 0%,transparent 48%),radial-gradient(circle at 22% 82%,#1C6E8C 0%,transparent 52%),linear-gradient(155deg,#1C1838 0%,#26204E 42%,#14233C 78%,#0D1226 100%)}
+.mac-screen:before{content:"";position:absolute;inset:0;background:radial-gradient(620px 260px at 76% 100%,#FF9F7A30 0,transparent 65%),radial-gradient(360px 240px at 88% 12%,#9C8BFF28 0,transparent 65%);pointer-events:none}
+.mac-cam{position:absolute;inset:0;transform-origin:66% 54%;transition:transform .85s cubic-bezier(.22,1,.36,1)}
+.mac-cam.zoomed{transform:scale(1.36) translate(-9%,-2%)}
 
 /* Background Dark IDE inside MacBook */
-.ide{position:absolute;left:3.5%;top:10%;width:66%;height:78%;border-radius:10px;background:#1A1D2E;border:1px solid #323756;box-shadow:0 16px 40px #00000055;overflow:hidden;pointer-events:none}
+.ide{position:absolute;left:3%;top:9.5%;width:64%;height:81%;border-radius:10px;background:rgba(24,27,46,0.94);border:1px solid rgba(130,142,204,0.28);box-shadow:0 16px 40px #00000055;overflow:hidden;cursor:default}
 .ide-bar{height:22px;background:#23273E;display:flex;align-items:center;gap:5px;padding:0 9px;border-bottom:1px solid #2F3452}
 .ide-bar i{width:7px;height:7px;border-radius:50%;display:block}
 .ide-bar span{margin-left:6px;font-size:9px;color:#8D94BA;font-weight:600}
-.ide-code{padding:11px 12px;font-family:ui-monospace,Menlo,monospace;font-size:9.5px;line-height:1.65;color:#A8B2D8}
+.ide-code{padding:11px 12px;font-family:ui-monospace,Menlo,monospace;font-size:9.3px;line-height:1.68;color:#A8B2D8}
 .ide-code .kw{color:#C792EA}.ide-code .fn{color:#82AAFF}.ide-code .str{color:#C3E88D}.ide-code .cm{color:#5C658C}
-.ide-term{position:absolute;left:10px;right:10px;bottom:10px;background:#111320;border:1px solid #2C314E;border-radius:7px;padding:7px 9px;font-family:ui-monospace,Menlo,monospace;font-size:8.8px;color:#88F0C4;line-height:1.5}
+.ide-term{position:absolute;left:10px;right:10px;bottom:10px;background:#111320;border:1px solid #2C314E;border-radius:7px;padding:7px 9px;font-family:ui-monospace,Menlo,monospace;font-size:8.6px;color:#88F0C4;line-height:1.5}
+
+/* Desktop Icons on Right Wallpaper (proving true transparency behind floating 3D office!) */
+.desk-icos{position:absolute;right:14px;top:38px;display:flex;flex-direction:column;gap:12px;z-index:2;pointer-events:none;opacity:.85}
+.desk-ico{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:8.5px;font-weight:700;color:#EEF1FF;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.desk-ico i{width:28px;height:22px;border-radius:5px;background:linear-gradient(180deg,#70C3FF,#3B8EEB);box-shadow:0 3px 10px rgba(0,0,0,.35);display:block;border-top:3px solid #A4DCFF}
 
 /* Clickable macOS Menu Bar inside MacBook */
-.mb{position:absolute;left:0;right:0;top:0;height:26px;background:rgba(28,26,52,0.86);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:space-between;padding:0 11px;color:#FFFFFFee;font-size:10.5px;font-weight:600;z-index:12}
+.mb{position:absolute;left:0;right:0;top:0;height:26px;background:rgba(20,18,40,0.84);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:space-between;padding:0 11px;color:#FFFFFFee;font-size:10.5px;font-weight:600;z-index:16}
 .mb-l,.mb-r{display:flex;align-items:center;gap:10px}
 .so-mb{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:20px;border-radius:5px;border:none;background:transparent;cursor:pointer;padding:0;transition:background .15s}
 .so-mb:hover,.so-mb.on{background:rgba(255,255,255,0.22);box-shadow:0 0 12px rgba(255,220,100,0.55)}
 .so-sun{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle,#FFF8C8 20%,#FFD44D 65%,#FF9F2E 100%);box-shadow:0 0 8px #FFD44D;position:relative;display:block}
 .so-sun:after{content:"";position:absolute;inset:-3px -5px;border:1.4px solid #FFE885cc;border-radius:50%;transform:rotate(-18deg)}
-.so-tip{position:absolute;right:54px;top:30px;background:#FFE885;color:#2A2550;font-size:10px;font-weight:800;padding:3px 8px;border-radius:99px;box-shadow:0 4px 12px #00000044;animation:bob 1.5s infinite;pointer-events:none;z-index:14}
+.so-tip{position:absolute;right:48px;top:30px;background:#FFE885;color:#2A2550;font-size:9.8px;font-weight:800;padding:3px 9px;border-radius:99px;box-shadow:0 4px 12px #00000044;animation:bob 1.5s infinite;pointer-events:none;z-index:18}
 @keyframes bob{50%{transform:translateY(3px)}}
 
-/* Live 3D Space Office Popover dropping from Menu Bar */
-.pop-box{position:absolute;right:14px;top:31px;width:400px;height:356px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 24px 64px #050314cc,0 0 0 1px #ffffff38;transform-origin:340px 0;opacity:0;transform:scale(.76) translateY(-10px);pointer-events:none;transition:opacity .35s,transform .4s cubic-bezier(.22,1,.36,1);z-index:10}
-.pop-box.open{opacity:1;transform:scale(var(--ps,0.88)) translateY(0);pointer-events:auto}
-.pop-box iframe{display:block;width:400px;height:356px;border:0}
+/* LIVE Borderless Transparent Floating 3D Office / Orbiting Rocket */
+.float-box{position:absolute;left:220px;top:98px;width:392px;height:292px;z-index:9;background:transparent;transition:width .28s cubic-bezier(.22,1,.36,1),height .28s cubic-bezier(.22,1,.36,1),opacity .2s ease;transform-origin:center center}
+.float-box.collapsed{width:116px;height:116px}
+.float-box.ghost{pointer-events:none;opacity:.68}
+.float-box iframe{display:block;width:100%;height:100%;border:0;background:transparent!important}
+.float-tag{position:absolute;left:12px;bottom:10px;z-index:11;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:rgba(16,15,36,0.78);border:1px solid rgba(180,168,255,0.32);color:#E5E0FF;font-size:9.8px;font-weight:700;backdrop-filter:blur(10px);pointer-events:none}
+.float-tag i{width:6px;height:6px;border-radius:50%;background:#4DFFB0;display:block}
+.mac-toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%) translateY(10px);z-index:22;background:rgba(20,18,44,0.92);border:1px solid rgba(176,162,255,0.45);color:#fff;font-size:10.5px;font-weight:700;padding:6px 12px;border-radius:99px;box-shadow:0 10px 26px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
+.mac-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
-.mac-ctrl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 4px 0;font-size:11.5px;color:#C4BDE6}
-.mac-ctrl button{border:1px solid #3C3866;background:#221F40;color:#fff;border-radius:99px;padding:5px 12px;font-size:11.5px;font-weight:700;cursor:pointer}
+/* LIVE Menu Bar AI Mission Control Dashboard (?mode=dashboard) */
+.pop-box{position:absolute;right:12px;top:30px;width:400px;height:600px;border-radius:14px;overflow:hidden;background:#FCFBFF;box-shadow:0 24px 64px #050314cc,0 0 0 1px #ffffff38;transform-origin:400px 0;opacity:0;transform:scale(.64) translateY(-10px);pointer-events:none;transition:opacity .32s,transform .36s cubic-bezier(.22,1,.36,1);z-index:15}
+.pop-box.open{opacity:1;transform:scale(var(--ps,0.78)) translateY(0);pointer-events:auto}
+.pop-box iframe{display:block;width:400px;height:100%;border:0}
+
+.mac-ctrl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 4px 0;font-size:11.5px;color:#C4BDE6;flex-wrap:wrap}
+.mac-ctrl .mbtns{display:flex;gap:5px;flex-wrap:wrap}
+.mac-ctrl button{border:1px solid #3C3866;background:#221F40;color:#fff;border-radius:99px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
 .mac-ctrl button:hover{background:#342E63}
-.mac-ctrl button.lit{background:#7A5CD6;border-color:#9C82F0}
+.mac-ctrl button.lit{background:#7A5CD6;border-color:#A58CF5}
 
 /* Sections */
 section.sec{padding:56px 0;border-top:1px solid #ffffff78}
@@ -129,56 +146,72 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
     <h1 data-ko="AI 4개 켜놓고 창마다<br>확인하느라 지쳤다면" data-en="Tired of tab-switching<br>across 4 AI windows?">AI 4개 켜놓고 창마다<br>확인하느라 지쳤다면</h1>
     <p data-ko="바탕화면엔 <b>투명 플로팅 3D 오피스 &amp; 궤도 로켓</b>으로 에이전트들의 활력을 느끼고,<br><b>메뉴바 ☀ 또는 ⌥⇧Space</b> 한 번으로 Claude · Antigravity · Gemini · GPT를 지휘·인계·리포트까지 끝내세요." data-en="Keep a <b>transparent floating 3D office &amp; orbiting rocket</b> on your desktop, and press <b>☀ or ⌥⇧Space</b> for a zero-GPU Menu Bar AI Mission Control — dispatch, handoff, usage &amp; daily reports in one place.">바탕화면엔 <b>투명 플로팅 3D 오피스 &amp; 궤도 로켓</b>으로 에이전트들의 활력을 느끼고,<br><b>메뉴바 ☀ 또는 ⌥⇧Space</b> 한 번으로 Claude · Antigravity · Gemini · GPT를 지휘·인계·리포트까지 끝내세요.</p>
     <div class="pill">
-      <span data-ko="🪟 투명 플로팅 3D · 👻 클릭투과" data-en="🪟 Transparent 3D · 👻 Ghost Mode">🪟 투명 플로팅 3D · 👻 클릭투과</span>
+      <span data-ko="🛸 투명 플로팅 3D · 👻 클릭투과" data-en="🛸 Transparent 3D · 👻 Ghost Mode">🛸 투명 플로팅 3D · 👻 클릭투과</span>
       <span data-ko="🚀 궤도 로켓 · ⌥⇧Space 관제탑" data-en="🚀 Orbiting Rocket · ⌥⇧Space Control">🚀 궤도 로켓 · ⌥⇧Space 관제탑</span>
       <span data-ko="🔁 원클릭 AI 인계 · 📊 일일 리포트" data-en="🔁 1-Click Handoff · 📊 Mission Report">🔁 원클릭 AI 인계 · 📊 일일 리포트</span>
       <span data-ko="🪙 API 토큰 0원" data-en="🪙 Zero AI Tokens">🪙 API 토큰 0원</span>
     </div>
     <div class="ctas">
       <a class="cta" href="#install" data-ko="무료로 시작하기 →" data-en="Get Started Free →">무료로 시작하기 →</a>
-      <button class="cta sec" id="heroZoomBtn" onclick="toggleZoom()">🔍 3D 정거장 안으로 줌인</button>
+      <button class="cta sec" id="heroDashBtn" onclick="togglePop()">🛰 메뉴바 관제탑 열어보기</button>
     </div>
   </div>
 
   <div class="mac-shell">
     <div class="mac-screen" id="macScreen">
       <div class="mac-cam" id="macCam">
-        <div class="ide">
+        <div class="ide" onclick="ideClicked()">
           <div class="ide-bar"><i style="background:#FF5F56"></i><i style="background:#FFBD2E"></i><i style="background:#27C93F"></i><span>space-office — MacBook Pro</span></div>
           <div class="ide-code">
             <div><span class="cm">// Coding with Claude, AGY, Gemini &amp; GPT</span></div>
-            <div><span class="kw">async function</span> <span class="fn">launchStation</span>() {</div>
-            <div>&nbsp;&nbsp;<span class="kw">const</span> team = [<span class="str">'Claude'</span>, <span class="str">'AGY'</span>, <span class="str">'Gemini'</span>, <span class="str">'GPT'</span>];</div>
-            <div>&nbsp;&nbsp;<span class="kw">return await</span> <span class="fn">voyageTogether</span>(team, { tokens: 0 });</div>
+            <div><span class="kw">async function</span> <span class="fn">launchMission</span>() {</div>
+            <div>&nbsp;&nbsp;<span class="kw">const</span> crew = [<span class="str">'Claude'</span>, <span class="str">'AGY'</span>, <span class="str">'Gemini'</span>, <span class="str">'GPT'</span>];</div>
+            <div>&nbsp;&nbsp;<span class="kw">return await</span> <span class="fn">orbitDesktop</span>(crew, {</div>
+            <div>&nbsp;&nbsp;&nbsp;&nbsp;transparent: <span class="kw">true</span>, tokens: 0, hotkey: <span class="str">'⌥⇧Space'</span></div>
+            <div>&nbsp;&nbsp;});</div>
             <div>}</div>
           </div>
           <div class="ide-term">
-            <div>$ claude "3D 성운이랑 행성 대화 리액션 넣어줘"</div>
-            <div style="color:#7880A8">✓ 4 agents active · 🚀 Voyage 01:24 · 38.6k km</div>
-            <div>✦ 메뉴 막대 ☀ 아이콘을 눌러 확인하세요</div>
+            <div>$ claude "투명 플로팅 3D랑 관제탑 연결해줘"</div>
+            <div style="color:#FF9DA7">✋ Claude: npm run deploy 승인 대기 중 (88%)</div>
+            <div>✓ Antigravity &amp; Codex 작업 중 · 🚀 Voyage 01:42</div>
           </div>
+        </div>
+
+        <div class="desk-icos">
+          <div class="desk-ico"><i></i><span>Projects</span></div>
+          <div class="desk-ico"><i></i><span>Design</span></div>
         </div>
 
         <div class="mb">
           <div class="mb-l"><span></span><b>Code</b><span>File</span><span>Edit</span></div>
           <div class="mb-r">
             <span>한</span>
-            <button class="so-mb on" id="soMbBtn" onclick="togglePop()" title="Space Office 열기/닫기"><span class="so-sun"></span></button>
+            <button class="so-mb" id="soMbBtn" onclick="togglePop()" title="Space Office AI 관제탑 열기/닫기 (⌥⇧Space)"><span class="so-sun"></span></button>
             <span>Wi-Fi</span><span>9:41</span>
           </div>
         </div>
-        <div class="so-tip" id="soTip">☀ 클릭해 보세요!</div>
+        <div class="so-tip" id="soTip">☀ 클릭 → AI 관제탑!</div>
+
+        <div class="float-box" id="floatBox">
+          <iframe id="demoFloat" src="demo/office.html?mode=floating" allowtransparency="true" title="Space Office 투명 플로팅 3D 라이브 데모"></iframe>
+        </div>
 
         <div class="pop-box" id="popBox">
-          <iframe id="demo" src="demo/office.html" title="Space Office 3D 라이브 데모"></iframe>
+          <iframe id="demoDash" src="demo/office.html?mode=dashboard" title="Space Office 메뉴바 AI 관제탑 라이브 데모"></iframe>
         </div>
+
+        <div class="float-tag" id="floatTag"><i></i><span id="floatTagTxt">투명 플로팅 3D · 드래그 이동 · 호버해 줌/회전/로켓</span></div>
+        <div class="mac-toast" id="macToast"></div>
       </div>
     </div>
     <div class="mac-ctrl">
-      <span id="macHint" data-ko="👆 드래그 회전 · 행성을 여러 번 눌러 개성 대화 &amp; 3D 리액션을 체험해보세요!" data-en="👆 Drag to orbit · Tap planets repeatedly for personality chat &amp; 3D reactions!">👆 드래그 회전 · 행성을 여러 번 눌러 개성 대화 &amp; 3D 리액션을 체험해보세요!</span>
-      <div style="display:flex;gap:6px">
-        <button onclick="togglePop()" data-ko="☀ 메뉴바 토글" data-en="☀ Toggle Bar">☀ 메뉴바 토글</button>
-        <button class="lit" id="zoomBtn" onclick="toggleZoom()">🔍 정거장 줌인</button>
+      <span id="macHint" data-ko="👆 3D 오피스를 직접 드래그 이동 · 더블클릭 꾸미기 · ☀ 관제탑까지 실시간 체험!" data-en="👆 Drag the floating 3D office · Double-click planets to style · Click ☀ for Mission Control!">👆 3D 오피스를 직접 드래그 이동 · 더블클릭 꾸미기 · ☀ 관제탑까지 실시간 체험!</span>
+      <div class="mbtns">
+        <button id="rocketBtn" onclick="toggleRocket()">🚀 로켓 접기</button>
+        <button id="ghostBtn" onclick="toggleGhost()">👻 클릭투과</button>
+        <button id="dashToggleBtn" onclick="togglePop()">🛰 관제탑 (⌥⇧Space)</button>
+        <button id="zoomBtn" onclick="toggleZoom()">🔍 줌인</button>
       </div>
     </div>
   </div>
@@ -190,7 +223,7 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
   <p class="sub" data-ko="에이전트 여러 개를 동시에 돌릴수록 생기는 짜증나는 순간들을 메뉴 막대 하나로 해결합니다." data-en="Solve the everyday friction of running multiple AI coding agents from one tiny menu bar icon.">에이전트 여러 개를 동시에 돌릴수록 생기는 짜증나는 순간들을 메뉴 막대 하나로 해결합니다.</p>
   <div class="reasons">
     <div class="rcard">
-      <span class="pain" data-ko="🪟 메뉴바를 매번 눌러봐야 해서 결국 안 보게 됐다면" data-en="🪟 Tired of forgetting to open a menu bar widget?">🪟 메뉴바를 매번 눌러봐야 해서 결국 안 보게 됐다면</span>
+      <span class="pain" data-ko="🛸 메뉴바를 매번 눌러봐야 해서 결국 안 보게 됐다면" data-en="🛸 Tired of forgetting to open a menu bar widget?">🛸 메뉴바를 매번 눌러봐야 해서 결국 안 보게 됐다면</span>
       <h3 data-ko="창 위에 떠 있는 투명 플로팅 3D 오피스 &amp; 궤도 로켓" data-en="Borderless Transparent 3D Office &amp; Orbiting Rocket">창 위에 떠 있는 투명 플로팅 3D 오피스 &amp; 궤도 로켓</h3>
       <p data-ko="배경 사각형 없이 3D 우주 정거장만 바탕화면 위에 둥둥 떠 있습니다. <b>네이티브 120Hz 드래그 이동</b>, <code>🔄</code> 3D 회전, 줌 슬라이더, <b>👻 클릭 투과(Ghost)</b>, <b>🚀 미니 궤도 로켓</b> 접기까지 작업 방해 없이 AI 행성들의 피로도·취미(그림·요리·요가·티타임)를 실시간으로 느껴보세요." data-en="A truly transparent 3D orbital office floats above your windows — native 120Hz drag, <code>🔄</code> 3D orbit, zoom slider, <b>👻 click-through Ghost mode</b>, and collapsible <b>🚀 Orbiting Rocket</b> showing fatigue, vitality, and cozy 3D activities.">배경 사각형 없이 3D 우주 정거장만 바탕화면 위에 둥둥 떠 있습니다. <b>네이티브 120Hz 드래그 이동</b>, <code>🔄</code> 3D 회전, 줌 슬라이더, <b>👻 클릭 투과(Ghost)</b>, <b>🚀 미니 궤도 로켓</b> 접기까지 작업 방해 없이 AI 행성들의 피로도·취미(그림·요리·요가·티타임)를 실시간으로 느껴보세요.</p>
     </div>
@@ -247,16 +280,20 @@ footer{padding:38px 0 56px;color:var(--muted);font-size:13px;text-align:center}
 
 <section class="sec" id="preview">
   <div class="k">In Action · v0.5.0 실제 화면</div>
-  <h2 data-ko="3D 성운 우주 정거장 &amp; 개성 넘치는 행성 대화" data-en="3D Nebula Orbital Station &amp; Interactive Planet Chat">3D 성운 우주 정거장 &amp; 개성 넘치는 행성 대화</h2>
-  <p class="sub" data-ko="태양광 패널 날개, 뒷벽 라이브 LED 관제판, 취미 활동 존이 있는 3D 정거장에서 행성을 더블클릭해 말을 걸고 3D 스타일을 꾸며보세요." data-en="Explore solar wings, a live back-wall LED telemetry board, cozy 3D hobby zones, and double-click planets for personality banter &amp; 3D wardrobe.">태양광 패널 날개, 뒷벽 라이브 LED 관제판, 취미 활동 존이 있는 3D 정거장에서 행성을 더블클릭해 말을 걸고 3D 스타일을 꾸며보세요.</p>
-  <div class="showgrid">
-    <figure class="gcard" style="margin:0">
-      <img src="preview.gif" alt="맥북 메뉴바 클릭에서 v0.5.0 3D 우주 정거장 줌인">
-      <figcaption data-ko="💻 맥북 메뉴바 ☀ 클릭 → 4대 AI 사용량 &amp; 오늘의 항해 시간 → 3D 정거장 줌인" data-en="💻 Click ☀ on Mac menu bar → 4-AI Usage &amp; Voyage Time → Zoom into 3D Station">💻 맥북 메뉴바 ☀ 클릭 → 4대 AI 사용량 &amp; 오늘의 항해 시간 → 3D 정거장 줌인</figcaption>
+  <h2 data-ko="투명 플로팅 3D 오피스 · 궤도 로켓 · 메뉴바 AI 관제탑" data-en="Transparent Floating 3D Office · Orbiting Rocket · AI Mission Control">투명 플로팅 3D 오피스 · 궤도 로켓 · 메뉴바 AI 관제탑</h2>
+  <p class="sub" data-ko="작업 창 위에 둥둥 떠 있는 투명 3D 우주 사무실, 작업 행성이 공전하는 미니 로켓트, 그리고 ⌥⇧Space로 즉시 열리는 AI 관제탑을 실제 화면으로 확인하세요." data-en="See the borderless transparent 3D office floating over your IDE, the collapsible orbiting rocket, and the zero-GPU ⌥⇧Space Menu Bar Mission Control.">작업 창 위에 둥둥 떠 있는 투명 3D 우주 사무실, 작업 행성이 공전하는 미니 로켓트, 그리고 ⌥⇧Space로 즉시 열리는 AI 관제탑을 실제 화면으로 확인하세요.</p>
+  <div class="showgrid" style="grid-template-columns:1.05fr 1.05fr .82fr;align-items:stretch">
+    <figure class="gcard" style="margin:0;display:flex;flex-direction:column;justify-content:space-between">
+      <img src="preview_floating.png" alt="Space Office v0.5.0 투명 플로팅 3D 오피스 실제 화면">
+      <figcaption data-ko="🛸 투명 플로팅 3D 오피스 · 드래그 이동 · 🔄 회전 · 줌 슬라이더 · 👻 클릭투과" data-en="🛸 Transparent Floating 3D Office · Native Drag · 🔄 Orbit · Zoom · 👻 Ghost">🛸 투명 플로팅 3D 오피스 · 드래그 이동 · 🔄 회전 · 줌 슬라이더 · 👻 클릭투과</figcaption>
     </figure>
-    <figure class="gcard" style="margin:0">
-      <img src="preview_chat.png" alt="행성 클릭 줌인, 성장 단계 배지, 개성 대화 및 3D 별빛 리액션">
-      <figcaption data-ko="💬 행성 클릭 줌인 · 성장 단계 배지 · 개성 대화 &amp; 3D 별빛 축포 리액션" data-en="💬 Click to zoom · Maturity badge · Personality chat &amp; 3D starlight reactions">💬 행성 클릭 줌인 · 성장 단계 배지 · 개성 대화 &amp; 3D 별빛 축포 리액션</figcaption>
+    <figure class="gcard" style="margin:0;display:flex;flex-direction:column;justify-content:space-between">
+      <img src="preview_rocket.png" alt="Space Office v0.5.0 궤도 로켓 접기 및 메뉴바 AI 관제탑 동시 화면">
+      <figcaption data-ko="🚀 궤도 로켓 접기(작업 행성 공전 · ✋ 배지) + ⌥⇧Space 관제탑 동시 운용" data-en="🚀 Orbiting Rocket (working planets · ✋ badge) + ⌥⇧Space Control side-by-side">🚀 궤도 로켓 접기(작업 행성 공전 · ✋ 배지) + ⌥⇧Space 관제탑 동시 운용</figcaption>
+    </figure>
+    <figure class="gcard" style="margin:0;display:flex;flex-direction:column;justify-content:space-between">
+      <img src="preview_dashboard.png" alt="Space Office v0.5.0 메뉴바 AI 관제탑 상세 화면">
+      <figcaption data-ko="🛰 메뉴바 AI 관제탑 · 빠른 지시 · 🌿 브랜치 · 🔁 AI 인계 · 4대 AI 사용량" data-en="🛰 Menu Bar Mission Control · Quick Dispatch · 🌿 Branch · 🔁 Handoff · Usage">🛰 메뉴바 AI 관제탑 · 빠른 지시 · 🌿 브랜치 · 🔁 AI 인계 · 4대 AI 사용량</figcaption>
     </figure>
   </div>
 </section>
@@ -294,35 +331,127 @@ function rs(){SW=sc.width=innerWidth;SH=sc.height=innerHeight;ST2=Array.from({le
 rs();addEventListener('resize',rs);
 (function starLoop(now){const t=now/1000;sg.clearRect(0,0,SW,SH);ST2.forEach(s=>{sg.globalAlpha=.35+.65*Math.abs(Math.sin(t*.8+s.p));sg.fillStyle=s.c;sg.beginPath();sg.arc(s.x,s.y,s.r,0,7);sg.fill()});sg.globalAlpha=1;requestAnimationFrame(starLoop)})(0);
 
-// Interactive MacBook -> Menu Bar -> 3D Zoom-In Hero Controller
-const popBox=document.getElementById('popBox');
+// Interactive MacBook -> Live Transparent Floating 3D + Orbiting Rocket + Menu Bar Mission Control Controller
+const macScreen=document.getElementById('macScreen');
 const macCam=document.getElementById('macCam');
+const popBox=document.getElementById('popBox');
+const floatBox=document.getElementById('floatBox');
 const soMbBtn=document.getElementById('soMbBtn');
 const soTip=document.getElementById('soTip');
 const zoomBtn=document.getElementById('zoomBtn');
-const heroZoomBtn=document.getElementById('heroZoomBtn');
-let popOpen=false, zoomed=false, demoVoyage=5040;
+const heroDashBtn=document.getElementById('heroDashBtn');
+const dashToggleBtn=document.getElementById('dashToggleBtn');
+const rocketBtn=document.getElementById('rocketBtn');
+const ghostBtn=document.getElementById('ghostBtn');
+const floatTagTxt=document.getElementById('floatTagTxt');
+const macToast=document.getElementById('macToast');
 
-function fitPop(){
-  const sw=document.getElementById('macScreen').clientWidth;
-  const s=Math.min(0.92, (sw*0.64)/400);
-  popBox.style.setProperty('--ps', s.toFixed(3));
+let popOpen=false, zoomed=false, floatCollapsed=false, floatGhost=false, floatZoom=0.92;
+let demoVoyage=6120, toastTimer=null, dashContentH=595;
+let floatPos={x:null,y:null};
+
+function showMacToast(msg){
+  if(!macToast)return;
+  macToast.textContent=msg;
+  macToast.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>macToast.classList.remove('on'),2400);
 }
-addEventListener('resize',fitPop);fitPop();
+function ideClicked(){
+  if(floatGhost){
+    showMacToast(pageLang==='en'?'👻 Ghost click-through! Click reached your IDE behind the 3D office':'👻 클릭 투과 작동! 3D 오피스 뒤 IDE를 그대로 클릭했어요');
+  }
+}
+window.ideClicked=ideClicked;
+
+function layoutDesktop(){
+  const sw=macScreen.clientWidth||580, sh=macScreen.clientHeight||408;
+  const popH=Math.max(360,Math.min(640,dashContentH));
+  popBox.style.height=popH+'px';
+  const s=Math.min(0.74,(sw*0.58)/400,(sh-48)/popH);
+  popBox.style.setProperty('--ps',Math.max(0.52,s).toFixed(3));
+  if(floatCollapsed){
+    floatBox.style.width='116px';
+    floatBox.style.height='116px';
+  }else{
+    const fw=Math.min(Math.round(sw*0.66),400);
+    const fh=Math.round(fw*0.73);
+    floatBox.style.width=fw+'px';
+    floatBox.style.height=fh+'px';
+  }
+  const bw=floatBox.offsetWidth||360, bh=floatBox.offsetHeight||264;
+  if(floatPos.x===null||floatPos.y===null){
+    floatPos.x=floatCollapsed?(popOpen?86:Math.max(8,sw-bw-18)):Math.max(8,sw-bw-10);
+    floatPos.y=floatCollapsed?Math.max(34,sh-bh-56):Math.max(30,sh-bh-12);
+  }else{
+    floatPos.x=Math.max(-20,Math.min(sw-bw+20,floatPos.x));
+    floatPos.y=Math.max(24,Math.min(sh-bh+16,floatPos.y));
+  }
+  floatBox.style.left=Math.round(floatPos.x)+'px';
+  floatBox.style.top=Math.round(floatPos.y)+'px';
+}
+addEventListener('resize',()=>{floatPos={x:null,y:null};layoutDesktop()});
+
+function syncControlButtons(){
+  const en=pageLang==='en';
+  floatBox.classList.toggle('collapsed',floatCollapsed);
+  floatBox.classList.toggle('ghost',floatGhost);
+  soMbBtn.classList.toggle('on',popOpen);
+  dashToggleBtn.classList.toggle('lit',popOpen);
+  rocketBtn.classList.toggle('lit',floatCollapsed);
+  ghostBtn.classList.toggle('lit',floatGhost);
+  zoomBtn.classList.toggle('lit',zoomed);
+  rocketBtn.textContent=floatCollapsed?(en?'🛸 Open 3D Office':'🛸 3D 오피스 열기'):(en?'🚀 Fold Rocket':'🚀 로켓 접기');
+  ghostBtn.textContent=floatGhost?(en?'👻 Ghost ON':'👻 클릭투과 ON'):(en?'👻 Ghost Mode':'👻 클릭투과');
+  dashToggleBtn.textContent=popOpen?(en?'✕ Close Control':'✕ 관제탑 닫기'):(en?'🛰 Mission Control':'🛰 관제탑 (⌥⇧Space)');
+  heroDashBtn.textContent=popOpen?(en?'🛸 Focus Floating 3D':'🛸 투명 플로팅 3D 보기'):(en?'🛰 Open Mission Control':'🛰 메뉴바 관제탑 열어보기');
+  zoomBtn.textContent=zoomed?(en?'💻 Reset View':'💻 전체 보기'):(en?'🔍 Zoom In':'🔍 줌인');
+  if(floatTagTxt){
+    floatTagTxt.textContent=floatGhost
+      ?(en?'👻 Ghost Click-Through ON — clicks pass straight to your IDE':'👻 클릭 투과 ON — 3D 오피스 뒤 코드 창을 그대로 클릭!')
+      :floatCollapsed
+      ?(en?'🚀 Orbiting Rocket — working planets orbit calmly · click to expand':'🚀 궤도 로켓 모드 — 작업 중인 행성이 공전 · 클릭해 3D 열기')
+      :(en?'🛸 Transparent Floating 3D · drag to move · hover for zoom/orbit/rocket':'🛸 투명 플로팅 3D · 드래그 이동 · 호버해 줌/회전/로켓');
+  }
+  layoutDesktop();
+}
 
 function setPop(v){
   popOpen=v;
   popBox.classList.toggle('open',v);
-  soMbBtn.classList.toggle('on',v);
   soTip.style.display=v?'none':'block';
-  if(!v&&zoomed)setZoom(false);
+  if(v&&floatCollapsed){floatPos={x:null,y:null}}
+  syncControlButtons();
 }
+function togglePop(){setPop(!popOpen)}
+function toggleRocket(){
+  floatCollapsed=!floatCollapsed;
+  floatPos={x:null,y:null};
+  syncControlButtons();
+  feedDemo();
+}
+function toggleGhost(){
+  floatGhost=!floatGhost;
+  syncControlButtons();
+  feedDemo();
+  showMacToast(floatGhost
+    ?(pageLang==='en'?'👻 Ghost ON — click through the 3D office onto the IDE!':'👻 클릭 투과 ON — 3D 오피스 뒤 코드 창을 클릭해 보세요!')
+    :(pageLang==='en'?'👻 Ghost OFF — floating 3D office interactive again':'👻 클릭 투과 OFF — 3D 오피스 조작 가능'));
+}
+function setZoom(v){
+  zoomed=v;
+  macCam.classList.toggle('zoomed',v);
+  syncControlButtons();
+}
+function toggleZoom(){setZoom(!zoomed)}
+window.togglePop=togglePop;window.toggleRocket=toggleRocket;window.toggleGhost=toggleGhost;window.toggleZoom=toggleZoom;
+
 let pageLang=(new URLSearchParams(location.search).get('lang'))||(localStorage.getItem('so-lang'))||'ko';
 function applyPageLang(){
   document.documentElement.lang=pageLang;
   document.querySelectorAll('[data-ko]').forEach(el=>{el.innerHTML=pageLang==='en'?el.dataset.en:el.dataset.ko});
   const lb=document.getElementById('langBtn');if(lb)lb.textContent=pageLang==='en'?'🌐 한국어':'🌐 EN';
-  setZoom(zoomed);
+  syncControlButtons();
   feedDemo();
 }
 function togglePageLang(){
@@ -332,45 +461,86 @@ function togglePageLang(){
 }
 window.togglePageLang=togglePageLang;
 
-function setZoom(v){
-  if(v&&!popOpen)setPop(true);
-  zoomed=v;
-  macCam.classList.toggle('zoomed',v);
-  zoomBtn.textContent=v?(pageLang==='en'?'💻 Full MacBook':'💻 맥북 전체 보기'):(pageLang==='en'?'🔍 Zoom into 3D':'🔍 정거장 줌인');
-  heroZoomBtn.textContent=v?(pageLang==='en'?'💻 Back to MacBook':'💻 맥북 화면으로 돌아가기'):(pageLang==='en'?'🔍 Zoom into 3D Station':'🔍 3D 정거장 안으로 줌인');
-}
-function togglePop(){setPop(!popOpen)}
-function toggleZoom(){setZoom(!zoomed)}
-window.togglePop=togglePop;window.toggleZoom=toggleZoom;
+// Handle live interactive events posted back from both real iframes!
+window.addEventListener('message',e=>{
+  const act=e.data&&e.data.spaceAction;
+  if(!act)return;
+  if(act.action==='demoMove'){
+    const scale=zoomed?1.36:1;
+    const sw=macScreen.clientWidth||580, sh=macScreen.clientHeight||408;
+    const bw=floatBox.offsetWidth||360, bh=floatBox.offsetHeight||264;
+    floatPos.x=Math.max(-28,Math.min(sw-bw+28,(floatPos.x||0)+act.dx/scale));
+    floatPos.y=Math.max(22,Math.min(sh-bh+22,(floatPos.y||36)+act.dy/scale));
+    floatBox.style.left=Math.round(floatPos.x)+'px';
+    floatBox.style.top=Math.round(floatPos.y)+'px';
+  }else if(act.action==='toggleFloatingCollapse'){
+    toggleRocket();
+  }else if(act.action==='toggleFloatingGhost'){
+    toggleGhost();
+  }else if(act.action==='setFloatingZoom'||act.action==='commitFloatingZoom'){
+    if(typeof act.zoom==='number')floatZoom=act.zoom;
+  }else if(act.action==='openPopover'){
+    setPop(true);
+  }else if(act.action==='closePopover'){
+    setPop(false);
+  }else if(act.action==='resize'&&typeof act.height==='number'){
+    dashContentH=Math.max(360,Math.min(640,act.height));
+    layoutDesktop();
+  }else if(act.action==='focus'){
+    const nm={claude:'Claude Code',agy:'Antigravity',codex:'Codex',gemini:'Gemini'}[act.tool]||act.tool||'AI';
+    if(act.logKind==='handoff'){
+      showMacToast(pageLang==='en'?`🔁 Handoff prompt copied → Opening ${nm}`:`🔁 인수인계 프롬프트 복사 완료 → ${nm} 창 열기`);
+    }else if(act.logKind==='dispatch'){
+      showMacToast(pageLang==='en'?`🚀 Dispatched to ${nm} (copied to clipboard!)`:`🚀 ${nm}로 빠른 지시 복사 완료!`);
+    }else{
+      showMacToast(pageLang==='en'?`↗ Jumping straight to ${nm}`:`↗ ${nm} 창으로 바로 전환합니다`);
+    }
+  }else if(act.action==='copyText'){
+    showMacToast(pageLang==='en'?'📋 Markdown mission report copied!':'📋 오늘의 미션 리포트 마크다운 복사 완료!');
+  }
+});
 
-// Feed vibrant 4-agent v0.5.0 demo state (4 maturity stages + live Voyage Time!)
+// Feed rich v0.5.0 state to BOTH Floating 3D Office (?mode=floating) AND Menu Bar Mission Control (?mode=dashboard)!
 function feedDemo(){
-  const f=document.getElementById('demo').contentWindow;if(!f)return;
   const n=Date.now()/1000;
-  f.postMessage({spaceUpdate:{
+  const payload={
     lang:pageLang,
     voyageSec:demoVoyage,
     appVersion:'0.5.0',
     seenVersion:'0.5.0',
+    floatingZoom:floatZoom,
+    floatingCollapsed:floatCollapsed,
+    floatingGhost:floatGhost,
     agents:[
-      {id:'claude',tool:'claude',name:'Claude Code',short:'Claude',skin:'sun',state:'work',t:n-30,on:n-2400,workAt:n-300,workSec:3120,doneCnt:7,project:'space-office',title:'3D 성운 업그레이드'},
-      {id:'agy',tool:'agy',name:'Antigravity',short:'Antigravity',skin:'earth',state:'idle',t:n-10,on:n-1800,workAt:0,workSec:1440,doneCnt:4,project:'space-office',title:''},
-      {id:'gemini',tool:'gemini',name:'Gemini',short:'Gemini',skin:'neptune',state:'work',t:n-5,on:n-900,workAt:n-180,workSec:960,doneCnt:3,project:'Gemini 앱',title:'기획 정리'},
-      {id:'codex',tool:'codex',name:'Codex (GPT)',short:'Codex',skin:'mars',state:'idle',t:n-40,on:n-3200,workAt:0,workSec:2100,doneCnt:5,project:'api-worker',title:''}
+      {id:'claude',tool:'claude',name:'Claude Code',short:'Claude',skin:'sun',state:'ask',t:n-18,on:n-3600,workAt:n-220,workSec:3420,doneCnt:6,project:'space-office',title:'릴리스 스크립트 검증',ask:pageLang==='en'?'Approve running npm run deploy?':'npm run deploy 실행을 승인할까요?',sessions:[{id:'cl-1',state:'ask',t:n-18,project:'space-office',branch:'main',title:'릴리스 스크립트 검증',ask:pageLang==='en'?'Approve running npm run deploy?':'npm run deploy 실행을 승인할까요?',toolLog:['Read','Edit','Bash']}]},
+      {id:'agy',tool:'agy',name:'Antigravity',short:'Antigravity',skin:'earth',state:'work',t:n-6,on:n-2400,workAt:n-160,workSec:2280,doneCnt:5,project:'space-office',title:pageLang==='en'?'Building floating 3D preview':'투명 플로팅 3D 미리보기 제작',sessions:[{id:'ag-1',state:'work',t:n-6,project:'space-office',branch:'feat/floating',title:pageLang==='en'?'Building floating 3D preview':'투명 플로팅 3D 미리보기 제작',toolLog:['Read','Edit','Build']}]},
+      {id:'codex',tool:'codex',name:'Codex (GPT)',short:'Codex',skin:'mars',state:'idle',t:n-32,on:n-1800,workAt:0,workSec:1560,doneCnt:4,project:'api-worker',reply:pageLang==='en'?'All 24 quota parser tests passed!':'사용량 파서 테스트 24건 모두 통과했어요!',sessions:[{id:'cx-1',state:'done',t:n-32,project:'api-worker',branch:'fix/quota',title:pageLang==='en'?'Quota parser tests passed':'사용량 파서 테스트 24건 통과',toolLog:['Grep','Bash']}]},
+      {id:'gemini',tool:'gemini',name:'Gemini',short:'Gemini',skin:'neptune',state:'idle',t:n-45,on:n-1200,workAt:0,workSec:960,doneCnt:3,project:'Gemini 앱',reply:pageLang==='en'?'Wrapped up 3 UX proposals for Mission Control!':'관제탑 UX 시나리오 3안 정리를 마쳤어요!'}
+    ],
+    missionLog:[
+      {t:n-240,tool:'gemini',kind:'done',project:'Gemini 앱',summary:pageLang==='en'?'UX scenario 3 options finalized':'관제탑 UX 시나리오 3안 정리 완료'},
+      {t:n-720,tool:'agy',kind:'handoff',project:'space-office',summary:pageLang==='en'?'Claude → Antigravity: transparent WebGL canvas fix':'Claude → Antigravity: 투명 WebGL 캔버스 인계'},
+      {t:n-1480,tool:'claude',kind:'done',project:'space-office',summary:pageLang==='en'?'Carbon global hotkey ⌥⇧Space implemented':'Carbon 전역 단축키 ⌥⇧Space 구현 완료'},
+      {t:n-2300,tool:'codex',kind:'done',project:'api-worker',summary:pageLang==='en'?'Deduplicated streaming token parser verified':'스트리밍 토큰 중복 제거 파서 검증 완료'}
     ],
     usage:{
-      claude:{h5:12,r5:n+15200,wk:24,rw:n+260000,est:true,tokens:2400000},
-      agy:{h5:42,r5:n+11200,est:true,tokens:5800000},
-      gemini:{h5:72,r5:n+6400,est:true,tokens:8800000},
-      codex:{h5:92,r5:n+3100,wk:78,rw:n+320000,est:false}
+      claude:{h5:88,r5:n+4200,wk:64,rw:n+216000,est:false},
+      agy:{h5:34,r5:n+12600,est:true,tokens:4800000},
+      codex:{h5:62,r5:n+8400,wk:48,rw:n+302000,est:false},
+      gemini:{h5:18,r5:n+15800,est:true,tokens:2100000}
     },
     connected:{claude:true,agy:true,gemini:true,codex:true},
     now:n
-  }},'*');
+  };
+  const f1=document.getElementById('demoFloat');
+  const f2=document.getElementById('demoDash');
+  if(f1&&f1.contentWindow)f1.contentWindow.postMessage({spaceUpdate:payload},'*');
+  if(f2&&f2.contentWindow)f2.contentWindow.postMessage({spaceUpdate:payload},'*');
 }
-document.getElementById('demo').addEventListener('load',()=>{
-  setTimeout(applyPageLang,300);
-  setTimeout(()=>setPop(true),900);
-});
+document.getElementById('demoFloat').addEventListener('load',()=>{setTimeout(applyPageLang,220)});
+document.getElementById('demoDash').addEventListener('load',()=>{setTimeout(applyPageLang,260)});
+layoutDesktop();
 setInterval(()=>{demoVoyage+=8;feedDemo()},8000);
+// Also support real Option+Shift+Space shortcut right on the landing page!
+addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&e.code==='Space'){e.preventDefault();togglePop()}});
 </script></body></html>

@@ -23,10 +23,10 @@
 
 <br/>
 
-<img src="docs/preview.gif" width="640" alt="Space Office — 메뉴 막대 클릭부터 3D 우주 정거장 줌인까지" />
+<img src="docs/preview_floating.png" width="680" alt="Space Office v0.5.0 — 바탕화면 위 투명 플로팅 3D 우주 사무실" />
 
 <br/>
-<sub>메뉴 막대의 <code>☀</code> 아이콘을 누르면 4대 AI 사용량과 살아 움직이는 3D 우주 정거장이 바로 열립니다.</sub>
+<sub>창 틀·배경 없이 3D 우주 사무실만 맥북 창 위에 떠 있습니다. 드래그 이동 · <code>🔄</code> 회전 · 줌 슬라이더 · <code>👻</code> 클릭 투과 · <code>🚀</code> 로켓 접기를 바로 써보세요.</sub>
 
 <br/><br/>
 
@@ -56,13 +56,13 @@ AI API를 단 한 번도 호출하지 않고 내 맥의 로컬 훅과 세션 로
 
 <table>
   <tr>
-    <td align="center" width="50%">
-      <img src="docs/preview_overview.png" width="380" alt="3D 우주 정거장 전체 화면" /><br/>
-      <sub><b>3D 궤도 우주 정거장</b><br/>파스텔 성운 · 태양광 패널 날개 · 오늘의 항해 시간 · 4대 AI 상단 바</sub>
+    <td align="center" width="54%">
+      <img src="docs/preview_rocket.png" width="420" alt="궤도 로켓 접기 및 메뉴바 AI 관제탑 동시 화면" /><br/>
+      <sub><b>🚀 궤도 로켓 + 🛰 메뉴바 AI 관제탑 (<code>⌥⇧Space</code>)</b><br/>로켓으로 접으면 작업 중인 행성이 천천히 공전하고, 관제탑에서 4대 AI를 즉시 지휘합니다</sub>
     </td>
-    <td align="center" width="50%">
-      <img src="docs/preview_chat.png" width="380" alt="행성 클릭 줌인 및 개성 대화 리액션" /><br/>
-      <sub><b>행성 클릭 줌인 &amp; 대화 리액션</b><br/>토큰 성장 단계 배지 · AI별 개성 대화 · 3D 별빛 리액션 &amp; 스타일 옷장</sub>
+    <td align="center" width="46%">
+      <img src="docs/preview_dashboard.png" width="330" alt="메뉴바 AI 관제탑 상세 화면" /><br/>
+      <sub><b>🛰 메뉴바 AI 관제탑 상세</b><br/>빠른 지시 · 🌿 Git 브랜치 · 최근 도구 타임라인 · 🔁 원클릭 AI 인계 · 4대 AI 사용량 &amp; 리포트</sub>
     </td>
   </tr>
 </table>

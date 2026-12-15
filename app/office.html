@@ -193,7 +193,7 @@ html.floating.collapsed .stage{display:none!important}
 /* Minimal Hover-only Floating Bar: Smooth Zoom Slider + Rocket Collapse (NO cluttered pin/dash buttons!) */
 .floatDock{display:none;position:absolute;left:50%;bottom:8px;transform:translateX(-50%) translateY(6px);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:22;background:rgba(18,16,38,0.76);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.22);border-radius:99px;padding:5px 10px;align-items:center;gap:7px;box-shadow:0 8px 24px rgba(8,6,24,0.45)}
 html.floating:not(.collapsed) .floatDock{display:inline-flex}
-html.floating:not(.collapsed):hover .floatDock,html.floating .floatDock:hover{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+html.floating:not(.collapsed):hover .floatDock,html.floating .floatDock:hover,html.floating.peek-dock:not(.collapsed) .floatDock{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
 .fdBtn{border:none;background:rgba(255,255,255,0.14);color:#fff;font-size:10.5px;font-weight:700;padding:3.5px 8px;border-radius:99px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:3px;transition:background .15s}
 .fdBtn:hover{background:rgba(255,255,255,0.28)}
 .fdSlider{-webkit-appearance:none;appearance:none;width:92px;height:4px;border-radius:99px;background:rgba(255,255,255,0.26);outline:none;cursor:pointer}
@@ -588,7 +588,21 @@ function hideUnusedOv(used){
 }
 function nowS(){return Date.now()/1000}
 function usageOf(tool){const u=DATA.usage&&DATA.usage[tool];return u&&(u.h5!=null||u.wk!=null)?u:null}
-function nativeMsg(obj){try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.spaceAction&&window.webkit.messageHandlers.spaceAction.postMessage(obj)}catch(e){}}
+const HAS_NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.spaceAction);
+function nativeMsg(obj){
+  try{
+    if(HAS_NATIVE){
+      window.webkit.messageHandlers.spaceAction.postMessage(obj);
+    }else{
+      if((obj.action==='copyText'||obj.action==='focus')&&obj.text&&navigator.clipboard){
+        navigator.clipboard.writeText(obj.text).catch(()=>{});
+      }
+      if(window.parent&&window.parent!==window){
+        window.parent.postMessage({spaceAction:obj},'*');
+      }
+    }
+  }catch(e){}
+}
 let lastSentH=0;
 function syncHeight(){
   requestAnimationFrame(()=>{
@@ -2450,6 +2464,8 @@ window.spaceUpdate=function(d){
     }
     FLOAT_COLLAPSED=!!d.floatingCollapsed;
     document.documentElement.classList.toggle('collapsed',FLOAT_COLLAPSED);
+    if(typeof d.peekDock==='boolean')document.documentElement.classList.toggle('peek-dock',d.peekDock);
+    if(!HAS_NATIVE&&typeof d.floatingZoom==='number')applyFloatCameraZoom(FLOAT_ZOOM);
     const pct=Math.round(FLOAT_ZOOM*100);
     const fzEl=document.getElementById('fdZoom');if(fzEl)fzEl.textContent=pct+'%';
     const fsl=document.getElementById('fdSlider');if(fsl&&document.activeElement!==fsl)fsl.value=String(pct);
@@ -2538,8 +2554,12 @@ window.onFloatSlider=onFloatSlider;
 function commitFloatSlider(val){
   const z=Math.max(0.55,Math.min(1.50,Number(val)/100));
   FLOAT_ZOOM=z;
-  // Reset camera to standard framing as the window itself tightly fits the chosen zoom!
-  ORB.dist=18.4;
+  if(HAS_NATIVE){
+    // Reset camera to standard framing as the window itself tightly fits the chosen zoom!
+    ORB.dist=18.4;
+  }else{
+    applyFloatCameraZoom(z);
+  }
   nativeMsg({action:'commitFloatingZoom',zoom:z});
 }
 window.commitFloatSlider=commitFloatSlider;
@@ -3009,13 +3029,17 @@ function renderMissionDash(){
 (function bindFloatingChrome(){
   const ufo=document.getElementById('ufoDock');
   if(ufo){
-    let down=false, dragged=false, sx=0, sy=0;
-    ufo.addEventListener('pointerdown',e=>{down=true;dragged=false;sx=e.clientX;sy=e.clientY});
+    let down=false, dragged=false, sx=0, sy=0, lx=0, ly=0;
+    ufo.addEventListener('pointerdown',e=>{down=true;dragged=false;sx=e.screenX;sy=e.screenY;lx=e.screenX;ly=e.screenY;try{ufo.setPointerCapture(e.pointerId)}catch(_){}});
     ufo.addEventListener('pointermove',e=>{
-      if(!down||dragged)return;
-      if(Math.hypot(e.clientX-sx,e.clientY-sy)>4){
-        dragged=true;down=false;
-        nativeMsg({action:'startDrag'});
+      if(!down)return;
+      if(!dragged&&Math.hypot(e.screenX-sx,e.screenY-sy)>4){
+        dragged=true;
+        if(HAS_NATIVE){down=false;nativeMsg({action:'startDrag'});return}
+      }
+      if(dragged&&!HAS_NATIVE){
+        const dx=e.screenX-lx, dy=e.screenY-ly;lx=e.screenX;ly=e.screenY;
+        if(dx||dy)nativeMsg({action:'demoMove',dx,dy});
       }
     });
     ufo.addEventListener('pointerup',()=>{
@@ -3030,7 +3054,7 @@ function renderMissionDash(){
 })();
 
 // ==================== 8. Drag Orbit (Look Up into Cosmic Sky!) + Starlight Trail + Click ====================
-let dragging=false, moved=false, downX=0, downY=0, lastSpark=0;
+let dragging=false, moved=false, downX=0, downY=0, scrX=0, scrY=0, lastSpark=0;
 const raycaster=new THREE.Raycaster(), mouseNDC=new THREE.Vector2();
 const sparkCols=['#FFE885','#8FE8FF','#FFB3D9','#FFFFFF'];
 stageEl.addEventListener('pointermove',e=>{
@@ -3074,8 +3098,9 @@ if(IS_DASHBOARD){
 
 stageEl.addEventListener('pointerdown',e=>{
   if(e.target.closest('button,input,.shipBanner,.floatDock,.floatWard,.mDash,.fbub.clickable'))return;
-  dragging=true;moved=false;downX=e.clientX;downY=e.clientY;
+  dragging=true;moved=false;downX=e.clientX;downY=e.clientY;scrX=e.screenX;scrY=e.screenY;
   stageEl._rotMode=(!IS_FLOATING)||FLOAT_ROTATE||e.shiftKey||e.button===2;
+  if(!HAS_NATIVE&&IS_FLOATING&&!stageEl._rotMode){try{stageEl.setPointerCapture(e.pointerId)}catch(_){}}
   stageEl.classList.add('drag');
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
 });
@@ -3085,9 +3110,14 @@ window.addEventListener('pointermove',e=>{
   if(Math.abs(dx)>3||Math.abs(dy)>3)moved=true;
   if(IS_FLOATING&&!stageEl._rotMode){
     if(moved){
-      // Default floating drag = native 120Hz buttery-smooth OS window move!
-      dragging=false;stageEl.classList.remove('drag');
-      nativeMsg({action:'startDrag'});
+      if(HAS_NATIVE){
+        // Default floating drag = native 120Hz buttery-smooth OS window move!
+        dragging=false;stageEl.classList.remove('drag');
+        nativeMsg({action:'startDrag'});
+      }else{
+        const sdx=e.screenX-scrX, sdy=e.screenY-scrY;scrX=e.screenX;scrY=e.screenY;
+        if(sdx||sdy)nativeMsg({action:'demoMove',dx:sdx,dy:sdy});
+      }
     }
     return;
   }
