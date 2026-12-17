@@ -122,6 +122,10 @@ func stateRank(_ s: String) -> Int {
 
 private weak var globalHotKeyDelegate: App?
 
+final class FloatingWebView: WKWebView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
 final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMessageHandler {
     var item: NSStatusItem!
     let pop = NSPopover()
@@ -1785,11 +1789,11 @@ final class App: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMes
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
-        panel.isMovableByWindowBackground = true
+        panel.isMovableByWindowBackground = false
 
         let cfg = WKWebViewConfiguration()
         cfg.userContentController.add(self, name: "spaceAction")
-        let fw = WKWebView(frame: NSRect(origin: .zero, size: sz), configuration: cfg)
+        let fw = FloatingWebView(frame: NSRect(origin: .zero, size: sz), configuration: cfg)
         fw.autoresizingMask = [.width, .height]
         fw.setValue(false, forKey: "drawsBackground")
         if #available(macOS 12.0, *) { fw.underPageBackgroundColor = .clear }

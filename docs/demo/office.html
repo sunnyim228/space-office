@@ -149,6 +149,8 @@ html.floating #wrap{width:100vw;height:100vh;box-shadow:none!important;border:no
 html.floating .hd,html.floating .ft,html.floating .panel,html.floating .todoBox,html.floating .voyagePill,html.floating .zoomBadge,html.floating .orbitHint,html.floating .focusPill,html.floating .empty{display:none!important}
 html.floating .stage{width:100vw;height:100vh;border-radius:0}
 html.floating .stage canvas{width:100%!important;height:100%!important}
+html.floating.rot-on .stage{cursor:grab}
+html.floating.rot-on .stage.drag{cursor:grabbing}
 .fdBtn.on{background:#7456E8;color:#fff}
 .floatWard{display:none;position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:308px;z-index:28;background:rgba(20,18,42,0.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(185,172,255,0.34);border-radius:14px;padding:8px 9px;color:#fff;box-shadow:0 14px 36px rgba(6,5,24,0.58)}
 .floatWard.on{display:block}
@@ -392,7 +394,7 @@ html.dashmode .dashRoot{display:flex}
     <div class="orbitHint" id="orbitHint">드래그 회전 · 클릭 줌</div>
     <button class="focusPill" id="focusPill" onclick="toggleTodos()"></button>
     <div class="floatDock" id="floatDock">
-      <button class="fdBtn" id="fdRotBtn" onclick="toggleFloatRotate()" title="드래그 3D 회전 모드 (기본: 창 이동)">🔄</button>
+      <button class="fdBtn" id="fdRotBtn" onclick="toggleFloatRotate()" ondblclick="resetOrbitView()" title="360° 자유 회전 모드 (더블클릭: 정면 리셋 · 우클릭/Shift 드래그로도 회전)">🔄</button>
       <span class="fdSep"></span>
       <span style="font-size:10px;opacity:.85">🔍</span>
       <input class="fdSlider" id="fdSlider" type="range" min="55" max="150" step="1" value="100" oninput="onFloatSlider(this.value)" onchange="commitFloatSlider(this.value)">
@@ -2505,9 +2507,15 @@ window.toggleMissionDash=toggleMissionDash;
 let FLOAT_ROTATE=false, floatWardAid=null, floatWardCat='hat';
 function toggleFloatRotate(){
   FLOAT_ROTATE=!FLOAT_ROTATE;
-  const b=document.getElementById('fdRotBtn');if(b)b.classList.toggle('on',FLOAT_ROTATE);
+  const b=document.getElementById('fdRotBtn');
+  if(b){b.classList.toggle('on',FLOAT_ROTATE);b.textContent=FLOAT_ROTATE?'🔄 360°':'🔄'}
+  document.documentElement.classList.toggle('rot-on',FLOAT_ROTATE);
 }
 window.toggleFloatRotate=toggleFloatRotate;
+function resetOrbitView(){
+  ORB.yaw=Math.PI*0.25;ORB.pitch=0.46;ORB.dist=IS_FLOATING?18.4:15.2;
+}
+window.resetOrbitView=resetOrbitView;
 
 function openFloatWardrobe(aid){
   floatWardAid=aid;
@@ -3100,11 +3108,12 @@ if(IS_DASHBOARD){
   });
 }
 
+stageEl.addEventListener('contextmenu',e=>{e.preventDefault()});
 stageEl.addEventListener('pointerdown',e=>{
   if(e.target.closest('button,input,.shipBanner,.floatDock,.floatWard,.mDash,.fbub.clickable'))return;
   dragging=true;moved=false;downX=e.clientX;downY=e.clientY;scrX=e.screenX;scrY=e.screenY;
-  stageEl._rotMode=(!IS_FLOATING)||FLOAT_ROTATE||e.shiftKey||e.button===2;
-  if(!HAS_NATIVE&&IS_FLOATING&&!stageEl._rotMode){try{stageEl.setPointerCapture(e.pointerId)}catch(_){}}
+  stageEl._rotMode=(!IS_FLOATING)||FLOAT_ROTATE||e.shiftKey||e.altKey||e.button===2;
+  if(stageEl._rotMode||(!HAS_NATIVE&&IS_FLOATING)){try{stageEl.setPointerCapture(e.pointerId)}catch(_){}}
   stageEl.classList.add('drag');
   const oh=document.getElementById('orbitHint');if(oh)oh.style.opacity='0';
 });
@@ -3126,9 +3135,9 @@ window.addEventListener('pointermove',e=>{
     return;
   }
   downX=e.clientX;downY=e.clientY;
-  // 3D orbit rotation (default in Menu Bar / Demo, or 🔄 toggle / Shift+drag in Floating!)
-  ORB.yaw=Math.max(-0.35,Math.min(1.95,ORB.yaw-dx*0.008));
-  ORB.pitch=Math.max(0.05,Math.min(0.98,ORB.pitch+dy*0.006));
+  // Smooth full 360° free 3D orbit rotation (🔄 toggle, right-click drag, or Shift/Option+drag!)
+  ORB.yaw-=dx*0.011;
+  ORB.pitch=Math.max(0.06,Math.min(1.25,ORB.pitch+dy*0.007));
 });
 let _lastPlanetTap={id:null,t:0};
 window.addEventListener('pointerup',e=>{
